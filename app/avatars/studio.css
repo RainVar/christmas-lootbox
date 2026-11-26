@@ -13,13 +13,28 @@
   margin-bottom: 20px;
 }
 
-.studio-header .studio-back {
-  width: fit-content;
-  margin: 0 0 14px;
+.studio-header-actions,
+.studio-draw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.studio-header-actions {
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.studio-header-actions .game-button,
+.studio-draw-actions .game-button {
+  width: auto;
+  margin: 0;
 }
 
 .studio-header h1,
 .studio-roster h2,
+.studio-draw h2,
 .studio-preview figcaption {
   font-family: var(--font-pixel);
   font-weight: 400;
@@ -52,7 +67,19 @@
   padding: 16px;
 }
 
-.studio-roster-title {
+.studio-draw {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 16px;
+}
+
+.studio-draw p {
+  margin: 0;
+}
+
+.studio-roster-title,
+.studio-draw-title {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -60,7 +87,8 @@
   color: var(--mint);
 }
 
-.studio-roster h2 {
+.studio-roster h2,
+.studio-draw h2 {
   margin: 0;
   color: var(--cream);
   font-size: 11px;

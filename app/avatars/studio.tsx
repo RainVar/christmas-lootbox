@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
+import { logOut } from "../admin/actions";
 import AvatarFields from "../avatar-fields";
 import { defaultAvatar, type AvatarLook } from "../avatar-options";
+import { manageDraw, type DrawIntent } from "../draw/start/actions";
+import DrawControls from "../draw/start/draw-start-form";
 import {
-  cleanWishlist, emptyWishlist, type Guest, type GuestEdit, type GuestRoster, maxGuestNameLength,
+  cleanWishlist, emptyWishlist, type Guest, type GuestEdit, type GuestRoster, type SharedGuestRoster, maxGuestNameLength,
   parseGuestRoster, serializeGuests,
 } from "../guest-roster";
 import PixelAvatar from "../pixel-avatar";
@@ -116,7 +119,7 @@ function AvatarEditor({ guest, notice, disabled, busy, onSave, onRemove, onUndo,
 }
 
 export default function Studio() {
-  const [roster, setRoster] = useState<GuestRoster | null>(null);
+  const [roster, setRoster] = useState<SharedGuestRoster | null>(null);
   const [loadError, setLoadError] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -125,6 +128,7 @@ export default function Studio() {
   const [editorRevision, setEditorRevision] = useState(0);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [fileNotice, setFileNotice] = useState<Notice | null>(null);
+  const [drawNotice, setDrawNotice] = useState<Notice | null>(null);
   const guests = roster?.guests ?? [];
   const disabled = busy || !roster;
   const activeGuest = selected === undefined ? guests[0] : guests.find(({ id }) => id === selected);
@@ -147,6 +151,20 @@ export default function Studio() {
   function chooseGuest(id: string | null) {
     setSelected(id);
     setNotice(null);
+  }
+
+  async function changeDraw(intent: DrawIntent) {
+    setBusy(true);
+    setDrawNotice(null);
+    try {
+      const result = await manageDraw(intent);
+      if (result.roster) setRoster(result.roster);
+      setDrawNotice({ text: result.message, error: !result.roster });
+    } catch {
+      setDrawNotice({ text: "Couldn’t update the draw. Try again.", error: true });
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function commitGuest(guest: Guest, changes?: GuestEdit) {
@@ -244,9 +262,16 @@ export default function Studio() {
   return (
     <div className="studio">
       <header className="studio-header">
-        <Link className="game-button game-button--secondary studio-back" href="/">← Manito Manita</Link>
-        <h1>Avatar Studio</h1>
+        <div className="studio-header-actions">
+          <Link className="game-button game-button--secondary" href="/">← Manito Manita</Link>
+          <form action={logOut}>
+            <button className="game-button game-button--secondary" type="submit">Sign out</button>
+          </form>
+        </div>
+        <h1>Organizer</h1>
       </header>
+
+      <DrawControls status={roster?.drawStatus} disabled={disabled} notice={drawNotice} onChange={changeDraw} />
 
       <div className="studio-layout">
         <aside className="studio-roster studio-panel" aria-labelledby="studio-roster-title">

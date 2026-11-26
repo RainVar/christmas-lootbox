@@ -1,3 +1,4 @@
+import { hasOrganizerSession } from "../../admin/auth";
 import { guestNameKey, parseGuestRoster, type Guest, type GuestRoster } from "../../guest-roster";
 import {
   changeSharedGuests, pullSharedRecipient, readSharedRoster, RosterError,
@@ -42,9 +43,16 @@ function mergeGuests(guests: Guest[], roster: GuestRoster) {
   return validateRoster({ version: 1, guests: [...merged, ...imported.values()] }).guests;
 }
 
+async function requireOrganizer() {
+  if (!await hasOrganizerSession()) throw new RosterError("Sign in at /admin to manage guests.", 401);
+}
+
 async function applyChange(body: unknown) {
   if (!body || typeof body !== "object" || !("action" in body)) {
     throw new RosterError("Invalid roster request.");
+  }
+  if (body.action === "add" || body.action === "import" || body.action === "remove") {
+    await requireOrganizer();
   }
   if (body.action === "add" && "guest" in body) {
     const guest = validateGuest(body.guest);
@@ -66,6 +74,9 @@ async function applyChange(body: unknown) {
       const { changes } = body;
       if (!changes || typeof changes !== "object" || Array.isArray(changes)) {
         throw new RosterError("Invalid guest changes.");
+      }
+      if (Object.keys(changes).some((field) => field !== "avatar" && field !== "wishlist")) {
+        await requireOrganizer();
       }
       return changeSharedGuests((guests) => {
         const existing = guests.find((guest) => guest.id === id);

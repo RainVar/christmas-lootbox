@@ -41,25 +41,26 @@ Open [localhost:3000](http://localhost:3000) and click **Enter**. The demo comes
 ## Host an exchange
 
 1. **Connect storage.** Create an [Upstash Redis database](https://upstash.com/docs/redis/quickstarts/vercel-functions-app-router). Copy [`.env.example`](.env.example) to `.env.local` for local development, or set the variables on your deployment.
-2. **Set an organizer code.** Put a random code in `MANITO_MANITA_DRAW_ADMIN_KEY`. Leave `SANTA_SHUFFLE_DRAW_OPEN=false` so you can open the draw from the organizer page. This command generates a code.
+2. **Configure organizer access.** Set `MANITO_MANITA_ADMIN_PIN` to a random PIN of 8 to 12 digits. Set `MANITO_MANITA_DRAW_ADMIN_KEY` to a separate random session signing key, and keep `SANTA_SHUFFLE_DRAW_OPEN=false`. This command generates a signing key.
 
    ```sh
    node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
    ```
 
-3. **Make the guest list.** Open `/avatars` directly to add guests or import a roster JSON file. Guests visit `/`, pick their name, and add at least one wishlist item. Avatar Studio also exports a roster backup with names, avatars, and wishlists.
-4. **Open the draw.** Go to `/draw/start`, enter your organizer code, and select **Open draw**. The app needs at least two guests and one non-blank wishlist item from each person.
+3. **Make the guest list.** Sign in at `/admin` to add guests or import a roster JSON file. Guests visit `/`, pick their name, and add at least one wishlist item. You can export a roster backup with names, avatars, and wishlists from the organizer page.
+4. **Open the draw.** Select **Open draw** at `/admin` when at least two guests each have a wishlist item. **Reset draw** closes the draw and clears assignments and pull history. The roster, avatars, and wishlists stay available for the next draw.
 
 | Environment variable | Used for |
 | --- | --- |
 | `UPSTASH_REDIS_REST_URL` | Redis HTTPS endpoint |
 | `UPSTASH_REDIS_REST_TOKEN` | Redis token with write access |
-| `MANITO_MANITA_DRAW_ADMIN_KEY` | Organizer code for `/draw/start` |
+| `MANITO_MANITA_ADMIN_PIN` | Private PIN for `/admin` |
+| `MANITO_MANITA_DRAW_ADMIN_KEY` | Random key of at least 32 characters for signing organizer sessions |
 | `SANTA_SHUFFLE_DRAW_OPEN` | Legacy draw switch. Use `true` for the local demo and `false` for organizer-led draws. |
 
 With [Vercel’s Upstash integration](https://upstash.com/docs/redis/howto/vercelintegration), the injected `KV_REST_API_URL` and `KV_REST_API_TOKEN` also work. The app can read a single complete credential pair with a custom Vercel prefix. Redeploy after changing production variables.
 
-The app is designed for one group per Redis database. Use a separate database for each exchange. Guests identify themselves by picking a name, and the organizer code protects only the action that opens the draw. Put your deployment behind an access gate if you need to limit who can see the roster or use guest tools.
+The app is designed for one group per Redis database. Use a separate database for each exchange. Guests identify themselves by picking a name. The organizer PIN protects guest management and draw controls. Put your deployment behind an access gate if you need to limit who can see the roster or use guest tools.
 
 ## How the draw works
 

@@ -1,15 +1,5 @@
-import type { Metadata } from "next";
-import Studio from "./studio";
-import "./studio.css";
-
-export const metadata: Metadata = {
-  title: "Avatar Studio | Manito Manita",
-};
+import { redirect } from "next/navigation";
 
 export default function AvatarStudioPage() {
-  return (
-    <main className="stage studio-stage">
-      <Studio />
-    </main>
-  );
+  redirect("/admin");
 }

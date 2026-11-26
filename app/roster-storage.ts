@@ -5,7 +5,7 @@ import { isDrawOpen } from "./draw-config";
 import presets from "./guest-presets.json";
 import { parseGuestRoster, type DrawStatus, type Guest, type GuestRoster, type SharedGuestRoster } from "./guest-roster";
 
-type StoredRoster = GuestRoster & { drawOpen?: true; draw?: [string, string][]; pulled?: string[] };
+type StoredRoster = GuestRoster & { drawOpen?: boolean; draw?: [string, string][]; pulled?: string[] };
 
 const key = "santa-shuffle:guest-roster:v1";
 const initialRoster = parseGuestRoster(presets);
@@ -24,7 +24,7 @@ export class RosterError extends Error {
   }
 }
 
-function getRedis() {
+export function getRedis() {
   if (redis) return redis;
 
   let url = process.env.UPSTASH_REDIS_REST_URL?.trim() || process.env.KV_REST_API_URL?.trim();
@@ -60,7 +60,7 @@ function decodeRoster(raw: string | null): StoredRoster {
   const stored: unknown = JSON.parse(raw);
   const roster: StoredRoster = parseGuestRoster(stored);
   if (!stored || typeof stored !== "object") return roster;
-  if ("drawOpen" in stored && stored.drawOpen === true) roster.drawOpen = true;
+  if ("drawOpen" in stored && typeof stored.drawOpen === "boolean") roster.drawOpen = stored.drawOpen;
   if (!("draw" in stored)) return roster;
 
   const ids = new Set(roster.guests.map(({ id }) => id));
@@ -95,7 +95,7 @@ function decodeRoster(raw: string | null): StoredRoster {
 }
 
 function getDrawStatus(roster: StoredRoster): DrawStatus {
-  if (!roster.drawOpen && !isDrawOpen()) return "closed";
+  if (!(roster.drawOpen ?? isDrawOpen())) return "closed";
   if (roster.draw) return "open";
   if (roster.guests.length < 2) return "needs-guests";
   if (roster.guests.some((guest) => !guest.wishlist?.length)) return "needs-wishlists";
@@ -152,7 +152,7 @@ export async function changeSharedGuests(change: (guests: Guest[]) => Guest[]) {
 }
 
 export async function openSharedDraw() {
-  await updateSharedRoster((current) => {
+  const result = await updateSharedRoster((current) => {
     if (current.drawOpen) return current;
     if (current.guests.length < 2) throw new RosterError("The draw needs at least two guests.", 409);
 
@@ -164,6 +164,12 @@ export async function openSharedDraw() {
 
     return { ...current, drawOpen: true, draw: current.draw ?? [...createDraw(current.guests)] };
   });
+  return publicRoster(result);
+}
+
+export async function resetSharedDraw() {
+  const result = await updateSharedRoster(({ version, guests }) => ({ version, guests, drawOpen: false }));
+  return publicRoster(result);
 }
 
 function assignedRecipient(roster: StoredRoster, id: string) {
