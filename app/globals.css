@@ -479,23 +479,43 @@ body {
   padding-inline: 0;
 }
 
+.draw-view-button:not(:disabled):hover {
+  --eye-surface: var(--button-hover);
+}
+
 .button-eye {
-  position: relative;
-  width: 20px;
-  height: 14px;
-  background: currentColor;
-  clip-path: polygon(
-    0 36%, 15% 36%, 15% 22%, 30% 22%, 30% 8%, 70% 8%,
-    70% 22%, 85% 22%, 85% 36%, 100% 36%, 100% 64%, 85% 64%,
-    85% 78%, 70% 78%, 70% 92%, 30% 92%, 30% 78%, 15% 78%, 15% 64%, 0 64%
+  --eye-shape: polygon(
+    0 44%, 7% 44%, 7% 33%, 14% 33%, 14% 22%, 22% 22%, 22% 11%, 36% 11%, 36% 0,
+    64% 0, 64% 11%, 78% 11%, 78% 22%, 86% 22%, 86% 33%, 93% 33%, 93% 44%, 100% 44%,
+    100% 56%, 93% 56%, 93% 67%, 86% 67%, 86% 78%, 78% 78%, 78% 89%, 64% 89%, 64% 100%,
+    36% 100%, 36% 89%, 22% 89%, 22% 78%, 14% 78%, 14% 67%, 7% 67%, 7% 56%, 0 56%
   );
+  position: relative;
+  width: 28px;
+  height: 18px;
+  background: currentColor;
+  clip-path: var(--eye-shape);
+}
+
+.button-eye::before,
+.button-eye::after {
+  position: absolute;
+  content: "";
+}
+
+.button-eye::before {
+  inset: 2px 3px;
+  background: var(--eye-surface, var(--button-face));
+  clip-path: var(--eye-shape);
 }
 
 .button-eye::after {
-  position: absolute;
-  inset: 4px 3px;
-  border-inline: 4px solid var(--button-face);
-  content: "";
+  inset: 5px 10px;
+  background: currentColor;
+  clip-path: polygon(
+    25% 0, 75% 0, 75% 25%, 100% 25%, 100% 75%, 75% 75%,
+    75% 100%, 25% 100%, 25% 75%, 0 75%, 0 25%, 25% 25%
+  );
 }
 
 .button-lock {
