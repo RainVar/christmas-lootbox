@@ -309,7 +309,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
 
         {screen === "guests" && (
           <>
-            <h1 id="exchange-title" ref={title} tabIndex={-1}>Choose your name</h1>
+            <h1 id="exchange-title" ref={title} tabIndex={-1}>Who are you?</h1>
             {guestCaption && <p className="screen-caption" id="guest-caption">{guestCaption}</p>}
             <form className="guest-form" onSubmit={confirmGuest}>
               <div
