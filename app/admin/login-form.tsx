@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { logIn } from "./actions";
 
@@ -25,6 +26,7 @@ export default function LoginForm() {
       <button className="game-button" type="submit" disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}
       </button>
+      <Link className="game-button game-button--secondary" href="/">Go back</Link>
     </form>
   );
 }
