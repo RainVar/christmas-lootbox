@@ -1,11 +1,11 @@
 "use client";
 
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import AvatarFields from "./avatar-fields";
 import { defaultAvatar, type AvatarLook } from "./avatar-options";
 import { createDraw, demoGuests } from "./draw";
 import {
-  cleanWishlist, emptyWishlist, type DrawStatus, type Guest, type GuestCustomization,
+  cleanWishlist, emptyWishlist, type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster,
 } from "./guest-roster";
 import PixelAvatar from "./pixel-avatar";
 import { drawRecipient, loadGuestRoster, loadRoster, RosterRequestError, updateRoster } from "./roster-client";
@@ -13,6 +13,7 @@ import WishlistFields from "./wishlist-fields";
 
 type Screen = "welcome" | "guests" | "pull" | "drawing" | "avatar" | "wishlist" | "result";
 
+const drawRefreshInterval = 10_000;
 const pullMessages = [
   { text: "Loading the algorithm…", duration: 800 },
   { text: "Definitely not rigging the results…", duration: 1500 },
@@ -75,6 +76,47 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const recipientAvatar = recipientCustomization?.avatar;
   const recipientWishlist = recipientCustomization?.wishlist ?? emptyWishlist;
 
+  const returnToGuests = useCallback(() => {
+    setError("");
+    setGuestId(null);
+    setSharedHasPulled(false);
+    setRecipient(null);
+    setScreen("guests");
+  }, []);
+
+  const applyGuestRoster = useCallback((roster: SharedGuestRoster, id: string) => {
+    setGuests(roster.guests);
+    setSharedDrawStatus(roster.drawStatus);
+    if (!roster.guests.some((entry) => entry.id === id)) {
+      returnToGuests();
+      setError("This guest is no longer on the roster. Choose your name again.");
+      return false;
+    }
+    setSharedHasPulled(roster.hasPulled ?? false);
+    return true;
+  }, [returnToGuests]);
+
+  useEffect(() => {
+    if (screen !== "pull" || isDemo || !guestId || drawStatus === "open" || busy) return;
+    const controller = new AbortController();
+    const refresh = async () => {
+      try {
+        if (document.hidden) return;
+        const roster = await loadGuestRoster(guestId, controller.signal);
+        if (roster && !controller.signal.aborted) applyGuestRoster(roster, guestId);
+      } catch {
+        // Retry background refreshes without interrupting the guest.
+      } finally {
+        if (!controller.signal.aborted) timer = window.setTimeout(refresh, drawRefreshInterval);
+      }
+    };
+    let timer = window.setTimeout(refresh, drawRefreshInterval);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [applyGuestRoster, busy, drawStatus, guestId, isDemo, screen]);
+
   useEffect(() => {
     if (previousScreen.current !== screen) {
       title.current?.focus();
@@ -117,27 +159,15 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     if (!guest || busy) return;
     if (isDemo) {
       setScreen("pull");
-    } else {
-      await checkDrawStatus();
+      return;
     }
-  }
 
-  async function checkDrawStatus() {
-    if (!guest) return;
     setError("");
     setBusy(true);
     try {
       const roster = await loadGuestRoster(guest.id);
       if (!roster) throw new Error("The shared roster is unavailable. Try again.");
-      setGuests(roster.guests);
-      setSharedDrawStatus(roster.drawStatus);
-      setSharedHasPulled(roster.hasPulled ?? false);
-      if (roster.guests.some(({ id }) => id === guest.id)) {
-        setScreen("pull");
-      } else {
-        returnToGuests();
-        setError("This guest is no longer on the roster. Choose your name again.");
-      }
+      if (applyGuestRoster(roster, guest.id)) setScreen("pull");
     } catch (error) {
       setError(error instanceof Error ? error.message : "Couldn’t check the draw status.");
     } finally {
@@ -210,14 +240,6 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     } finally {
       setBusy(false);
     }
-  }
-
-  function returnToGuests() {
-    setError("");
-    setGuestId(null);
-    setSharedHasPulled(false);
-    setRecipient(null);
-    setScreen("guests");
   }
 
   function returnToPull() {
@@ -307,11 +329,6 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
               </p>
             )}
             {error && <p className="customization-error" role="alert">{error}</p>}
-            {drawStatus !== "open" && !isDemo && (
-              <button className="game-button game-button--secondary" onClick={checkDrawStatus} disabled={busy}>
-                Check draw status
-              </button>
-            )}
             <button className="game-button game-button--secondary avatar-edit-button" onClick={editAvatar} disabled={busy}>
               {guestAvatar && <PixelAvatar look={guestAvatar} />}
               Edit my avatar

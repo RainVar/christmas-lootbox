@@ -30,8 +30,8 @@ export function loadRoster(signal?: AbortSignal) {
   return rosterRequest<SharedGuestRoster | null>({ signal });
 }
 
-export function loadGuestRoster(id: string) {
-  return rosterRequest<SharedGuestRoster | null>(undefined, id);
+export function loadGuestRoster(id: string, signal?: AbortSignal) {
+  return rosterRequest<SharedGuestRoster | null>({ signal }, id);
 }
 
 export function updateRoster(change: RosterChange) {
