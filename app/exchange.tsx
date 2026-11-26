@@ -12,6 +12,7 @@ import { drawRecipient, loadGuestRoster, loadRoster, RosterRequestError, updateR
 import WishlistFields from "./wishlist-fields";
 
 type Screen = "welcome" | "guests" | "pull" | "drawing" | "avatar" | "wishlist" | "result";
+type Direction = "forward" | "back";
 
 const drawRefreshInterval = 10_000;
 const pullMessages = [
@@ -42,7 +43,13 @@ function GiftScene({ opened = false, shake }: { opened?: boolean; shake?: "soft"
 }
 
 export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
-  const [screen, setScreen] = useState<Screen>("welcome");
+  const [{ screen, direction }, setNavigation] = useState<{ screen: Screen; direction: Direction }>({
+    screen: "welcome",
+    direction: "forward",
+  });
+  const setScreen = useCallback((screen: Screen, direction: Direction = "forward") => {
+    setNavigation({ screen, direction });
+  }, []);
   const [guests, setGuests] = useState<readonly Guest[]>(demoGuests);
   const [sharedDrawStatus, setSharedDrawStatus] = useState<DrawStatus>("closed");
   const [guestId, setGuestId] = useState<string | null>(null);
@@ -81,8 +88,8 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     setGuestId(null);
     setSharedHasPulled(false);
     setRecipient(null);
-    setScreen("guests");
-  }, []);
+    setScreen("guests", "back");
+  }, [setScreen]);
 
   const applyGuestRoster = useCallback((roster: SharedGuestRoster, id: string) => {
     setGuests(roster.guests);
@@ -136,7 +143,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     }, pullMessages[pullStep].duration);
 
     return () => window.clearTimeout(timer);
-  }, [screen, pullStep]);
+  }, [screen, pullStep, setScreen]);
 
   async function enterExchange() {
     setError("");
@@ -244,11 +251,11 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
 
   function returnToPull() {
     setError("");
-    setScreen("pull");
+    setScreen("pull", "back");
   }
 
   return (
-    <div key={screen} className="card-frame" data-screen={screen}>
+    <div key={screen} className="card-frame" data-screen={screen} data-direction={direction}>
       <section className="card" aria-labelledby="exchange-title">
         {screen === "welcome" && (
           <>
@@ -303,7 +310,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
               <button className="game-button" type="submit" disabled={!guest || busy}>
                 {busy ? "Checking draw…" : "Continue"}<span className="button-arrow" aria-hidden="true" />
               </button>
-              <button className="game-button game-button--secondary" type="button" onClick={() => setScreen("welcome")} disabled={busy}>
+              <button className="game-button game-button--secondary" type="button" onClick={() => setScreen("welcome", "back")} disabled={busy}>
                 Back
               </button>
             </form>
@@ -337,7 +344,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
               {guestWishlist.length ? "Edit my wishlist" : "Add my wishlist"}
             </button>
             <button className="game-button game-button--secondary" onClick={returnToGuests} disabled={busy}>
-              Change name
+              Back
             </button>
           </>
         )}
