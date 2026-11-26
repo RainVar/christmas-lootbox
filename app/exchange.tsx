@@ -506,20 +506,22 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
                 </button>
               </>
             ) : (
-              <p className="screen-caption">Use your draw code or ask the organizer for a one-time view.</p>
+              <>
+                <p className="screen-caption">Use your draw code or ask the organizer for a one-time view.</p>
+                <form className="draw-start-form" onSubmit={viewMatch}>
+                  <label className="avatar-field">
+                    Draw code
+                    <input type="password" name="code" inputMode="numeric" autoComplete="off"
+                      pattern="[0-9]{4}" maxLength={4} required disabled={busy} />
+                  </label>
+                  <button className="game-button" type="submit" disabled={busy}>
+                    {busy ? "Opening your draw…" : "View draw"}
+                  </button>
+                </form>
+              </>
             )}
-            <form className="draw-start-form" onSubmit={viewMatch}>
-              <label className="avatar-field">
-                Draw code
-                <input type="password" name="code" inputMode="numeric" autoComplete="off"
-                  pattern="[0-9]{4}" maxLength={4} required disabled={busy} />
-              </label>
-              {error && <p className="customization-error" role="alert">{error}</p>}
-              <button className={sharedCanViewOnce ? "game-button game-button--secondary" : "game-button"} type="submit" disabled={busy}>
-                {busy ? "Opening your draw…" : "View draw"}
-              </button>
-              <button className="game-button game-button--secondary" type="button" onClick={returnToPull} disabled={busy}>Back</button>
-            </form>
+            {error && <p className="customization-error" role="alert">{error}</p>}
+            <button className="game-button game-button--secondary" type="button" onClick={returnToPull} disabled={busy}>Back</button>
           </>
         )}
 
