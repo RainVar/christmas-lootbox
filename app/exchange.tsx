@@ -357,12 +357,25 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
             <GiftScene />
             <h1 id="exchange-title" ref={title} tabIndex={-1}>Ready, {guest?.name}?</h1>
             {alreadyPulled ? (
-              <button className="game-button draw-button" type="button" disabled={busy} onClick={() => {
-                setError("");
-                setScreen("draw-code");
-              }}>
-                View my draw
-              </button>
+              <div className="draw-actions">
+                <button className="game-button draw-button" type="button" disabled>
+                  Already pulled
+                  <span className="button-lock" aria-hidden="true" />
+                </button>
+                <button
+                  className="game-button draw-view-button"
+                  type="button"
+                  aria-label="View my draw"
+                  title="View my draw"
+                  disabled={busy}
+                  onClick={() => {
+                    setError("");
+                    setScreen("draw-code");
+                  }}
+                >
+                  <span className="button-eye" aria-hidden="true" />
+                </button>
+              </div>
             ) : (
               <button
                 className="game-button draw-button"
@@ -385,7 +398,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
               Edit my avatar
             </button>
             <button className="game-button game-button--secondary" onClick={editWishlist} disabled={busy}>
-              {guestWishlist.length ? "Edit my wishlist" : "Add my wishlist"}
+              {guestWishlist.length ? "My wishlist" : "Add my wishlist"}
             </button>
             <button className="game-button game-button--secondary" onClick={returnToGuests} disabled={busy}>
               Back

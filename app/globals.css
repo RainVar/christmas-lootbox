@@ -457,6 +457,47 @@ body {
   color: #dfe3db;
 }
 
+.draw-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  gap: 8px;
+  width: min(100%, 248px);
+  margin: 24px auto 0;
+}
+
+.draw-actions .game-button {
+  width: 100%;
+  margin: 0;
+}
+
+.draw-actions .draw-button {
+  gap: 8px;
+  padding-inline: 8px;
+}
+
+.draw-view-button {
+  padding-inline: 0;
+}
+
+.button-eye {
+  position: relative;
+  width: 20px;
+  height: 14px;
+  background: currentColor;
+  clip-path: polygon(
+    0 36%, 15% 36%, 15% 22%, 30% 22%, 30% 8%, 70% 8%,
+    70% 22%, 85% 22%, 85% 36%, 100% 36%, 100% 64%, 85% 64%,
+    85% 78%, 70% 78%, 70% 92%, 30% 92%, 30% 78%, 15% 78%, 15% 64%, 0 64%
+  );
+}
+
+.button-eye::after {
+  position: absolute;
+  inset: 4px 3px;
+  border-inline: 4px solid var(--button-face);
+  content: "";
+}
+
 .button-lock {
   position: relative;
   flex: 0 0 12px;
