@@ -6,6 +6,7 @@ export type ResultImage = {
   caption: string;
   avatar?: AvatarLook | null;
   wishlist: readonly string[];
+  revealCode: string | null;
 };
 
 const outputWidth = 440;
@@ -124,7 +125,7 @@ async function renderResultCanvas(result: ResultImage) {
   const ticketHeight = captionY - ticketY + 30 + nameLines.length * 32 + 15;
   const paperY = ticketY + ticketHeight + 16;
   const paperHeight = 44 + rows.reduce((sum, row) => sum + row.height, 0);
-  const height = paperY + paperHeight + 45;
+  const height = paperY + paperHeight + (result.revealCode ? 76 : 45);
   canvas.width = outputWidth * outputScale;
   canvas.height = height * outputScale;
   context.scale(outputScale, outputScale);
@@ -192,6 +193,12 @@ async function renderResultCanvas(result: ResultImage) {
     lines.forEach((line, lineIndex) => context.fillText(line, itemX, rowY + 8 + lineIndex * wishlistLineHeight));
     rowY += rowHeight;
   });
+  if (result.revealCode) {
+    context.textAlign = "center";
+    context.fillStyle = gold;
+    context.font = `14px ${pixelFont}`;
+    context.fillText(`DRAW CODE  ${result.revealCode}`, centerX, paperY + paperHeight + 20);
+  }
   return canvas;
 }
 

@@ -501,7 +501,13 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
               </div>
             )}
             {recipient && (
-              <ResultDownload name={recipient.name} caption={recipientCaption} avatar={recipientAvatar} wishlist={recipientWishlist} />
+              <ResultDownload
+                name={recipient.name}
+                caption={recipientCaption}
+                avatar={recipientAvatar}
+                wishlist={recipientWishlist}
+                revealCode={revealCode}
+              />
             )}
             <button className="game-button game-button--secondary" onClick={returnToGuests}>
               {isDemo ? "Back to demo guests" : "Back to guests"}
