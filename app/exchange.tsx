@@ -5,10 +5,12 @@ import AvatarFields from "./avatar-fields";
 import { defaultAvatar, type AvatarLook } from "./avatar-options";
 import { createDraw, demoGuests } from "./draw";
 import {
-  cleanWishlist, emptyWishlist, isDrawCode, type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster,
+  emptyWishlist, getWishlistItems, isDrawCode, prepareWishlist,
+  type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster, type WishlistItem,
 } from "./guest-roster";
 import PixelAvatar from "./pixel-avatar";
 import ResultDownload from "./result-download";
+import ResultWishlist from "./result-wishlist";
 import { drawRecipient, loadGuestRoster, loadRoster, RosterRequestError, updateRoster, viewDraw, viewDrawOnce } from "./roster-client";
 import WishlistFields from "./wishlist-fields";
 
@@ -63,7 +65,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const [pullStep, setPullStep] = useState(0);
   const [demoCustomizations, setDemoCustomizations] = useState<Record<string, GuestCustomization>>({});
   const [draftAvatar, setDraftAvatar] = useState<AvatarLook>(defaultAvatar);
-  const [draftWishlist, setDraftWishlist] = useState<string[]>([]);
+  const [draftWishlist, setDraftWishlist] = useState<WishlistItem[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
@@ -288,7 +290,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   }
 
   function editWishlist() {
-    setDraftWishlist([...guestWishlist]);
+    setDraftWishlist(getWishlistItems(guestCustomization));
     setError("");
     setScreen("wishlist");
   }
@@ -480,10 +482,13 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
         {screen === "wishlist" && (
           <>
             <h1 id="exchange-title" ref={title} tabIndex={-1}>My wishlist</h1>
-            <p className="screen-caption">Add up to five gift ideas.</p>
             <form className="exchange-wishlist" onSubmit={(event) => {
               event.preventDefault();
-              saveCustomization({ wishlist: cleanWishlist(draftWishlist) });
+              try {
+                void saveCustomization(prepareWishlist(draftWishlist));
+              } catch (error) {
+                setError(error instanceof Error ? error.message : "Couldn’t save your wishlist.");
+              }
             }}>
               <fieldset className="customization-fields" disabled={busy}>
                 <WishlistFields items={draftWishlist} onChange={setDraftWishlist} />
@@ -539,21 +544,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
                 <span className="match-name">{recipient?.name}</span>
               </h1>
             </div>
-            <section className="wishlist-paper result-wishlist" aria-labelledby="result-wishlist-title">
-              <h2 id="result-wishlist-title">Wishlist</h2>
-              {recipientWishlist.length ? (
-                <ol role="list">
-                  {recipientWishlist.map((item, index) => (
-                    <li key={index}>
-                      <span className="wishlist-slot" aria-hidden="true">{index + 1}</span>
-                      <span className="wishlist-item">{item}</span>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <p>No gift ideas yet.</p>
-              )}
-            </section>
+            <ResultWishlist items={getWishlistItems(recipientCustomization)} />
             {revealCode && (
               <div className="result-code">
                 <p>Draw code <strong>{revealCode}</strong></p>

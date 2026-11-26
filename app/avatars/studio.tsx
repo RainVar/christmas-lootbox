@@ -8,8 +8,8 @@ import { defaultAvatar, type AvatarLook } from "../avatar-options";
 import { manageDraw, type DrawIntent } from "../draw/start/actions";
 import DrawControls from "../draw/start/draw-start-form";
 import {
-  cleanWishlist, emptyWishlist, type Guest, type GuestEdit, type GuestRoster, type SharedGuestRoster, maxGuestNameLength,
-  parseGuestRoster, serializeGuests,
+  getWishlistItems, maxGuestNameLength, maxWishlistItems, parseGuestRoster, prepareWishlist, serializeGuests,
+  type Guest, type GuestEdit, type GuestRoster, type SharedGuestRoster, type WishlistItem,
 } from "../guest-roster";
 import PixelAvatar from "../pixel-avatar";
 import { allowDrawView, clearImportedBrowserRoster, loadRoster, readBrowserRoster, updateRoster } from "../roster-client";
@@ -30,22 +30,29 @@ function AvatarEditor({ guest, notice, disabled, busy, onSave, onRemove, onUndo,
 }) {
   const [draftName, setDraftName] = useState<string | null>(null);
   const [draftLook, setDraftLook] = useState<AvatarLook | null>(null);
-  const [draftWishlist, setDraftWishlist] = useState<string[] | null>(null);
+  const [draftWishlist, setDraftWishlist] = useState<WishlistItem[] | null>(null);
+  const [wishlistError, setWishlistError] = useState("");
   const name = draftName ?? guest?.name ?? "";
   const look = draftLook ?? guest?.avatar ?? defaultAvatar;
-  const wishlist = draftWishlist ?? guest?.wishlist ?? emptyWishlist;
+  const wishlist = draftWishlist ?? getWishlistItems(guest);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (disabled || !name.trim()) return;
 
     const id = guest?.id ?? Array.from(crypto.getRandomValues(new Uint32Array(4)), (part) => part.toString(36)).join("-");
-    const savedWishlist = draftWishlist === null ? undefined : cleanWishlist(draftWishlist);
-    const changes: GuestEdit = {};
+    setWishlistError("");
+    let savedWishlist: ReturnType<typeof prepareWishlist> | undefined;
+    try {
+      if (draftWishlist) savedWishlist = prepareWishlist(draftWishlist);
+    } catch (error) {
+      setWishlistError(error instanceof Error ? error.message : "Couldn’t save the wishlist.");
+      return;
+    }
+    const changes: GuestEdit = { ...savedWishlist };
     if (draftName !== null) changes.name = name.trim();
     if (draftLook !== null || guest?.avatar === null) changes.avatar = look;
-    if (savedWishlist !== undefined) changes.wishlist = savedWishlist;
-    if (await onSave({ id, name: name.trim(), avatar: look, wishlist: savedWishlist }, guest ? changes : undefined)) {
+    if (await onSave({ id, name: name.trim(), avatar: look, ...savedWishlist }, guest ? changes : undefined)) {
       setDraftName(null);
       setDraftLook(null);
       setDraftWishlist(null);
@@ -84,12 +91,13 @@ function AvatarEditor({ guest, notice, disabled, busy, onSave, onRemove, onUndo,
 
         <details className="studio-wishlist">
           <summary className="game-button game-button--secondary">
-            Wishlist <span className="studio-wishlist-count">{cleanWishlist(wishlist).length}/5</span>
+            Wishlist <span className="studio-wishlist-count">{wishlist.filter((item) => item.text.trim()).length}/{maxWishlistItems}</span>
           </summary>
           <WishlistFields
             items={wishlist}
             onChange={(items) => {
               setDraftWishlist(items);
+              setWishlistError("");
               onEdit();
             }}
           />
@@ -113,6 +121,7 @@ function AvatarEditor({ guest, notice, disabled, busy, onSave, onRemove, onUndo,
           )}
         </div>
 
+        {wishlistError && <p className="studio-notice" role="alert" data-error>{wishlistError}</p>}
         {notice && (
           <div className="studio-notice" data-error={notice.error}>
             <span role={notice.error ? "alert" : "status"}>{notice.text}</span>

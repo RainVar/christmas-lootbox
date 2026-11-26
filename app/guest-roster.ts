@@ -1,18 +1,26 @@
 import { parseAvatarLook, type AvatarLook } from "./avatar-options";
 
 export const maxGuestNameLength = 40;
-export const maxWishlistItems = 5;
+export const wishlistPageSize = 5;
+export const maxWishlistItems = 20;
 export const maxWishLength = 240;
+export const maxWishLinkLength = 2048;
 export const emptyWishlist: readonly string[] = [];
 
-export type Guest = {
+export type WishlistItem = { text: string; link: string };
+
+type WishlistData = {
+  wishlist?: string[];
+  wishlistLinks?: (string | null)[];
+};
+
+export type Guest = WishlistData & {
   id: string;
   name: string;
   avatar: AvatarLook | null;
-  wishlist?: string[];
 };
 
-export type GuestCustomization = Partial<Pick<Guest, "avatar" | "wishlist">>;
+export type GuestCustomization = Partial<Pick<Guest, "avatar" | "wishlist" | "wishlistLinks">>;
 
 export type GuestRoster = {
   version: 1;
@@ -39,8 +47,38 @@ export function isDrawCode(value: unknown): value is string {
   return typeof value === "string" && /^[0-9]{4}$/.test(value);
 }
 
-export function cleanWishlist(items: readonly string[]) {
-  return items.map((item) => item.trim()).filter(Boolean);
+export function getWishlistItems(data?: WishlistData | null): WishlistItem[] {
+  return (data?.wishlist ?? []).map((text, index) => ({ text, link: data?.wishlistLinks?.[index] ?? "" }));
+}
+
+export function prepareWishlist(items: readonly WishlistItem[]) {
+  if (items.length > maxWishlistItems) throw new Error(`Add up to ${maxWishlistItems} gift ideas.`);
+  const wishlist: string[] = [];
+  const wishlistLinks: (string | null)[] = [];
+  for (const [index, item] of items.entries()) {
+    const text = item.text.trim();
+    const link = item.link.trim();
+    if (!text && link) throw new Error(`Add a gift idea or clear the link for item ${index + 1}.`);
+    if (!text) continue;
+    if (text.length > maxWishLength) throw new Error(`Gift idea ${index + 1} is too long.`);
+    wishlist.push(text);
+    if (!link) {
+      wishlistLinks.push(null);
+      continue;
+    }
+    try {
+      const url = new URL(link);
+      if ((url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password &&
+          url.href.length <= maxWishLinkLength) {
+        wishlistLinks.push(url.href);
+        continue;
+      }
+    } catch {
+      // The message below also covers unsupported URL schemes.
+    }
+    throw new Error(`Enter a valid http or https link for item ${index + 1}.`);
+  }
+  return { wishlist, wishlistLinks: wishlistLinks.some(Boolean) ? wishlistLinks : [] };
 }
 
 export function parseGuestRoster(value: unknown): GuestRoster {
@@ -70,14 +108,25 @@ export function parseGuestRoster(value: unknown): GuestRoster {
       throw new Error(`Guest ${index + 1} has an invalid avatar.`);
     }
 
-    let wishlist: string[] | undefined;
+    let wishlistData: WishlistData = {};
+    const links = "wishlistLinks" in entry ? entry.wishlistLinks : undefined;
     if ("wishlist" in entry && entry.wishlist !== undefined) {
       const items = entry.wishlist;
       if (!Array.isArray(items) || items.length > maxWishlistItems ||
-        items.some((item) => typeof item !== "string" || item.trim().length > maxWishLength)) {
+          items.some((item) => typeof item !== "string")) {
         throw new Error(`Guest ${index + 1} has an invalid wishlist.`);
       }
-      wishlist = cleanWishlist(items);
+      if (links !== undefined && (!Array.isArray(links) || (links.length !== 0 && links.length !== items.length) ||
+          links.some((link) => link !== null && typeof link !== "string"))) {
+        throw new Error(`Guest ${index + 1} has invalid wishlist links.`);
+      }
+      const normalized = prepareWishlist(items.map((text, itemIndex) => ({ text, link: links?.[itemIndex] ?? "" })));
+      wishlistData = {
+        wishlist: normalized.wishlist,
+        wishlistLinks: normalized.wishlistLinks.length ? normalized.wishlistLinks : undefined,
+      };
+    } else if (links !== undefined) {
+      throw new Error(`Guest ${index + 1} has links without a wishlist.`);
     }
 
     const name = entry.name.trim();
@@ -88,7 +137,7 @@ export function parseGuestRoster(value: unknown): GuestRoster {
 
     ids.add(entry.id);
     names.add(nameKey);
-    return { id: entry.id, name, avatar, wishlist };
+    return { id: entry.id, name, avatar, ...wishlistData };
   });
 
   return { version: 1, guests };

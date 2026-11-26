@@ -1,5 +1,5 @@
 import { hasOrganizerSession } from "../../admin/auth";
-import { guestNameKey, parseGuestRoster, type Guest, type GuestRoster } from "../../guest-roster";
+import { getWishlistItems, guestNameKey, parseGuestRoster, type Guest, type GuestRoster } from "../../guest-roster";
 import {
   allowSharedDrawView, changeSharedGuests, pullSharedRecipient, readSharedRoster, RosterError,
   viewSharedRecipient, viewSharedRecipientOnce,
@@ -39,9 +39,20 @@ function mergeGuests(guests: Guest[], roster: GuestRoster) {
   const merged = guests.map((guest) => {
     const replacement = imported.get(guest.id);
     imported.delete(guest.id);
-    return replacement ? { ...replacement, wishlist: replacement.wishlist ?? guest.wishlist } : guest;
+    if (!replacement || replacement.wishlist !== undefined) return replacement ?? guest;
+    return { ...replacement, wishlist: guest.wishlist, wishlistLinks: guest.wishlistLinks };
   });
   return validateRoster({ version: 1, guests: [...merged, ...imported.values()] }).guests;
+}
+
+function preserveExistingLinks(guest: Guest, wishlist: unknown) {
+  if (!guest.wishlistLinks || !Array.isArray(wishlist)) return undefined;
+  const existing = getWishlistItems(guest);
+  return wishlist.map((text) => {
+    if (typeof text !== "string") return null;
+    const index = existing.findIndex((item) => item.text === text.trim());
+    return index === -1 ? null : existing.splice(index, 1)[0].link || null;
+  });
 }
 
 async function requireOrganizer() {
@@ -79,13 +90,17 @@ async function applyChange(body: unknown) {
       if (!changes || typeof changes !== "object" || Array.isArray(changes)) {
         throw new RosterError("Invalid guest changes.");
       }
-      if (Object.keys(changes).some((field) => field !== "avatar" && field !== "wishlist")) {
+      if (Object.keys(changes).some((field) => !["avatar", "wishlist", "wishlistLinks"].includes(field))) {
         await requireOrganizer();
       }
       return changeSharedGuests((guests) => {
         const existing = guests.find((guest) => guest.id === id);
         if (!existing) throw new RosterError("This guest is no longer on the roster. Go back and choose your name again.", 404);
-        const updated = validateGuest({ ...existing, ...changes, id });
+        const replacement = { ...existing, ...changes, id };
+        if ("wishlist" in changes && !("wishlistLinks" in changes)) {
+          replacement.wishlistLinks = preserveExistingLinks(existing, changes.wishlist);
+        }
+        const updated = validateGuest(replacement);
         checkUniqueName(guests, updated);
         return guests.map((guest) => guest.id === id ? updated : guest);
       });
