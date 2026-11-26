@@ -1,18 +1,13 @@
 import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies, headers } from "next/headers";
+import { countWindowedAttempt } from "../access-attempts";
 import { getRedis } from "../roster-storage";
 
 const cookieName = "manito-organizer";
 const sessionSeconds = 8 * 60 * 60;
 const attemptLimit = 6;
 const attemptWindowSeconds = 15 * 60;
-const countAttempt = `
-  local attempts = redis.call("INCR", KEYS[1])
-  if attempts == 1 then redis.call("EXPIRE", KEYS[1], ARGV[1]) end
-  return attempts
-`;
-
 function adminConfig() {
   const pin = process.env.MANITO_MANITA_ADMIN_PIN?.trim();
   const secret = process.env.MANITO_MANITA_DRAW_ADMIN_KEY?.trim();
@@ -45,7 +40,7 @@ export async function signInOrganizer(pin: FormDataEntryValue | null) {
     : "local";
   const clientKey = createHmac("sha256", config.secret).update(client).digest("hex");
   const attemptKey = `santa-shuffle:organizer-attempts:${clientKey}`;
-  const attempts = await redis.eval<string[], number>(countAttempt, [attemptKey], [String(attemptWindowSeconds)]);
+  const attempts = await countWindowedAttempt(redis, attemptKey, attemptWindowSeconds);
   if (attempts > attemptLimit) return "Too many PIN attempts. Try again in 15 minutes.";
 
   const expected = createHash("sha256").update(config.pin).digest();

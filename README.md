@@ -48,7 +48,7 @@ Open [localhost:3000](http://localhost:3000) and click **Enter**. The demo comes
    ```
 
 3. **Make the guest list.** Sign in at `/admin` to add guests or import a roster JSON file. Guests visit `/`, pick their name, and add at least one wishlist item. You can export a roster backup with names, avatars, and wishlists from the organizer page.
-4. **Open the draw.** Select **Open draw** at `/admin` when at least two guests each have a wishlist item. **Reset draw** closes the draw and clears assignments and pull history. The roster, avatars, and wishlists stay available for the next draw.
+4. **Open the draw.** Select **Open draw** at `/admin` when at least two guests each have a wishlist item. **Reset draw** closes the draw and clears assignments, pull history, and draw codes. The roster, avatars, and wishlists stay available for the next draw.
 
 | Environment variable | Used for |
 | --- | --- |
@@ -66,7 +66,7 @@ The app is designed for one group per Redis database. Use a separate database fo
 
 The server shuffles the guest list into a circle. Each person gives to the next person in the circle, and the final person gives to the first. Odd and even group sizes both work. Every guest has one recipient and one giver, and nobody draws themselves.
 
-Opening the draw saves the whole assignment in Redis. The first successful pull locks the guest list. Each guest sees their recipient on their first successful pull. Guests can still update avatars and wishlists. If several people pull at once and see a retry message, their assignments stay saved.
+Opening the draw saves the whole assignment in Redis. The first successful pull locks the guest list. Each guest sees their recipient and a four-digit code on their first pull. To see the same result again, they select their name, choose **View my draw**, and enter their code. The organizer can issue a replacement code in `/admin`. Guests can download their result as a PNG and can still update avatars and wishlists.
 
 ## Source notes
 

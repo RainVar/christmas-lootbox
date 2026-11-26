@@ -831,6 +831,25 @@ body {
   color: #72543a;
 }
 
+.result-code {
+  margin-top: 22px;
+  font: 600 14px/1.4 system-ui, sans-serif;
+}
+
+.result-code p:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+}
+
+.result-code strong {
+  color: var(--gold);
+  font: 400 16px/1.5 var(--font-pixel);
+  letter-spacing: 0.12em;
+}
+
 @keyframes ticket-pop {
   from {
     opacity: 0;

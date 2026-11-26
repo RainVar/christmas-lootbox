@@ -5,14 +5,14 @@ import AvatarFields from "./avatar-fields";
 import { defaultAvatar, type AvatarLook } from "./avatar-options";
 import { createDraw, demoGuests } from "./draw";
 import {
-  cleanWishlist, emptyWishlist, type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster,
+  cleanWishlist, emptyWishlist, isDrawCode, type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster,
 } from "./guest-roster";
 import PixelAvatar from "./pixel-avatar";
 import ResultDownload from "./result-download";
-import { drawRecipient, loadGuestRoster, loadRoster, RosterRequestError, updateRoster } from "./roster-client";
+import { drawRecipient, loadGuestRoster, loadRoster, RosterRequestError, updateRoster, viewDraw } from "./roster-client";
 import WishlistFields from "./wishlist-fields";
 
-type Screen = "welcome" | "guests" | "pull" | "drawing" | "avatar" | "wishlist" | "result";
+type Screen = "welcome" | "guests" | "pull" | "drawing" | "avatar" | "wishlist" | "draw-code" | "result";
 type Direction = "forward" | "back";
 
 const drawRefreshInterval = 10_000;
@@ -56,8 +56,9 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const [guestId, setGuestId] = useState<string | null>(null);
   const [sharedHasPulled, setSharedHasPulled] = useState(false);
   const [demoDraw, setDemoDraw] = useState<ReadonlyMap<string, string> | null>(null);
-  const [demoPulled, setDemoPulled] = useState<ReadonlySet<string>>(() => new Set());
+  const [demoCodes, setDemoCodes] = useState<ReadonlyMap<string, string>>(() => new Map());
   const [recipient, setRecipient] = useState<Guest | null>(null);
+  const [revealCode, setRevealCode] = useState<string | null>(null);
   const [pullStep, setPullStep] = useState(0);
   const [demoCustomizations, setDemoCustomizations] = useState<Record<string, GuestCustomization>>({});
   const [draftAvatar, setDraftAvatar] = useState<AvatarLook>(defaultAvatar);
@@ -69,7 +70,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const guest = guests.find(({ id }) => id === guestId);
   const isDemo = guests === demoGuests;
   const drawStatus = isDemo ? (demoDrawOpen ? "open" : "closed") : sharedDrawStatus;
-  const alreadyPulled = isDemo ? guest !== undefined && demoPulled.has(guest.id) : sharedHasPulled;
+  const alreadyPulled = isDemo ? guest !== undefined && demoCodes.has(guest.id) : sharedHasPulled;
   const canPull = drawStatus === "open" && !alreadyPulled;
   const guestCaption = isDemo ? "Demo guest list" : undefined;
 
@@ -90,6 +91,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     setGuestId(null);
     setSharedHasPulled(false);
     setRecipient(null);
+    setRevealCode(null);
     setScreen("guests", "back");
   }, [setScreen]);
 
@@ -191,11 +193,15 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     try {
       if (isDemo) {
         const draw = demoDraw ?? createDraw(demoGuests);
+        const code = String(Math.floor(Math.random() * 10_000)).padStart(4, "0");
         setDemoDraw(draw);
         setRecipient(demoGuests.find(({ id }) => id === draw.get(guest.id))!);
-        setDemoPulled((pulled) => new Set(pulled).add(guest.id));
+        setRevealCode(code);
+        setDemoCodes((codes) => new Map(codes).set(guest.id, code));
       } else {
-        setRecipient(await drawRecipient(guest.id));
+        const { revealCode: code, ...match } = await drawRecipient(guest.id);
+        setRecipient(match);
+        setRevealCode(code);
         setSharedHasPulled(true);
       }
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -210,6 +216,33 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
         return;
       }
       setError(error instanceof Error ? error.message : "Couldn’t pull a name. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function viewMatch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!guest || busy) return;
+    const code = new FormData(event.currentTarget).get("code");
+    if (!isDrawCode(code)) {
+      setError("Enter a four-digit draw code.");
+      return;
+    }
+    setError("");
+    setBusy(true);
+    try {
+      if (isDemo) {
+        const match = demoGuests.find(({ id }) => id === demoDraw?.get(guest.id));
+        if (!match || demoCodes.get(guest.id) !== code) throw new Error("That draw code is incorrect.");
+        setRecipient(match);
+      } else {
+        setRecipient(await viewDraw(guest.id, code));
+      }
+      setRevealCode(code);
+      setScreen("result");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Couldn’t open your draw. Try again.");
     } finally {
       setBusy(false);
     }
@@ -323,15 +356,24 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
           <>
             <GiftScene />
             <h1 id="exchange-title" ref={title} tabIndex={-1}>Ready, {guest?.name}?</h1>
-            <button
-              className="game-button draw-button"
-              onClick={pullMatch}
-              disabled={!canPull || busy}
-              aria-describedby={drawStatus === "open" ? undefined : "draw-status"}
-            >
-              {alreadyPulled ? "Already pulled" : canPull && busy ? "Getting your match…" : "Pull a name"}
-              {!canPull && <span className="button-lock" aria-hidden="true" />}
-            </button>
+            {alreadyPulled ? (
+              <button className="game-button draw-button" type="button" disabled={busy} onClick={() => {
+                setError("");
+                setScreen("draw-code");
+              }}>
+                View my draw
+              </button>
+            ) : (
+              <button
+                className="game-button draw-button"
+                onClick={pullMatch}
+                disabled={!canPull || busy}
+                aria-describedby={drawStatus === "open" ? undefined : "draw-status"}
+              >
+                {canPull && busy ? "Getting your match…" : "Pull a name"}
+                {!canPull && <span className="button-lock" aria-hidden="true" />}
+              </button>
+            )}
             {drawStatus !== "open" && (
               <p id="draw-status" className="screen-caption">
                 {drawStatusMessages[drawStatus]}
@@ -404,6 +446,25 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
           </>
         )}
 
+        {screen === "draw-code" && (
+          <>
+            <h1 id="exchange-title" ref={title} tabIndex={-1}>View my draw</h1>
+            <p className="screen-caption">Use the code from your reveal or ask the organizer for one.</p>
+            <form className="draw-start-form" onSubmit={viewMatch}>
+              <label className="avatar-field">
+                Draw code
+                <input type="password" name="code" inputMode="numeric" autoComplete="off"
+                  pattern="[0-9]{4}" maxLength={4} required disabled={busy} />
+              </label>
+              {error && <p className="customization-error" role="alert">{error}</p>}
+              <button className="game-button" type="submit" disabled={busy}>
+                {busy ? "Opening your draw…" : "View draw"}
+              </button>
+              <button className="game-button game-button--secondary" type="button" onClick={returnToPull} disabled={busy}>Back</button>
+            </form>
+          </>
+        )}
+
         {screen === "result" && (
           <>
             <GiftScene opened />
@@ -433,6 +494,12 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
                 <p>No gift ideas yet.</p>
               )}
             </section>
+            {revealCode && (
+              <div className="result-code">
+                <p>Draw code <strong>{revealCode}</strong></p>
+                <p className="screen-caption">Save this code to view your draw again.</p>
+              </div>
+            )}
             {recipient && (
               <ResultDownload name={recipient.name} caption={recipientCaption} avatar={recipientAvatar} wishlist={recipientWishlist} />
             )}

@@ -21,6 +21,7 @@ export type GuestRoster = {
 
 export type DrawStatus = "closed" | "needs-guests" | "needs-wishlists" | "open";
 export type SharedGuestRoster = GuestRoster & { drawStatus: DrawStatus; hasPulled?: boolean };
+export type DrawReveal = Guest & { revealCode: string };
 
 export type GuestEdit = Partial<Omit<Guest, "id">>;
 
@@ -32,6 +33,10 @@ export type RosterChange =
 
 export function guestNameKey(name: string) {
   return name.normalize("NFKC").toLowerCase();
+}
+
+export function isDrawCode(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9]{4}$/.test(value);
 }
 
 export function cleanWishlist(items: readonly string[]) {

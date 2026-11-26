@@ -1,4 +1,4 @@
-import { parseGuestRoster, type Guest, type SharedGuestRoster, type RosterChange } from "./guest-roster";
+import { parseGuestRoster, type DrawReveal, type Guest, type SharedGuestRoster, type RosterChange } from "./guest-roster";
 
 const legacyStorageKey = "santa-shuffle:guest-roster:v1";
 
@@ -18,7 +18,11 @@ async function rosterRequest<T>(options?: RequestInit, guestId?: string): Promis
   return response.json();
 }
 
-function post<T>(change: RosterChange | { action: "draw"; id: string }) {
+type DrawRequest =
+  | { action: "draw" | "issue-draw-code"; id: string }
+  | { action: "view-draw"; id: string; code: string };
+
+function post<T>(change: RosterChange | DrawRequest) {
   return rosterRequest<T>({
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -39,7 +43,15 @@ export function updateRoster(change: RosterChange) {
 }
 
 export function drawRecipient(id: string) {
-  return post<Guest>({ action: "draw", id });
+  return post<DrawReveal>({ action: "draw", id });
+}
+
+export function viewDraw(id: string, code: string) {
+  return post<Guest>({ action: "view-draw", id, code });
+}
+
+export function issueDrawCode(id: string) {
+  return post<{ code: string }>({ action: "issue-draw-code", id });
 }
 
 export function readBrowserRoster() {

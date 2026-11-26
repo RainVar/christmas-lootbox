@@ -12,12 +12,12 @@ import {
   parseGuestRoster, serializeGuests,
 } from "../guest-roster";
 import PixelAvatar from "../pixel-avatar";
-import { clearImportedBrowserRoster, loadRoster, readBrowserRoster, updateRoster } from "../roster-client";
+import { clearImportedBrowserRoster, issueDrawCode, loadRoster, readBrowserRoster, updateRoster } from "../roster-client";
 import WishlistFields from "../wishlist-fields";
 
 type Notice = { text: string; error?: boolean; undo?: Guest };
 
-function AvatarEditor({ guest, notice, disabled, busy, onSave, onRemove, onUndo, onEdit }: {
+function AvatarEditor({ guest, notice, disabled, busy, onSave, onRemove, onUndo, onEdit, onIssueCode }: {
   guest?: Guest;
   notice: Notice | null;
   disabled: boolean;
@@ -26,6 +26,7 @@ function AvatarEditor({ guest, notice, disabled, busy, onSave, onRemove, onUndo,
   onRemove: (guest: Guest) => void;
   onUndo: (guest: Guest) => void;
   onEdit: () => void;
+  onIssueCode: (guest: Guest) => void;
 }) {
   const [draftName, setDraftName] = useState<string | null>(null);
   const [draftLook, setDraftLook] = useState<AvatarLook | null>(null);
@@ -97,9 +98,18 @@ function AvatarEditor({ guest, notice, disabled, busy, onSave, onRemove, onUndo,
         <div className="studio-save">
           <button className="game-button" type="submit" disabled={!name.trim()}>{busy ? "Saving…" : "Save avatar"}</button>
           {guest && (
-            <button className="game-button game-button--secondary game-button--danger" type="button" onClick={() => onRemove(guest)}>
-              Remove guest
-            </button>
+            <>
+              <button className="game-button game-button--secondary" type="button" onClick={() => {
+                if (window.confirm(`Generate a viewing code for ${guest.name}? This replaces any previous code.`)) {
+                  onIssueCode(guest);
+                }
+              }}>
+                Generate draw code
+              </button>
+              <button className="game-button game-button--secondary game-button--danger" type="button" onClick={() => onRemove(guest)}>
+                Remove guest
+              </button>
+            </>
           )}
         </div>
 
@@ -194,6 +204,19 @@ export default function Studio() {
       setNotice({ text: `Removed ${guest.name}.`, undo: guest });
     } catch (error) {
       setNotice({ text: (error as Error).message, error: true });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function generateDrawCode(guest: Guest) {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const { code } = await issueDrawCode(guest.id);
+      setNotice({ text: `${guest.name}’s draw code is ${code}. Share it with this guest privately.` });
+    } catch (error) {
+      setNotice({ text: error instanceof Error ? error.message : "Couldn’t generate a draw code.", error: true });
     } finally {
       setBusy(false);
     }
@@ -345,6 +368,7 @@ export default function Studio() {
           onRemove={deleteGuest}
           onUndo={commitGuest}
           onEdit={() => setNotice(null)}
+          onIssueCode={generateDrawCode}
         />
       </div>
     </div>
