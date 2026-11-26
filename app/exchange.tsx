@@ -8,6 +8,7 @@ import {
   cleanWishlist, emptyWishlist, type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster,
 } from "./guest-roster";
 import PixelAvatar from "./pixel-avatar";
+import ResultDownload from "./result-download";
 import { drawRecipient, loadGuestRoster, loadRoster, RosterRequestError, updateRoster } from "./roster-client";
 import WishlistFields from "./wishlist-fields";
 
@@ -81,6 +82,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const guestAvatar = guestCustomization?.avatar;
   const guestWishlist = guestCustomization?.wishlist ?? emptyWishlist;
   const recipientAvatar = recipientCustomization?.avatar;
+  const recipientCaption = recipientAvatar ? recipientCaptions[recipientAvatar.body] : "Your gift recipient";
   const recipientWishlist = recipientCustomization?.wishlist ?? emptyWishlist;
 
   const returnToGuests = useCallback(() => {
@@ -411,7 +413,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
               )}
               <h1 id="exchange-title" ref={title} tabIndex={-1}>
                 <span className="match-caption">
-                  {recipientAvatar ? recipientCaptions[recipientAvatar.body] : "Your gift recipient"}
+                  {recipientCaption}
                 </span>
                 <span className="match-name">{recipient?.name}</span>
               </h1>
@@ -431,6 +433,9 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
                 <p>No gift ideas yet.</p>
               )}
             </section>
+            {recipient && (
+              <ResultDownload name={recipient.name} caption={recipientCaption} avatar={recipientAvatar} wishlist={recipientWishlist} />
+            )}
             <button className="game-button game-button--secondary" onClick={returnToGuests}>
               {isDemo ? "Back to demo guests" : "Back to guests"}
             </button>
