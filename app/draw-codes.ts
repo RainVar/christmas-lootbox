@@ -13,11 +13,8 @@ export function matchesDrawCode(code: string, proof: string) {
   return Boolean(parts && timingSafeEqual(digest(code, parts[1]), Buffer.from(parts[2], "hex")));
 }
 
-export function createDrawCode(previous?: string) {
-  let code: string;
-  do {
-    code = String(randomInt(10_000)).padStart(4, "0");
-  } while (previous && matchesDrawCode(code, previous));
+export function createDrawCode() {
+  const code = String(randomInt(10_000)).padStart(4, "0");
   const salt = randomBytes(16).toString("hex");
   return { code, proof: `${salt}.${digest(code, salt).toString("hex")}` };
 }

@@ -12,6 +12,7 @@ type StoredRoster = GuestRoster & {
   draw?: [string, string][];
   pulled?: string[];
   revealCodes?: StoredDrawCodes;
+  oneTimeViews?: string[];
 };
 
 const key = "santa-shuffle:guest-roster:v1";
@@ -99,6 +100,14 @@ function decodeRoster(raw: string | null): StoredRoster {
     roster.pulled = pulled;
   }
   if ("revealCodes" in stored) roster.revealCodes = parseDrawCodes(stored.revealCodes, roster.pulled);
+  if ("oneTimeViews" in stored) {
+    const views = stored.oneTimeViews;
+    if (!Array.isArray(views) || new Set(views).size !== views.length ||
+        views.some((id) => typeof id !== "string" || !roster.pulled?.includes(id))) {
+      throw new Error("Invalid stored one-time draw views.");
+    }
+    roster.oneTimeViews = views;
+  }
   return { ...roster, draw: assignments };
 }
 
@@ -123,9 +132,13 @@ async function readStoredRoster() {
 export async function readSharedRoster(guestId?: string) {
   const roster = await readStoredRoster();
   if (!roster) return null;
-  return guestId
-    ? { ...publicRoster(roster), hasPulled: roster.pulled?.includes(guestId) ?? false }
-    : publicRoster(roster);
+  const shared = publicRoster(roster);
+  if (!guestId) return shared;
+  return {
+    ...shared,
+    hasPulled: roster.pulled?.includes(guestId) ?? false,
+    canViewOnce: shared.drawStatus === "open" && Boolean(roster.oneTimeViews?.includes(guestId)),
+  };
 }
 
 async function updateSharedRoster(change: (current: StoredRoster) => StoredRoster) {
@@ -220,7 +233,7 @@ export async function viewSharedRecipient(id: string, code: unknown) {
     throw new RosterError("Pull a name first to get a draw code.", 403);
   }
   const proof = roster.revealCodes?.find(([entry]) => entry === id)?.[1];
-  if (!proof) throw new RosterError("Ask the organizer to generate a draw code for you.", 404);
+  if (!proof) throw new RosterError("Ask the organizer to allow a one-time view.", 404);
 
   const attemptKey = `santa-shuffle:draw-code-attempts:${proof.slice(0, 32)}`;
   const attempts = await countWindowedAttempt(client, attemptKey, 30 * 60);
@@ -230,15 +243,24 @@ export async function viewSharedRecipient(id: string, code: unknown) {
   return assignedRecipient(roster, id);
 }
 
-export async function issueSharedDrawCode(id: string) {
-  let code = "";
+export async function allowSharedDrawView(id: string) {
   await updateSharedRoster((current) => {
     if (!current.pulled?.includes(id)) throw new RosterError("This guest needs to pull a name first.", 409);
-    const codes = current.revealCodes ?? [];
-    const previous = codes.find(([entry]) => entry === id)?.[1];
-    const issued = createDrawCode(previous);
-    code = issued.code;
-    return { ...current, revealCodes: [...codes.filter(([entry]) => entry !== id), [id, issued.proof]] };
+    if (getDrawStatus(current) !== "open") throw new RosterError("Open the draw first to allow a view.", 409);
+    const views = current.oneTimeViews ?? [];
+    if (views.includes(id)) return current;
+    return { ...current, oneTimeViews: [...views, id] };
   });
-  return { code };
+  return { allowed: true };
+}
+
+export async function viewSharedRecipientOnce(id: string) {
+  const roster = await updateSharedRoster((current) => {
+    const views = current.oneTimeViews;
+    if (getDrawStatus(current) !== "open" || !views?.includes(id)) {
+      throw new RosterError("This one-time view is unavailable. Ask the organizer to allow another.", 403, "view-unavailable");
+    }
+    return { ...current, oneTimeViews: views.filter((entry) => entry !== id) };
+  });
+  return assignedRecipient(roster, id);
 }

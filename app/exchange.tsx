@@ -9,7 +9,7 @@ import {
 } from "./guest-roster";
 import PixelAvatar from "./pixel-avatar";
 import ResultDownload from "./result-download";
-import { drawRecipient, loadGuestRoster, loadRoster, RosterRequestError, updateRoster, viewDraw } from "./roster-client";
+import { drawRecipient, loadGuestRoster, loadRoster, RosterRequestError, updateRoster, viewDraw, viewDrawOnce } from "./roster-client";
 import WishlistFields from "./wishlist-fields";
 
 type Screen = "welcome" | "guests" | "pull" | "drawing" | "avatar" | "wishlist" | "draw-code" | "result";
@@ -55,6 +55,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const [sharedDrawStatus, setSharedDrawStatus] = useState<DrawStatus>("closed");
   const [guestId, setGuestId] = useState<string | null>(null);
   const [sharedHasPulled, setSharedHasPulled] = useState(false);
+  const [sharedCanViewOnce, setSharedCanViewOnce] = useState(false);
   const [demoDraw, setDemoDraw] = useState<ReadonlyMap<string, string> | null>(null);
   const [demoCodes, setDemoCodes] = useState<ReadonlyMap<string, string>>(() => new Map());
   const [recipient, setRecipient] = useState<Guest | null>(null);
@@ -90,6 +91,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     setError("");
     setGuestId(null);
     setSharedHasPulled(false);
+    setSharedCanViewOnce(false);
     setRecipient(null);
     setRevealCode(null);
     setScreen("guests", "back");
@@ -104,6 +106,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
       return false;
     }
     setSharedHasPulled(roster.hasPulled ?? false);
+    setSharedCanViewOnce(roster.canViewOnce ?? false);
     return true;
   }, [returnToGuests]);
 
@@ -216,6 +219,42 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
         return;
       }
       setError(error instanceof Error ? error.message : "Couldn’t pull a name. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openSavedDraw() {
+    if (!guest || busy) return;
+    setError("");
+    if (isDemo) {
+      setScreen("draw-code");
+      return;
+    }
+    setBusy(true);
+    try {
+      const roster = await loadGuestRoster(guest.id);
+      if (!roster) throw new Error("The shared roster is unavailable. Try again.");
+      if (applyGuestRoster(roster, guest.id) && roster.hasPulled) setScreen("draw-code");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Couldn’t check your saved draw. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function viewMatchOnce() {
+    if (!guest || busy || !sharedCanViewOnce) return;
+    setError("");
+    setBusy(true);
+    try {
+      setRecipient(await viewDrawOnce(guest.id));
+      setRevealCode(null);
+      setSharedCanViewOnce(false);
+      setScreen("result");
+    } catch (error) {
+      if (error instanceof RosterRequestError && error.code === "view-unavailable") setSharedCanViewOnce(false);
+      setError(error instanceof Error ? error.message : "Couldn’t open your draw. Try again.");
     } finally {
       setBusy(false);
     }
@@ -368,10 +407,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
                   aria-label="View my draw"
                   title="View my draw"
                   disabled={busy}
-                  onClick={() => {
-                    setError("");
-                    setScreen("draw-code");
-                  }}
+                  onClick={openSavedDraw}
                 >
                   <span className="button-eye" aria-hidden="true" />
                 </button>
@@ -462,7 +498,16 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
         {screen === "draw-code" && (
           <>
             <h1 id="exchange-title" ref={title} tabIndex={-1}>View my draw</h1>
-            <p className="screen-caption">Use the code from your reveal or ask the organizer for one.</p>
+            {sharedCanViewOnce ? (
+              <>
+                <p className="screen-caption">The organizer allowed one extra view.</p>
+                <button className="game-button" type="button" onClick={viewMatchOnce} disabled={busy}>
+                  View once
+                </button>
+              </>
+            ) : (
+              <p className="screen-caption">Use your draw code or ask the organizer for a one-time view.</p>
+            )}
             <form className="draw-start-form" onSubmit={viewMatch}>
               <label className="avatar-field">
                 Draw code
@@ -470,7 +515,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
                   pattern="[0-9]{4}" maxLength={4} required disabled={busy} />
               </label>
               {error && <p className="customization-error" role="alert">{error}</p>}
-              <button className="game-button" type="submit" disabled={busy}>
+              <button className={sharedCanViewOnce ? "game-button game-button--secondary" : "game-button"} type="submit" disabled={busy}>
                 {busy ? "Opening your draw…" : "View draw"}
               </button>
               <button className="game-button game-button--secondary" type="button" onClick={returnToPull} disabled={busy}>Back</button>

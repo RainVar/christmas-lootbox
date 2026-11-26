@@ -19,7 +19,7 @@ async function rosterRequest<T>(options?: RequestInit, guestId?: string): Promis
 }
 
 type DrawRequest =
-  | { action: "draw" | "issue-draw-code"; id: string }
+  | { action: "draw" | "allow-draw-view" | "view-draw-once"; id: string }
   | { action: "view-draw"; id: string; code: string };
 
 function post<T>(change: RosterChange | DrawRequest) {
@@ -50,8 +50,12 @@ export function viewDraw(id: string, code: string) {
   return post<Guest>({ action: "view-draw", id, code });
 }
 
-export function issueDrawCode(id: string) {
-  return post<{ code: string }>({ action: "issue-draw-code", id });
+export function allowDrawView(id: string) {
+  return post<{ allowed: boolean }>({ action: "allow-draw-view", id });
+}
+
+export function viewDrawOnce(id: string) {
+  return post<Guest>({ action: "view-draw-once", id });
 }
 
 export function readBrowserRoster() {

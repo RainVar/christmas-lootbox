@@ -12,12 +12,12 @@ import {
   parseGuestRoster, serializeGuests,
 } from "../guest-roster";
 import PixelAvatar from "../pixel-avatar";
-import { clearImportedBrowserRoster, issueDrawCode, loadRoster, readBrowserRoster, updateRoster } from "../roster-client";
+import { allowDrawView, clearImportedBrowserRoster, loadRoster, readBrowserRoster, updateRoster } from "../roster-client";
 import WishlistFields from "../wishlist-fields";
 
 type Notice = { text: string; error?: boolean; undo?: Guest };
 
-function AvatarEditor({ guest, notice, disabled, busy, onSave, onRemove, onUndo, onEdit, onIssueCode }: {
+function AvatarEditor({ guest, notice, disabled, busy, onSave, onRemove, onUndo, onEdit, onAllowView }: {
   guest?: Guest;
   notice: Notice | null;
   disabled: boolean;
@@ -26,7 +26,7 @@ function AvatarEditor({ guest, notice, disabled, busy, onSave, onRemove, onUndo,
   onRemove: (guest: Guest) => void;
   onUndo: (guest: Guest) => void;
   onEdit: () => void;
-  onIssueCode: (guest: Guest) => void;
+  onAllowView: (guest: Guest) => void;
 }) {
   const [draftName, setDraftName] = useState<string | null>(null);
   const [draftLook, setDraftLook] = useState<AvatarLook | null>(null);
@@ -100,11 +100,11 @@ function AvatarEditor({ guest, notice, disabled, busy, onSave, onRemove, onUndo,
           {guest && (
             <>
               <button className="game-button game-button--secondary" type="button" onClick={() => {
-                if (window.confirm(`Generate a viewing code for ${guest.name}? This replaces any previous code.`)) {
-                  onIssueCode(guest);
+                if (window.confirm(`Allow one code-free view of ${guest.name}’s draw?`)) {
+                  onAllowView(guest);
                 }
               }}>
-                Generate draw code
+                Allow one view
               </button>
               <button className="game-button game-button--secondary game-button--danger" type="button" onClick={() => onRemove(guest)}>
                 Remove guest
@@ -209,14 +209,14 @@ export default function Studio() {
     }
   }
 
-  async function generateDrawCode(guest: Guest) {
+  async function allowGuestView(guest: Guest) {
     setBusy(true);
     setNotice(null);
     try {
-      const { code } = await issueDrawCode(guest.id);
-      setNotice({ text: `${guest.name}’s draw code is ${code}. Share it with this guest privately.` });
+      await allowDrawView(guest.id);
+      setNotice({ text: `${guest.name} can view their draw once without a code.` });
     } catch (error) {
-      setNotice({ text: error instanceof Error ? error.message : "Couldn’t generate a draw code.", error: true });
+      setNotice({ text: error instanceof Error ? error.message : "Couldn’t allow a one-time view.", error: true });
     } finally {
       setBusy(false);
     }
@@ -368,7 +368,7 @@ export default function Studio() {
           onRemove={deleteGuest}
           onUndo={commitGuest}
           onEdit={() => setNotice(null)}
-          onIssueCode={generateDrawCode}
+          onAllowView={allowGuestView}
         />
       </div>
     </div>

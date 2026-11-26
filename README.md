@@ -66,7 +66,7 @@ The app is designed for one group per Redis database. Use a separate database fo
 
 The server shuffles the guest list into a circle. Each person gives to the next person in the circle, and the final person gives to the first. Odd and even group sizes both work. Every guest has one recipient and one giver, and nobody draws themselves.
 
-Opening the draw saves the whole assignment in Redis. The first successful pull locks the guest list. Each guest sees their recipient and a four-digit code on their first pull. To see the same result again, they select their name, choose **View my draw**, and enter their code. The organizer can issue a replacement code in `/admin`. Guests can download their result as a PNG and can still update avatars and wishlists.
+Opening the draw saves the whole assignment in Redis. The first successful pull locks the guest list. Each guest sees their recipient and a four-digit code on their first pull. To see the same result again, they select their name, choose **View my draw**, and enter their code. In `/admin`, the organizer can select a guest and choose **Allow one view** so that guest can reopen their result once without entering a code. Guests can download their result as a PNG and can still update avatars and wishlists.
 
 ## Source notes
 

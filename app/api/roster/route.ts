@@ -1,7 +1,8 @@
 import { hasOrganizerSession } from "../../admin/auth";
 import { guestNameKey, parseGuestRoster, type Guest, type GuestRoster } from "../../guest-roster";
 import {
-  changeSharedGuests, issueSharedDrawCode, pullSharedRecipient, readSharedRoster, RosterError, viewSharedRecipient,
+  allowSharedDrawView, changeSharedGuests, pullSharedRecipient, readSharedRoster, RosterError,
+  viewSharedRecipient, viewSharedRecipientOnce,
 } from "../../roster-storage";
 
 function respond(body: unknown, status = 200) {
@@ -51,7 +52,7 @@ async function applyChange(body: unknown) {
   if (!body || typeof body !== "object" || !("action" in body)) {
     throw new RosterError("Invalid roster request.");
   }
-  if (body.action === "add" || body.action === "import" || body.action === "remove" || body.action === "issue-draw-code") {
+  if (body.action === "add" || body.action === "import" || body.action === "remove" || body.action === "allow-draw-view") {
     await requireOrganizer();
   }
   if (body.action === "add" && "guest" in body) {
@@ -70,7 +71,8 @@ async function applyChange(body: unknown) {
     const id = body.id;
     if (body.action === "draw") return pullSharedRecipient(id);
     if (body.action === "view-draw" && "code" in body) return viewSharedRecipient(id, body.code);
-    if (body.action === "issue-draw-code") return issueSharedDrawCode(id);
+    if (body.action === "allow-draw-view") return allowSharedDrawView(id);
+    if (body.action === "view-draw-once") return viewSharedRecipientOnce(id);
     if (body.action === "remove") return changeSharedGuests((guests) => guests.filter((guest) => guest.id !== id));
     if (body.action === "edit" && "changes" in body) {
       const { changes } = body;
