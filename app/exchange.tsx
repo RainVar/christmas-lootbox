@@ -507,9 +507,9 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
               </>
             ) : (
               <>
-                <p className="screen-caption">Use your draw code or ask the organizer for a one-time view.</p>
+                <p className="screen-caption">No code? Ask the organizer.</p>
                 <form className="draw-start-form" onSubmit={viewMatch}>
-                  <label className="avatar-field">
+                  <label className="avatar-field draw-code-field">
                     Draw code
                     <input type="password" name="code" inputMode="numeric" autoComplete="off"
                       pattern="[0-9]{4}" maxLength={4} required disabled={busy} />

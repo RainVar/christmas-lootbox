@@ -326,6 +326,17 @@ body {
   text-align: left;
 }
 
+.draw-start-form .draw-code-field {
+  width: min(100%, 160px);
+  margin-inline: auto;
+  text-align: center;
+}
+
+.draw-code-field input {
+  text-align: center;
+  letter-spacing: 0.16em;
+}
+
 .card-frame[data-screen="drawing"] .gift-scene {
   margin-bottom: 0;
 }
