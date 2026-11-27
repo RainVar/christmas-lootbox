@@ -23,7 +23,13 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className={publicPixel.variable}>{children}</body>
+      <body
+        className={publicPixel.variable}
+        // Browser extensions can add body attributes before React hydrates.
+        suppressHydrationWarning={process.env.NODE_ENV === "development"}
+      >
+        {children}
+      </body>
     </html>
   );
 }
