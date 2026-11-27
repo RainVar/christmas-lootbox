@@ -5,7 +5,7 @@ import AvatarFields from "./avatar-fields";
 import { defaultAvatar, type AvatarLook } from "./avatar-options";
 import { createDraw, demoGuests } from "./draw";
 import {
-  emptyWishlist, getWishlistItems, isDrawCode, prepareWishlist,
+  emptyWishlist, getWishlistItems, isDrawCode, maxWishlistItems, prepareWishlist,
   type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster, type WishlistItem,
 } from "./guest-roster";
 import PixelAvatar from "./pixel-avatar";
@@ -87,7 +87,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const guestWishlist = guestCustomization?.wishlist ?? emptyWishlist;
   const recipientAvatar = recipientCustomization?.avatar;
   const recipientCaption = recipientAvatar ? recipientCaptions[recipientAvatar.body] : "Your gift recipient";
-  const recipientWishlist = recipientCustomization?.wishlist ?? emptyWishlist;
+  const recipientWishlist = getWishlistItems(recipientCustomization).slice(0, maxWishlistItems);
 
   const returnToGuests = useCallback(() => {
     setError("");
@@ -544,25 +544,27 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
                 <span className="match-name">{recipient?.name}</span>
               </h1>
             </div>
-            <ResultWishlist items={getWishlistItems(recipientCustomization)} />
+            <ResultWishlist items={recipientWishlist} />
             {revealCode && (
               <div className="result-code">
                 <p>Draw code <strong>{revealCode}</strong></p>
                 <p className="screen-caption">Save this code to view your draw again.</p>
               </div>
             )}
-            {recipient && (
-              <ResultDownload
-                name={recipient.name}
-                caption={recipientCaption}
-                avatar={recipientAvatar}
-                wishlist={recipientWishlist}
-                revealCode={revealCode}
-              />
-            )}
-            <button className="game-button game-button--secondary" onClick={returnToGuests}>
-              {isDemo ? "Back to demo guests" : "Back to guests"}
-            </button>
+            <div className="result-actions">
+              {recipient && (
+                <ResultDownload
+                  name={recipient.name}
+                  caption={recipientCaption}
+                  avatar={recipientAvatar}
+                  wishlist={recipientWishlist.map(({ text }) => text)}
+                  revealCode={revealCode}
+                />
+              )}
+              <button className="game-button game-button--secondary" onClick={returnToGuests}>
+                {isDemo ? "Back to demo guests" : "Back to guests"}
+              </button>
+            </div>
           </>
         )}
       </section>

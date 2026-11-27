@@ -116,7 +116,14 @@ async function renderResultCanvas(result: ResultImage) {
   context.font = wishlistFont;
   const items = result.wishlist.length ? result.wishlist : ["No gift ideas yet."];
   const rows = items.map((item) => {
-    const lines = wrapText(context, item, contentWidth - 60);
+    const width = contentWidth - 60;
+    const lines = wrapText(context, item, width);
+    if (lines.length > 2) {
+      const letters = Array.from(lines[1]);
+      while (context.measureText(letters.join("") + "…").width > width) letters.pop();
+      lines[1] = letters.join("").trimEnd() + "…";
+      lines.length = 2;
+    }
     return { lines, height: Math.max(38, lines.length * wishlistLineHeight + 14) };
   });
 

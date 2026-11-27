@@ -1,8 +1,8 @@
 import { parseAvatarLook, type AvatarLook } from "./avatar-options";
 
 export const maxGuestNameLength = 40;
-export const wishlistPageSize = 5;
-export const maxWishlistItems = 20;
+export const maxWishlistItems = 6;
+const maxStoredWishlistItems = 20;
 export const maxWishLength = 240;
 export const maxWishLinkLength = 2048;
 export const emptyWishlist: readonly string[] = [];
@@ -52,7 +52,16 @@ export function getWishlistItems(data?: WishlistData | null): WishlistItem[] {
 }
 
 export function prepareWishlist(items: readonly WishlistItem[]) {
-  if (items.length > maxWishlistItems) throw new Error(`Add up to ${maxWishlistItems} gift ideas.`);
+  const normalized = normalizeWishlist(items);
+  validateWishlistSize(normalized.wishlist);
+  return normalized;
+}
+
+export function validateWishlistSize(wishlist: readonly string[]) {
+  if (wishlist.length > maxWishlistItems) throw new Error(`Add up to ${maxWishlistItems} gift ideas.`);
+}
+
+function normalizeWishlist(items: readonly WishlistItem[]) {
   const wishlist: string[] = [];
   const wishlistLinks: (string | null)[] = [];
   for (const [index, item] of items.entries()) {
@@ -112,7 +121,7 @@ export function parseGuestRoster(value: unknown): GuestRoster {
     const links = "wishlistLinks" in entry ? entry.wishlistLinks : undefined;
     if ("wishlist" in entry && entry.wishlist !== undefined) {
       const items = entry.wishlist;
-      if (!Array.isArray(items) || items.length > maxWishlistItems ||
+      if (!Array.isArray(items) || items.length > maxStoredWishlistItems ||
           items.some((item) => typeof item !== "string")) {
         throw new Error(`Guest ${index + 1} has an invalid wishlist.`);
       }
@@ -120,7 +129,7 @@ export function parseGuestRoster(value: unknown): GuestRoster {
           links.some((link) => link !== null && typeof link !== "string"))) {
         throw new Error(`Guest ${index + 1} has invalid wishlist links.`);
       }
-      const normalized = prepareWishlist(items.map((text, itemIndex) => ({ text, link: links?.[itemIndex] ?? "" })));
+      const normalized = normalizeWishlist(items.map((text, itemIndex) => ({ text, link: links?.[itemIndex] ?? "" })));
       wishlistData = {
         wishlist: normalized.wishlist,
         wishlistLinks: normalized.wishlistLinks.length ? normalized.wishlistLinks : undefined,

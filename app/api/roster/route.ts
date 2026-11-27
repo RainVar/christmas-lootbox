@@ -1,5 +1,5 @@
 import { hasOrganizerSession } from "../../admin/auth";
-import { getWishlistItems, guestNameKey, parseGuestRoster, type Guest, type GuestRoster } from "../../guest-roster";
+import { getWishlistItems, guestNameKey, parseGuestRoster, validateWishlistSize, type Guest, type GuestRoster } from "../../guest-roster";
 import {
   allowSharedDrawView, changeSharedGuests, pullSharedRecipient, readSharedRoster, RosterError,
   viewSharedRecipient, viewSharedRecipientOnce,
@@ -101,6 +101,13 @@ async function applyChange(body: unknown) {
           replacement.wishlistLinks = preserveExistingLinks(existing, changes.wishlist);
         }
         const updated = validateGuest(replacement);
+        if ("wishlist" in changes) {
+          try {
+            validateWishlistSize(updated.wishlist ?? []);
+          } catch (error) {
+            throw new RosterError(error instanceof Error ? error.message : "Invalid wishlist.");
+          }
+        }
         checkUniqueName(guests, updated);
         return guests.map((guest) => guest.id === id ? updated : guest);
       });
