@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { type ChangeEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { maxWishLength, maxWishLinkLength, maxWishlistItems, type WishlistItem } from "./guest-roster";
 import { WishlistLinkIcon } from "./wishlist-controls";
 
@@ -15,33 +15,37 @@ function WishlistRow({ item, index, spare, onChange, onWrapChange }: {
   const linkId = useId();
   const previewText = useRef<HTMLSpanElement>(null);
   const itemNumber = index + 1;
+  const singleLine = itemNumber === maxWishlistItems;
   const linkLabel = `${item.link.trim() ? "Edit" : "Add"} link for gift idea ${itemNumber}`;
+  const textInput = {
+    className: "wishlist-text-input",
+    "aria-label": `Gift idea ${itemNumber}`,
+    maxLength: maxWishLength,
+    autoComplete: "off",
+    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      onChange({ ...item, text: event.currentTarget.value }),
+  };
 
   useEffect(() => {
     const text = previewText.current;
-    if (!text) return;
+    if (!text || singleLine) return;
     const observer = new ResizeObserver(() => {
       onWrapChange(index, text.offsetHeight > Number.parseFloat(getComputedStyle(text).lineHeight));
     });
     observer.observe(text);
     return () => observer.disconnect();
-  }, [index, onWrapChange]);
+  }, [index, onWrapChange, singleLine]);
 
   return (
-    <div className="wishlist-input" data-spare={spare && !linkOpen}>
+    <div className="wishlist-input" data-spare={spare && !linkOpen} data-single-line={singleLine}>
       <span className="wishlist-slot" aria-hidden="true">{itemNumber}</span>
       <div className="wishlist-text-field" data-text={item.text}>
         <div className="wishlist-text-preview" hidden aria-hidden="true">
           <span className="wishlist-two-lines" ref={previewText}>{item.text}</span>
         </div>
-        <textarea
-          rows={1}
-          aria-label={`Gift idea ${itemNumber}`}
-          maxLength={maxWishLength}
-          autoComplete="off"
-          value={item.text}
-          onChange={(event) => onChange({ ...item, text: event.currentTarget.value })}
-        />
+        {singleLine
+          ? <input type="text" {...textInput} value={item.text.replace(/[\r\n]+/g, " ")} />
+          : <textarea rows={1} {...textInput} value={item.text} />}
       </div>
       <button
         className="wishlist-link-control"

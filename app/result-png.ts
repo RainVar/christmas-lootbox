@@ -1,5 +1,5 @@
 import type { AvatarLook } from "./avatar-options";
-import type { WishlistItem } from "./guest-roster";
+import { maxWishlistItems, type WishlistItem } from "./guest-roster";
 import { paintAvatar } from "./pixel-art";
 
 export type ResultImage = {
@@ -130,14 +130,17 @@ async function renderResultCanvas(result: ResultImage) {
   const rows = result.wishlist.map(({ text, link }, index) => {
     const width = contentWidth - 4 - 10 - 34 - 20 - (link ? 44 : 0);
     const lines = wrapText(context, text, width);
-    if (lines.length > 2) {
-      const letters = Array.from(lines[1]);
+    const number = index + 1;
+    const lineLimit = number === maxWishlistItems ? 1 : 2;
+    if (lines.length > lineLimit) {
+      const lastLine = lineLimit - 1;
+      const letters = Array.from(lines[lastLine]);
       while (context.measureText(letters.join("") + "…").width > width) letters.pop();
-      lines[1] = letters.join("").trimEnd() + "…";
-      lines.length = 2;
+      lines[lastLine] = letters.join("").trimEnd() + "…";
+      lines.length = lineLimit;
     }
     return {
-      number: index + 1,
+      number,
       lines,
       linked: Boolean(link),
       height: Math.max(minRowHeight, lines.length * wishlistLineHeight + 2 * rowPadding),

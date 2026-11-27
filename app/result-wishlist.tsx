@@ -1,4 +1,4 @@
-import type { WishlistItem } from "./guest-roster";
+import { maxWishlistItems, type WishlistItem } from "./guest-roster";
 import { WishlistLinkIcon } from "./wishlist-controls";
 
 export default function ResultWishlist({ items, labelledBy }: { items: readonly WishlistItem[]; labelledBy?: string }) {
@@ -10,7 +10,7 @@ export default function ResultWishlist({ items, labelledBy }: { items: readonly 
           {items.map(({ text, link }, index) => {
             const number = index + 1;
             return (
-              <li key={number} data-linked={Boolean(link)}>
+              <li key={number} data-linked={Boolean(link)} data-single-line={number === maxWishlistItems}>
                 <span className="wishlist-slot" aria-hidden="true">{number}</span>
                 <div className="wishlist-item">
                   <span className="wishlist-two-lines" title={text}>{text}</span>
