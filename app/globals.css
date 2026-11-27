@@ -830,8 +830,9 @@ body {
   display: block;
 }
 
-.wishlist-text-field:focus-within .wishlist-text-preview {
-  display: none;
+/* Keep the preview hidden until the styles that hide the unfocused textarea are available. */
+.wishlist-text-field:not(:focus-within) > .wishlist-text-preview {
+  display: block;
 }
 
 .wishlist-text-preview,

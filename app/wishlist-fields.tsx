@@ -18,7 +18,7 @@ function WishlistRow({ item, index, onChange }: {
     <div className="wishlist-input">
       <span className="wishlist-slot" aria-hidden="true">{itemNumber}</span>
       <div className="wishlist-text-field" data-text={item.text}>
-        <div className="wishlist-text-preview" aria-hidden="true">
+        <div className="wishlist-text-preview" hidden aria-hidden="true">
           <span className="wishlist-two-lines">{item.text}</span>
         </div>
         <textarea
