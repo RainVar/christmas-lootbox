@@ -300,7 +300,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     setScreen("avatar");
   }
 
-  async function saveCustomization(customization: GuestCustomization) {
+  async function saveCustomization(customization: GuestCustomization, returnScreen: "pull" | "wishlist" = "pull") {
     if (!guest) return;
 
     setError("");
@@ -316,7 +316,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
         setGuests(roster.guests);
         setSharedDrawStatus(roster.drawStatus);
       }
-      setScreen("pull");
+      setScreen(returnScreen);
     } catch (error) {
       setError(error instanceof Error ? error.message : "Couldn’t save your changes.");
     } finally {
@@ -327,6 +327,11 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   function returnToPull() {
     setError("");
     setScreen("pull", "back");
+  }
+
+  function returnToWishlist() {
+    setError("");
+    setScreen("wishlist", "back");
   }
 
   return (
@@ -434,15 +439,9 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
               {guestAvatar && <PixelAvatar look={guestAvatar} />}
               Edit my avatar
             </button>
-            <div className="wishlist-actions">
-              <button className="game-button game-button--secondary" type="button" onClick={() => setScreen("wishlist")} disabled={busy}>
-                Wishlist
-              </button>
-              <button className="game-button game-button--secondary wishlist-edit-button" type="button"
-                aria-label="Edit wishlist" title="Edit wishlist" onClick={editWishlist} disabled={busy}>
-                <span className="button-pencil" aria-hidden="true" />
-              </button>
-            </div>
+            <button className="game-button game-button--secondary" type="button" onClick={() => setScreen("wishlist")} disabled={busy}>
+              Wishlist
+            </button>
             <button className="game-button game-button--secondary" onClick={returnToGuests} disabled={busy}>
               Back
             </button>
@@ -486,7 +485,12 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
 
         {screen === "wishlist" && (
           <>
-            <h1 id="exchange-title" ref={title} tabIndex={-1}>Wishlist</h1>
+            <div className="wishlist-heading">
+              <h1 id="exchange-title" ref={title} tabIndex={-1}>Wishlist</h1>
+              <button className="wishlist-edit-button" type="button" aria-label="Edit wishlist" title="Edit wishlist" onClick={editWishlist}>
+                <span className="button-pencil" aria-hidden="true" />
+              </button>
+            </div>
             <ResultWishlist items={getWishlistItems(guestCustomization)} labelledBy="exchange-title" />
             <button className="game-button game-button--secondary" type="button" onClick={returnToPull}>Back</button>
           </>
@@ -498,7 +502,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
             <form className="exchange-wishlist" onSubmit={(event) => {
               event.preventDefault();
               try {
-                void saveCustomization(prepareWishlist(draftWishlist));
+                void saveCustomization(prepareWishlist(draftWishlist), "wishlist");
               } catch (error) {
                 setError(error instanceof Error ? error.message : "Couldn’t save your wishlist.");
               }
@@ -508,7 +512,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
               </fieldset>
               {error && <p className="customization-error" role="alert">{error}</p>}
               <button className="game-button" type="submit" disabled={busy}>{busy ? "Saving…" : "Save wishlist"}</button>
-              <button className="game-button game-button--secondary" type="button" onClick={returnToPull} disabled={busy}>Back</button>
+              <button className="game-button game-button--secondary" type="button" onClick={returnToWishlist} disabled={busy}>Back</button>
             </form>
           </>
         )}
