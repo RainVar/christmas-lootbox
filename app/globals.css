@@ -936,12 +936,6 @@ body {
   color: #826c52;
 }
 
-.wishlist-link-control[data-linked="true"],
-.wishlist-link-control:hover,
-.wishlist-link-control:focus-visible {
-  background: #e8c89059;
-}
-
 .wishlist-link-control:focus-visible {
   outline: 2px solid var(--paper-note);
   outline-offset: -4px;
