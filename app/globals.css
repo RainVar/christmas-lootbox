@@ -1083,6 +1083,31 @@ body {
 
 .result-wishlist .wishlist-link-control {
   align-self: center;
+  justify-self: end;
+  justify-items: end;
+  padding-inline-end: 3px;
+  color: #28546b;
+}
+
+.result-wishlist .wishlist-link-icon {
+  width: 24px;
+  height: 28px;
+}
+
+.result-wishlist .wishlist-link-icon::before {
+  inset: 0 auto auto 0;
+  width: 24px;
+  height: 24px;
+  box-shadow: none;
+  clip-path: path("M14 0H22V2H24V8H22V10H20V12H16V10H18V8H20V4H14V6H12V10H10V4H12V2H14Z M10 24H2V22H0V16H2V14H4V12H8V14H6V16H4V20H10V18H12V14H14V20H12V22H10Z M6 16H8V14H10V12H12V10H14V8H18V12H16V14H14V16H12V18H10V20H6Z");
+}
+
+.result-wishlist .wishlist-link-icon::after {
+  position: absolute;
+  inset: auto 4px 0;
+  height: 2px;
+  background: currentColor;
+  content: "";
 }
 
 .result-wishlist p {
