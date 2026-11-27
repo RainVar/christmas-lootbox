@@ -491,15 +491,20 @@ body {
 }
 
 .wishlist-heading {
-  display: flex;
+  display: grid;
+  grid-template-columns: 44px minmax(0, max-content) 44px;
   align-items: center;
   justify-content: center;
 }
 
+.wishlist-heading h1 {
+  grid-column: 2;
+}
+
 .wishlist-edit-button {
   display: grid;
+  grid-column: 3;
   place-items: center start;
-  flex: 0 0 44px;
   height: 44px;
   padding: 0;
   padding-inline-start: 8px;
