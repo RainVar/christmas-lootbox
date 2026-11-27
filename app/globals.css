@@ -1089,25 +1089,11 @@ body {
   color: #28546b;
 }
 
-.result-wishlist .wishlist-link-icon {
-  width: 24px;
-  height: 28px;
-}
-
-.result-wishlist .wishlist-link-icon::before {
-  inset: 0 auto auto 0;
+.wishlist-external-icon {
   width: 24px;
   height: 24px;
-  box-shadow: none;
-  clip-path: path("M14 0H22V2H24V8H22V10H20V12H16V10H18V8H20V4H14V6H12V10H10V4H12V2H14Z M10 24H2V22H0V16H2V14H4V12H8V14H6V16H4V20H10V18H12V14H14V20H12V22H10Z M6 16H8V14H10V12H12V10H14V8H18V12H16V14H14V16H12V18H10V20H6Z");
-}
-
-.result-wishlist .wishlist-link-icon::after {
-  position: absolute;
-  inset: auto 4px 0;
-  height: 2px;
   background: currentColor;
-  content: "";
+  clip-path: path("M3 5H12V8H4V9H3V20H4V21H16V20H17V12H20V21H19V23H17V24H3V23H1V21H0V8H1V6H3Z M14 0H24V10H21V5H20V7H18V9H16V11H14V13H12V15H9V12H11V10H13V8H15V6H17V4H19V3H14Z");
 }
 
 .result-wishlist p {

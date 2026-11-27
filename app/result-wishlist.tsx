@@ -1,5 +1,4 @@
 import type { WishlistItem } from "./guest-roster";
-import { WishlistLinkIcon } from "./wishlist-controls";
 
 export default function ResultWishlist({ items, labelledBy }: { items: readonly WishlistItem[]; labelledBy?: string }) {
   return (
@@ -18,7 +17,7 @@ export default function ResultWishlist({ items, labelledBy }: { items: readonly 
                 {link && (
                   <a className="wishlist-link-control" href={link} target="_blank" rel="noopener noreferrer"
                     aria-label={`Open link for gift idea ${number}`} title="Open gift link">
-                    <WishlistLinkIcon />
+                    <span className="wishlist-external-icon" aria-hidden="true" />
                   </a>
                 )}
               </li>
