@@ -16,10 +16,9 @@ export default function ResultWishlist({ items, labelledBy }: { items: readonly 
                   <span className="wishlist-two-lines" title={text}>{text}</span>
                 </div>
                 {link && (
-                  <a className="wishlist-link-control wishlist-open-link" href={link} target="_blank" rel="noopener noreferrer"
+                  <a className="wishlist-link-control" href={link} target="_blank" rel="noopener noreferrer"
                     aria-label={`Open link for gift idea ${number}`} title="Open gift link">
                     <WishlistLinkIcon />
-                    <span>Open link</span>
                   </a>
                 )}
               </li>
