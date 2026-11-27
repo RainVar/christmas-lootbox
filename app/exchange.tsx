@@ -334,7 +334,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     setScreen("wishlist", "back");
   }
 
-  return (
+  const card = (
     <div key={screen} className="card-frame" data-screen={screen} data-direction={direction}>
       <section className="card" aria-labelledby="exchange-title">
         {screen === "welcome" && (
@@ -563,28 +563,32 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
             </div>
             <ResultWishlist items={recipientWishlist} />
             {revealCode && (
-              <div className="result-code">
-                <p>Draw code <strong>{revealCode}</strong></p>
-                <p className="screen-caption">Save this code to view your draw again.</p>
-              </div>
+              <p className="result-code">Draw code <strong>{revealCode}</strong></p>
             )}
-            <div className="result-actions">
-              {recipient && (
-                <ResultDownload
-                  name={recipient.name}
-                  caption={recipientCaption}
-                  avatar={recipientAvatar}
-                  wishlist={recipientWishlist.map(({ text }) => text)}
-                  revealCode={revealCode}
-                />
-              )}
-              <button className="game-button game-button--secondary" onClick={returnToGuests}>
-                {isDemo ? "Back to demo guests" : "Back to guests"}
-              </button>
-            </div>
           </>
         )}
       </section>
+    </div>
+  );
+
+  if (screen !== "result") return card;
+
+  return (
+    <div className="result-layout">
+      {card}
+      {revealCode && <p className="screen-caption result-reminder">Save this code to view your draw again.</p>}
+      <div className="result-actions">
+        {recipient && (
+          <ResultDownload
+            name={recipient.name}
+            caption={recipientCaption}
+            avatar={recipientAvatar}
+            wishlist={recipientWishlist}
+            revealCode={revealCode}
+          />
+        )}
+        <button className="game-button game-button--secondary" type="button" onClick={returnToGuests}>Back</button>
+      </div>
     </div>
   );
 }

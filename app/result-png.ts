@@ -1,21 +1,24 @@
 import type { AvatarLook } from "./avatar-options";
+import type { WishlistItem } from "./guest-roster";
 import { paintAvatar } from "./pixel-art";
 
 export type ResultImage = {
   name: string;
   caption: string;
   avatar?: AvatarLook | null;
-  wishlist: readonly string[];
+  wishlist: readonly WishlistItem[];
   revealCode: string | null;
 };
 
-const outputWidth = 440;
+const outputWidth = 420;
 const outputScale = 2;
-const contentX = 49;
+const contentX = 32;
 const contentWidth = outputWidth - 2 * contentX;
 const centerX = outputWidth / 2;
+const giftSize = 144;
+const giftTop = 44;
 const wishlistFont = "500 15px system-ui, sans-serif";
-const wishlistLineHeight = 22;
+const wishlistLineHeight = 20;
 
 async function loadImage(src: string) {
   const image = new Image();
@@ -67,9 +70,16 @@ function fillStepped(
   context.fill();
 }
 
-function drawGift(context: CanvasRenderingContext2D, image: HTMLImageElement) {
-  const size = 144;
-  const top = 47;
+function drawSparkle(context: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  const step = size / 5;
+  context.fillRect(x + 2 * step, y, step, size);
+  context.fillRect(x, y + 2 * step, size, step);
+  context.fillRect(x + step, y + step, 3 * step, 3 * step);
+}
+
+function drawGift(context: CanvasRenderingContext2D, image: HTMLImageElement, color: (variable: string) => string) {
+  const size = giftSize;
+  const top = giftTop;
   const lid = image.naturalHeight * 7 / 12;
   const split = size * 7 / 12;
   context.drawImage(
@@ -82,14 +92,14 @@ function drawGift(context: CanvasRenderingContext2D, image: HTMLImageElement) {
   context.drawImage(image, 0, 0, image.naturalWidth, lid, -size / 2, -size / 2, size, split);
   context.restore();
 
-  context.fillStyle = "#e9be75";
-  context.fillRect(148, top + 48, 5, 15);
-  context.fillRect(143, top + 53, 15, 5);
-  context.fillStyle = "#fff1cb";
-  context.fillRect(298, top + 68, 3, 9);
-  context.fillRect(295, top + 71, 9, 3);
-  context.fillStyle = "#c5d9b3";
-  context.fillRect(132, top + 115, 5, 5);
+  const sceneWidth = 224;
+  const sceneLeft = centerX - sceneWidth / 2;
+  context.fillStyle = color("--gold");
+  drawSparkle(context, Math.round(sceneLeft + sceneWidth * 0.14), top + Math.round(size * 0.23), 15);
+  context.fillStyle = color("--cream");
+  drawSparkle(context, Math.round(sceneLeft + sceneWidth * 0.90 - 10), top + Math.round(size * 0.38), 10);
+  context.fillStyle = color("--mint");
+  context.fillRect(Math.round(sceneLeft + sceneWidth * 0.10), top + Math.round(size * 0.76) - 5, 5, 5);
 }
 
 function drawAvatar(context: CanvasRenderingContext2D, look: AvatarLook, top: number) {
@@ -105,106 +115,160 @@ async function renderResultCanvas(result: ResultImage) {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Image canvas unavailable.");
-  const [gift, snow] = await Promise.all([loadImage("/gift.png"), loadImage("/snow.png"), document.fonts.ready]);
+  const [gift] = await Promise.all([loadImage("/gift.png"), document.fonts.ready]);
   const theme = window.getComputedStyle(document.body);
   const color = (variable: string) => theme.getPropertyValue(variable).trim();
   const pixelFont = color("--font-pixel") || "monospace";
   const nameFont = `24px ${pixelFont}`;
 
   context.font = nameFont;
-  const nameLines = wrapText(context, result.name.toLocaleUpperCase(), contentWidth - 24);
+  const nameLines = wrapText(context, result.name.toUpperCase(), contentWidth - 24);
   context.font = wishlistFont;
-  const items = result.wishlist.length ? result.wishlist : ["No gift ideas yet."];
-  const rows = items.map((item) => {
-    const width = contentWidth - 60;
-    const lines = wrapText(context, item, width);
+  const rows = result.wishlist.map(({ text, link }, index) => {
+    const width = contentWidth - 4 - 10 - 34 - 20 - (link ? 44 : 0);
+    const lines = wrapText(context, text, width);
     if (lines.length > 2) {
       const letters = Array.from(lines[1]);
       while (context.measureText(letters.join("") + "…").width > width) letters.pop();
       lines[1] = letters.join("").trimEnd() + "…";
       lines.length = 2;
     }
-    return { lines, height: Math.max(38, lines.length * wishlistLineHeight + 14) };
+    return {
+      number: index + 1,
+      lines,
+      linked: Boolean(link),
+      height: Math.max(44, lines.length * wishlistLineHeight + 24),
+    };
   });
 
-  const ticketY = 204;
-  const captionY = ticketY + (result.avatar ? 84 : 18);
-  const ticketHeight = captionY - ticketY + 30 + nameLines.length * 32 + 15;
+  const ticketY = giftTop + giftSize + 24;
+  const captionY = ticketY + 18 + (result.avatar ? 69 : 0);
+  const nameY = captionY + 20 + 8;
+  const nameLineHeight = 37.2;
+  const ticketHeight = Math.ceil(nameY - ticketY + nameLines.length * nameLineHeight + 20);
   const paperY = ticketY + ticketHeight + 16;
-  const paperHeight = 44 + rows.reduce((sum, row) => sum + row.height, 0);
-  const height = paperY + paperHeight + (result.revealCode ? 76 : 45);
+  const paperHeaderHeight = 43;
+  const bodyHeight = rows.length
+    ? rows.reduce((sum, row) => sum + row.height, 0) + rows.length - 1 + 7
+    : 48;
+  const paperHeight = 2 + paperHeaderHeight + bodyHeight + 2;
+  const codeY = paperY + paperHeight + 22;
+  const height = (result.revealCode ? codeY + 24 : paperY + paperHeight) + 38;
   canvas.width = outputWidth * outputScale;
   canvas.height = height * outputScale;
   context.scale(outputScale, outputScale);
   context.imageSmoothingEnabled = false;
-  context.textBaseline = "top";
-
-  const stage = context.createRadialGradient(centerX, height / 2, 25, centerX, height / 2, height * 0.64);
-  stage.addColorStop(0, color("--forest"));
-  stage.addColorStop(1, color("--forest-deep"));
-  context.fillStyle = stage;
-  context.fillRect(0, 0, outputWidth, height);
-  const flakes = context.createPattern(snow, "repeat");
-  if (flakes) {
-    flakes.setTransform(new DOMMatrix().scale(3));
-    context.fillStyle = flakes;
-    context.fillRect(0, 0, outputWidth, height);
-  }
+  context.textBaseline = "middle";
 
   const outline = color("--outline");
   const gold = color("--gold");
   const cream = color("--cream");
-  const panel = context.createRadialGradient(centerX, 135, 10, centerX, 135, height * 0.75);
+  const panelCenterY = 8 + (height - 16) * 0.26;
+  const panel = context.createRadialGradient(centerX, panelCenterY, 0, centerX, panelCenterY, height * 0.5);
   panel.addColorStop(0, "#315741");
   panel.addColorStop(1, color("--card"));
-  fillStepped(context, 18, 25, outputWidth - 36, height - 36, 16, outline);
-  fillStepped(context, 18, 18, outputWidth - 36, height - 36, 16, gold);
-  fillStepped(context, 22, 22, outputWidth - 44, height - 44, 14, outline);
-  fillStepped(context, 26, 26, outputWidth - 52, height - 52, 12, "#42705a");
-  fillStepped(context, 28, 28, outputWidth - 56, height - 56, 10, panel);
+  fillStepped(context, 0, 0, outputWidth, height, 16, gold);
+  fillStepped(context, 4, 4, outputWidth - 8, height - 8, 16, outline);
+  fillStepped(context, 8, 8, outputWidth - 16, height - 16, 12, "#42705a");
+  fillStepped(context, 10, 10, outputWidth - 20, height - 20, 12, "#163a30");
+  fillStepped(context, 10, 10, outputWidth - 20, height - 23, 10, panel);
 
-  drawGift(context, gift);
-  fillStepped(context, contentX, ticketY, contentWidth, ticketHeight, 10, "#dab884");
-  fillStepped(context, contentX, ticketY, contentWidth, ticketHeight - 4, 10, cream);
-  if (result.avatar) drawAvatar(context, result.avatar, ticketY + 16);
+  drawGift(context, gift, color);
+  context.save();
+  fillStepped(context, contentX, ticketY, contentWidth, ticketHeight, 8, cream);
+  context.clip();
+  context.fillStyle = "#dab884";
+  context.fillRect(contentX, ticketY + ticketHeight - 4, contentWidth, 4);
+  context.restore();
+  if (result.avatar) drawAvatar(context, result.avatar, ticketY + 18);
   context.textAlign = "center";
   context.fillStyle = outline;
   context.font = "650 14px system-ui, sans-serif";
-  context.fillText(result.caption, centerX, captionY);
+  context.fillText(result.caption, centerX, captionY + 10);
   context.font = nameFont;
-  nameLines.forEach((line, index) => context.fillText(line, centerX, captionY + 29 + index * 32));
+  nameLines.forEach((line, index) => context.fillText(line, centerX, nameY + (index + 0.5) * nameLineHeight));
 
   const paper = context.createLinearGradient(0, paperY, 0, paperY + paperHeight);
   paper.addColorStop(0, "#fff4d6");
   paper.addColorStop(1, "#f6e1b4");
   fillStepped(context, contentX, paperY, contentWidth, paperHeight, 8, "#c79b61");
-  fillStepped(context, contentX + 2, paperY + 2, contentWidth - 4, paperHeight - 6, 6, paper);
+  context.save();
+  fillStepped(context, contentX + 2, paperY + 2, contentWidth - 4, paperHeight - 4, 6, paper);
+  context.clip();
+  const paperEdge = contentX + 2;
+  const paperWidth = contentWidth - 4;
+  const rowLeft = paperEdge + 5;
+  const rowRight = paperEdge + paperWidth - 5;
+  const headerY = paperY + 2;
+  context.fillStyle = "#e0bf85";
+  context.fillRect(paperEdge, paperY + paperHeight - 6, paperWidth, 4);
+  context.fillStyle = "#fff9e6";
+  context.fillRect(paperEdge, headerY, paperWidth, 2);
+  context.fillStyle = color("--paper-heading");
+  context.fillRect(paperEdge, headerY, paperWidth, paperHeaderHeight - 2);
+  context.fillStyle = color("--paper-margin");
+  context.fillRect(paperEdge, headerY + paperHeaderHeight - 2, paperWidth, 2);
   context.textAlign = "left";
-  context.fillStyle = "#72543a";
+  context.fillStyle = color("--paper-note");
   context.font = `10px ${pixelFont}`;
-  context.fillText("WISHLIST", contentX + 15, paperY + 15);
+  context.fillText("WISHLIST", paperEdge + 14, headerY + 21.5);
 
-  let rowY = paperY + 38;
-  rows.forEach(({ lines, height: rowHeight }, index) => {
-    context.fillStyle = "#d1b08b";
-    context.fillRect(contentX + 2, rowY, contentWidth - 4, 1);
-    if (result.wishlist.length) {
-      context.fillRect(contentX + 36, rowY, 1, rowHeight);
-      context.fillStyle = "#72543a";
-      context.font = `9px ${pixelFont}`;
-      context.fillText(String(index + 1), contentX + 15, rowY + 13);
+  let rowY = headerY + paperHeaderHeight;
+  const chain = new Path2D(color("--wishlist-link-shape").slice(1, -1));
+  rows.forEach(({ number, lines, height: rowHeight, linked }) => {
+    if (number > 1) {
+      context.strokeStyle = color("--paper-rule");
+      context.setLineDash([2, 2]);
+      context.beginPath();
+      context.moveTo(rowLeft, rowY + 0.5);
+      context.lineTo(rowRight, rowY + 0.5);
+      context.stroke();
+      context.setLineDash([]);
+      rowY += 1;
     }
-    context.fillStyle = "#3a2a22";
+    context.fillStyle = color("--paper-margin");
+    context.fillRect(rowLeft + 32, rowY, 2, rowHeight);
+    context.fillStyle = color("--paper-note");
+    context.font = `9px ${pixelFont}`;
+    context.textAlign = "center";
+    context.fillText(String(number), rowLeft + 16, rowY + 22);
+    if (linked) {
+      context.save();
+      context.translate(rowRight - 3 - 18, rowY + 13);
+      context.fill(chain);
+      context.restore();
+    }
+    context.textAlign = "left";
+    context.fillStyle = color("--paper-ink");
     context.font = wishlistFont;
-    const itemX = contentX + (result.wishlist.length ? 47 : 15);
-    lines.forEach((line, lineIndex) => context.fillText(line, itemX, rowY + 8 + lineIndex * wishlistLineHeight));
+    lines.forEach((line, index) => context.fillText(line, rowLeft + 44, rowY + 22 + index * wishlistLineHeight));
     rowY += rowHeight;
   });
+  if (!rows.length) {
+    context.fillStyle = "#72543a";
+    context.font = wishlistFont;
+    context.fillText("No gift ideas yet.", paperEdge + 14, rowY + 23);
+  }
+  context.restore();
+
   if (result.revealCode) {
-    context.textAlign = "center";
+    const label = "Draw code";
+    const labelFont = "600 14px system-ui, sans-serif";
+    const codeFont = `16px ${pixelFont}`;
+    context.font = labelFont;
+    const labelWidth = context.measureText(label).width;
+    context.font = codeFont;
+    context.letterSpacing = "1.92px";
+    const codeWidth = context.measureText(result.revealCode).width;
+    const labelX = centerX - (labelWidth + 12 + codeWidth) / 2;
+    context.textAlign = "left";
+    context.textBaseline = "alphabetic";
     context.fillStyle = gold;
-    context.font = `14px ${pixelFont}`;
-    context.fillText(`DRAW CODE  ${result.revealCode}`, centerX, paperY + paperHeight + 20);
+    context.fillText(result.revealCode, labelX + labelWidth + 12, codeY + 18);
+    context.letterSpacing = "0px";
+    context.fillStyle = cream;
+    context.font = labelFont;
+    context.fillText(label, labelX, codeY + 18);
   }
   return canvas;
 }
