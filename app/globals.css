@@ -921,11 +921,13 @@ body {
 
 .wishlist-link-control {
   display: grid;
-  place-items: center;
+  place-items: center end;
   align-self: start;
+  justify-self: end;
   width: 44px;
   height: 44px;
   padding: 0;
+  padding-inline-end: 3px;
   border: 0;
   background: transparent;
   color: var(--paper-note);
@@ -1059,13 +1061,6 @@ body {
   min-height: 44px;
   padding: 12px 10px;
   line-height: 20px;
-}
-
-.result-wishlist .wishlist-link-control {
-  align-self: center;
-  justify-self: end;
-  justify-items: end;
-  padding-inline-end: 3px;
 }
 
 .result-wishlist p {
