@@ -1,25 +1,38 @@
-import { useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { maxWishLength, maxWishLinkLength, maxWishlistItems, type WishlistItem } from "./guest-roster";
 import { WishlistLinkIcon } from "./wishlist-controls";
 
 const emptyItem: WishlistItem = { text: "", link: "" };
 
-function WishlistRow({ item, index, onChange }: {
+function WishlistRow({ item, index, spare, onChange, onWrapChange }: {
   item: WishlistItem;
   index: number;
+  spare: boolean;
   onChange: (item: WishlistItem) => void;
+  onWrapChange: (index: number, wrapped: boolean) => void;
 }) {
   const [linkOpen, setLinkOpen] = useState(false);
   const linkId = useId();
+  const previewText = useRef<HTMLSpanElement>(null);
   const itemNumber = index + 1;
   const linkLabel = `${item.link.trim() ? "Edit" : "Add"} link for gift idea ${itemNumber}`;
 
+  useEffect(() => {
+    const text = previewText.current;
+    if (!text) return;
+    const observer = new ResizeObserver(() => {
+      onWrapChange(index, text.offsetHeight > Number.parseFloat(getComputedStyle(text).lineHeight));
+    });
+    observer.observe(text);
+    return () => observer.disconnect();
+  }, [index, onWrapChange]);
+
   return (
-    <div className="wishlist-input">
+    <div className="wishlist-input" data-spare={spare && !linkOpen}>
       <span className="wishlist-slot" aria-hidden="true">{itemNumber}</span>
       <div className="wishlist-text-field" data-text={item.text}>
         <div className="wishlist-text-preview" hidden aria-hidden="true">
-          <span className="wishlist-two-lines">{item.text}</span>
+          <span className="wishlist-two-lines" ref={previewText}>{item.text}</span>
         </div>
         <textarea
           rows={1}
@@ -63,7 +76,19 @@ export default function WishlistFields({ items, onChange }: {
   items: readonly WishlistItem[];
   onChange: (items: WishlistItem[]) => void;
 }) {
-  const slots = Array.from({ length: Math.max(maxWishlistItems, items.length) }, (_, index) => items[index] ?? emptyItem);
+  const [wrappedRows, setWrappedRows] = useState<ReadonlySet<number>>(() => new Set());
+  const updateWrap = useCallback((index: number, wrapped: boolean) => {
+    setWrappedRows((current) => {
+      if (current.has(index) === wrapped) return current;
+      const next = new Set(current);
+      if (wrapped) next.add(index);
+      else next.delete(index);
+      return next;
+    });
+  }, []);
+  const occupiedRows = items.reduce((last, item, index) => item.text || item.link ? index + 1 : last, 0);
+  const slotCount = Math.max(maxWishlistItems - wrappedRows.size, occupiedRows);
+  const slots = Array.from({ length: Math.max(maxWishlistItems, occupiedRows) }, (_, index) => items[index] ?? emptyItem);
   const needsReduction = items.filter((item) => item.text.trim()).length > maxWishlistItems;
 
   function updateItem(index: number, item: WishlistItem) {
@@ -80,7 +105,8 @@ export default function WishlistFields({ items, onChange }: {
       )}
       <div className="wishlist-paper wishlist-inputs">
         {slots.map((item, index) => (
-          <WishlistRow key={index} item={item} index={index} onChange={(value) => updateItem(index, value)} />
+          <WishlistRow key={index} item={item} index={index} spare={index >= slotCount}
+            onChange={(value) => updateItem(index, value)} onWrapChange={updateWrap} />
         ))}
       </div>
     </>

@@ -120,6 +120,9 @@ async function renderResultCanvas(result: ResultImage) {
   const color = (variable: string) => theme.getPropertyValue(variable).trim();
   const pixelFont = color("--font-pixel") || "monospace";
   const nameFont = `24px ${pixelFont}`;
+  const minRowHeight = Number.parseFloat(color("--wishlist-row-height")) || 40;
+  const rowPadding = Number.parseFloat(color("--wishlist-row-padding")) || 10;
+  const firstLineCenter = rowPadding + wishlistLineHeight / 2;
 
   context.font = nameFont;
   const nameLines = wrapText(context, result.name.toUpperCase(), contentWidth - 24);
@@ -137,7 +140,7 @@ async function renderResultCanvas(result: ResultImage) {
       number: index + 1,
       lines,
       linked: Boolean(link),
-      height: Math.max(44, lines.length * wishlistLineHeight + 24),
+      height: Math.max(minRowHeight, lines.length * wishlistLineHeight + 2 * rowPadding),
     };
   });
 
@@ -150,7 +153,7 @@ async function renderResultCanvas(result: ResultImage) {
   const paperHeaderHeight = 43;
   const bodyHeight = rows.length
     ? rows.reduce((sum, row) => sum + row.height, 0) + rows.length - 1 + 7
-    : 48;
+    : 44;
   const paperHeight = 2 + paperHeaderHeight + bodyHeight + 2;
   const codeY = paperY + paperHeight + 22;
   const height = (result.revealCode ? codeY + 24 : paperY + paperHeight) + 38;
@@ -231,23 +234,23 @@ async function renderResultCanvas(result: ResultImage) {
     context.fillStyle = color("--paper-note");
     context.font = `9px ${pixelFont}`;
     context.textAlign = "center";
-    context.fillText(String(number), rowLeft + 16, rowY + 22);
+    context.fillText(String(number), rowLeft + 16, rowY + minRowHeight / 2);
     if (linked) {
       context.save();
-      context.translate(rowRight - 3 - 18, rowY + 13);
+      context.translate(rowRight - 3 - 18, rowY + minRowHeight / 2 - 9);
       context.fill(chain);
       context.restore();
     }
     context.textAlign = "left";
     context.fillStyle = color("--paper-ink");
     context.font = wishlistFont;
-    lines.forEach((line, index) => context.fillText(line, rowLeft + 44, rowY + 22 + index * wishlistLineHeight));
+    lines.forEach((line, index) => context.fillText(line, rowLeft + 44, rowY + firstLineCenter + index * wishlistLineHeight));
     rowY += rowHeight;
   });
   if (!rows.length) {
     context.fillStyle = "#72543a";
     context.font = wishlistFont;
-    context.fillText("No gift ideas yet.", paperEdge + 14, rowY + 23);
+    context.fillText("No gift ideas yet.", paperEdge + 14, rowY + 21);
   }
   context.restore();
 

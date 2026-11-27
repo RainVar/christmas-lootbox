@@ -12,6 +12,8 @@
   --paper-rule: #aa855680;
   --paper-margin: #c583666e;
   --paper-heading: #e8c8904d;
+  --wishlist-row-height: 40px;
+  --wishlist-row-padding: 10px;
   --wishlist-link-shape: "M12 0H16V1H17V2H18V6H17V7H16V8H15V9H14V10H12V8H13V7H14V6H15V5H16V3H15V2H13V3H12V4H11V5H10V7H8V4H9V3H10V2H11V1H12Z M6 18H2V17H1V16H0V12H1V11H2V10H3V9H4V8H6V10H5V11H4V12H3V13H2V15H3V16H5V15H6V14H7V13H8V11H10V14H9V15H8V16H7V17H6Z M5 11H6V10H7V9H8V8H9V7H10V6H11V5H13V7H12V8H11V9H10V10H9V11H8V12H7V13H5Z";
   --step: 16px;
   --stepped-corners: polygon(
@@ -831,6 +833,10 @@ body {
   grid-template-columns: 34px minmax(0, 1fr) 44px;
 }
 
+.wishlist-input[data-spare="true"]:not(:focus-within) {
+  display: none;
+}
+
 .result-wishlist li[data-linked="true"] {
   grid-template-columns: 34px minmax(0, 1fr) 44px;
 }
@@ -854,7 +860,7 @@ body {
   place-items: start center;
   border-right: 2px solid var(--paper-margin);
   color: var(--paper-note);
-  font: 400 9px/44px var(--font-pixel);
+  font: 400 9px/var(--wishlist-row-height) var(--font-pixel);
 }
 
 .wishlist-text-field {
@@ -874,8 +880,14 @@ body {
 }
 
 /* Keep the preview hidden until the styles that hide the unfocused textarea are available. */
-.wishlist-text-field:not(:focus-within) > .wishlist-text-preview {
+.wishlist-text-field > .wishlist-text-preview {
   display: block;
+}
+
+.wishlist-text-field:focus-within > .wishlist-text-preview {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
 }
 
 .wishlist-text-preview,
@@ -885,8 +897,8 @@ body {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  min-height: 44px;
-  padding: 12px 10px;
+  min-height: var(--wishlist-row-height);
+  padding: var(--wishlist-row-padding) 10px;
   font: 500 16px/20px system-ui, sans-serif;
   text-align: left;
   overflow-wrap: anywhere;
@@ -927,7 +939,7 @@ body {
   align-self: start;
   justify-self: end;
   width: 44px;
-  height: 44px;
+  height: var(--wishlist-row-height);
   padding: 0;
   padding-inline-end: 3px;
   border: 0;
@@ -1060,13 +1072,13 @@ body {
   display: grid;
   align-content: center;
   min-width: 0;
-  min-height: 44px;
-  padding: 12px 10px;
+  min-height: var(--wishlist-row-height);
+  padding: var(--wishlist-row-padding) 10px;
   line-height: 20px;
 }
 
 .result-wishlist p {
-  padding: 12px 14px 14px;
+  padding: 10px 14px 12px;
   color: #72543a;
 }
 

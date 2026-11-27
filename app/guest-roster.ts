@@ -1,7 +1,7 @@
 import { parseAvatarLook, type AvatarLook } from "./avatar-options";
 
 export const maxGuestNameLength = 40;
-export const maxWishlistItems = 6;
+export const maxWishlistItems = 5;
 const maxStoredWishlistItems = 20;
 export const maxWishLength = 240;
 export const maxWishLinkLength = 2048;

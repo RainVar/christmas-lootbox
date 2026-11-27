@@ -491,7 +491,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
                 <span className="button-pencil" aria-hidden="true" />
               </button>
             </div>
-            <ResultWishlist items={getWishlistItems(guestCustomization)} labelledBy="exchange-title" />
+            <ResultWishlist items={getWishlistItems(guestCustomization).slice(0, maxWishlistItems)} labelledBy="exchange-title" />
             <button className="game-button game-button--secondary" type="button" onClick={returnToPull}>Back</button>
           </>
         )}
@@ -576,7 +576,11 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   return (
     <div className="result-layout">
       {card}
-      {revealCode && <p className="screen-caption result-reminder">Save this code to view your draw again.</p>}
+      <p className="screen-caption result-reminder">
+        {revealCode
+          ? "Save this code to view your draw again."
+          : "This was a one-time view. Use a saved draw code or ask the organizer for another view."}
+      </p>
       <div className="result-actions">
         {recipient && (
           <ResultDownload
