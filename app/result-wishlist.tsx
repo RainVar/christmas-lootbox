@@ -1,10 +1,10 @@
 import type { WishlistItem } from "./guest-roster";
 import { WishlistLinkIcon } from "./wishlist-controls";
 
-export default function ResultWishlist({ items }: { items: readonly WishlistItem[] }) {
+export default function ResultWishlist({ items, labelledBy }: { items: readonly WishlistItem[]; labelledBy?: string }) {
   return (
-    <section className="wishlist-paper result-wishlist" aria-labelledby="result-wishlist-title">
-      <h2 id="result-wishlist-title">Wishlist</h2>
+    <section className="wishlist-paper result-wishlist" aria-labelledby={labelledBy ?? "result-wishlist-title"}>
+      {!labelledBy && <h2 id="result-wishlist-title">Wishlist</h2>}
       {items.length ? (
         <ol role="list" aria-label="Gift ideas">
           {items.map(({ text, link }, index) => {

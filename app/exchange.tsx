@@ -5,7 +5,7 @@ import AvatarFields from "./avatar-fields";
 import { defaultAvatar, type AvatarLook } from "./avatar-options";
 import { createDraw, demoGuests } from "./draw";
 import {
-  emptyWishlist, getWishlistItems, isDrawCode, maxWishlistItems, prepareWishlist,
+  getWishlistItems, isDrawCode, maxWishlistItems, prepareWishlist,
   type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster, type WishlistItem,
 } from "./guest-roster";
 import PixelAvatar from "./pixel-avatar";
@@ -14,7 +14,7 @@ import ResultWishlist from "./result-wishlist";
 import { drawRecipient, loadGuestRoster, loadRoster, RosterRequestError, updateRoster, viewDraw, viewDrawOnce } from "./roster-client";
 import WishlistFields from "./wishlist-fields";
 
-type Screen = "welcome" | "guests" | "pull" | "drawing" | "avatar" | "wishlist" | "draw-code" | "result";
+type Screen = "welcome" | "guests" | "pull" | "drawing" | "avatar" | "wishlist" | "wishlist-edit" | "draw-code" | "result";
 type Direction = "forward" | "back";
 
 const drawRefreshInterval = 10_000;
@@ -84,7 +84,6 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const guestCustomization = guest && customizationFor(guest);
   const recipientCustomization = recipient && customizationFor(recipient);
   const guestAvatar = guestCustomization?.avatar;
-  const guestWishlist = guestCustomization?.wishlist ?? emptyWishlist;
   const recipientAvatar = recipientCustomization?.avatar;
   const recipientCaption = recipientAvatar ? recipientCaptions[recipientAvatar.body] : "Your gift recipient";
   const recipientWishlist = getWishlistItems(recipientCustomization).slice(0, maxWishlistItems);
@@ -292,7 +291,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   function editWishlist() {
     setDraftWishlist(getWishlistItems(guestCustomization));
     setError("");
-    setScreen("wishlist");
+    setScreen("wishlist-edit");
   }
 
   function editAvatar() {
@@ -435,9 +434,15 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
               {guestAvatar && <PixelAvatar look={guestAvatar} />}
               Edit my avatar
             </button>
-            <button className="game-button game-button--secondary" onClick={editWishlist} disabled={busy}>
-              {guestWishlist.length ? "My wishlist" : "Add my wishlist"}
-            </button>
+            <div className="wishlist-actions">
+              <button className="game-button game-button--secondary" type="button" onClick={() => setScreen("wishlist")} disabled={busy}>
+                Wishlist
+              </button>
+              <button className="game-button game-button--secondary wishlist-edit-button" type="button"
+                aria-label="Edit wishlist" title="Edit wishlist" onClick={editWishlist} disabled={busy}>
+                <span className="button-pencil" aria-hidden="true" />
+              </button>
+            </div>
             <button className="game-button game-button--secondary" onClick={returnToGuests} disabled={busy}>
               Back
             </button>
@@ -481,7 +486,15 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
 
         {screen === "wishlist" && (
           <>
-            <h1 id="exchange-title" ref={title} tabIndex={-1}>My wishlist</h1>
+            <h1 id="exchange-title" ref={title} tabIndex={-1}>Wishlist</h1>
+            <ResultWishlist items={getWishlistItems(guestCustomization)} labelledBy="exchange-title" />
+            <button className="game-button game-button--secondary" type="button" onClick={returnToPull}>Back</button>
+          </>
+        )}
+
+        {screen === "wishlist-edit" && (
+          <>
+            <h1 id="exchange-title" ref={title} tabIndex={-1}>Edit wishlist</h1>
             <form className="exchange-wishlist" onSubmit={(event) => {
               event.preventDefault();
               try {

@@ -5,7 +5,6 @@ export const maxWishlistItems = 6;
 const maxStoredWishlistItems = 20;
 export const maxWishLength = 240;
 export const maxWishLinkLength = 2048;
-export const emptyWishlist: readonly string[] = [];
 
 export type WishlistItem = { text: string; link: string };
 
