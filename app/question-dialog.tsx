@@ -113,7 +113,6 @@ export default function QuestionDialog(props: QuestionDialogProps) {
         <button type="button" className="game-button game-button--secondary" aria-label="Close messages"
           onClick={() => dialog.current?.close()}>×</button>
       </header>
-      {incoming && <p className="question-note">Anyone who selects this guest can read and answer here.</p>}
       {loadError && (
         <>
           <p role="alert">Couldn’t load messages.</p>
