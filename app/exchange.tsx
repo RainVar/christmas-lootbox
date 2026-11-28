@@ -34,9 +34,13 @@ const drawStatusMessages = {
   "needs-wishlists": "The draw needs at least one wishlist item from every guest.",
 } satisfies Record<Exclude<DrawStatus, "open">, string>;
 
-function GiftScene({ opened = false, shake }: { opened?: boolean; shake?: "soft" | "fast" }) {
+function GiftScene({ opened = false, animateOpening = false, shake }: {
+  opened?: boolean;
+  animateOpening?: boolean;
+  shake?: "soft" | "fast";
+}) {
   return (
-    <div className="gift-scene" data-opened={opened} data-shake={shake} aria-hidden="true">
+    <div className="gift-scene" data-opened={opened} data-animate-opening={opened && animateOpening} data-shake={shake} aria-hidden="true">
       <span className="sparkle sparkle-left" />
       <span className="sparkle sparkle-right" />
       <span className="sparkle sparkle-small" />
@@ -337,6 +341,15 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
 
   const card = (
     <div key={screen} className="card-frame" data-screen={screen} data-direction={direction}>
+      {screen === "pull" && (
+        <div className="guest-profile">
+          <PixelAvatar look={guestAvatar ?? defaultAvatar} />
+          <button className="pencil-button" type="button" aria-label="Edit my avatar" title="Edit my avatar"
+            onClick={editAvatar} disabled={busy}>
+            <span className="button-pencil" aria-hidden="true" />
+          </button>
+        </div>
+      )}
       <section className="card" aria-labelledby="exchange-title">
         {screen === "welcome" && (
           <>
@@ -400,8 +413,10 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
 
         {screen === "pull" && (
           <>
-            <GiftScene />
-            <h1 id="exchange-title" ref={title} tabIndex={-1}>Ready, {guest?.name}?</h1>
+            <GiftScene opened={alreadyPulled} />
+            <h1 id="exchange-title" ref={title} tabIndex={-1}>
+              {alreadyPulled ? <>Draw complete, {guest?.name}!</> : <>Ready, {guest?.name}?</>}
+            </h1>
             {alreadyPulled ? (
               <div className="draw-actions">
                 <button className="game-button draw-button" type="button" disabled>
@@ -436,10 +451,6 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
               </p>
             )}
             {error && <p className="customization-error" role="alert">{error}</p>}
-            <button className="game-button game-button--secondary avatar-edit-button" onClick={editAvatar} disabled={busy}>
-              {guestAvatar && <PixelAvatar look={guestAvatar} />}
-              Edit my avatar
-            </button>
             <button className="game-button game-button--secondary" type="button" onClick={() => setScreen("wishlist")} disabled={busy}>
               Wishlist
             </button>
@@ -488,7 +499,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
           <>
             <div className="wishlist-heading">
               <h1 id="exchange-title" ref={title} tabIndex={-1}>Wishlist</h1>
-              <button className="wishlist-edit-button" type="button" aria-label="Edit wishlist" title="Edit wishlist" onClick={editWishlist}>
+              <button className="pencil-button" type="button" aria-label="Edit wishlist" title="Edit wishlist" onClick={editWishlist}>
                 <span className="button-pencil" aria-hidden="true" />
               </button>
             </div>
@@ -550,7 +561,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
 
         {screen === "result" && (
           <>
-            <GiftScene opened />
+            <GiftScene opened animateOpening />
             <div className="match-ticket">
               {recipientAvatar && (
                 <div className="match-avatar"><PixelAvatar look={recipientAvatar} /></div>

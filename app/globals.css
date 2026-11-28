@@ -198,6 +198,9 @@ body {
 
 .gift-scene[data-opened="true"] .gift::before {
   transform: translate(-13px, -14px) rotate(-12deg);
+}
+
+.gift-scene[data-animate-opening="true"] .gift::before {
   animation: lift-lid 520ms cubic-bezier(0.18, 0.7, 0.28, 1) both;
 }
 
@@ -272,7 +275,7 @@ body {
   background: var(--mint);
 }
 
-.gift-scene[data-opened="true"] .sparkle {
+.gift-scene[data-animate-opening="true"] .sparkle {
   animation: sparkle-pop 460ms ease-out 150ms both;
 }
 
@@ -509,7 +512,7 @@ body {
   grid-column: 2;
 }
 
-.wishlist-edit-button {
+.pencil-button {
   display: grid;
   grid-column: 3;
   place-items: center start;
@@ -522,12 +525,12 @@ body {
   cursor: pointer;
 }
 
-.wishlist-edit-button:hover,
-.wishlist-edit-button:focus-visible {
+.pencil-button:hover,
+.pencil-button:focus-visible {
   color: var(--cream);
 }
 
-.wishlist-edit-button:focus-visible {
+.pencil-button:focus-visible {
   outline: 2px solid var(--cream);
   outline-offset: 2px;
 }
@@ -737,13 +740,23 @@ body {
   color: var(--gold);
 }
 
-.avatar-edit-button {
-  padding-block: 5px;
+.guest-profile {
+  display: grid;
+  grid-template-columns: 44px 64px 44px;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 12px;
 }
 
-.avatar-edit-button .pixel-avatar {
-  flex: 0 0 auto;
-  background: #254e40;
+.guest-profile .pixel-avatar {
+  grid-column: 2;
+  width: 64px;
+  height: 64px;
+}
+
+.guest-profile .pencil-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 .customization-fields {
@@ -1224,8 +1237,8 @@ input.wishlist-text-input {
 @media (prefers-reduced-motion: reduce) {
   .card-frame,
   .gift-scene[data-shake] .gift,
-  .gift-scene[data-opened="true"] .gift::before,
-  .gift-scene[data-opened="true"] .sparkle,
+  .gift-scene[data-animate-opening="true"] .gift::before,
+  .gift-scene[data-animate-opening="true"] .sparkle,
   .pull-message,
   .match-ticket,
   .result-wishlist {
