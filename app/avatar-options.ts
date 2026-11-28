@@ -56,6 +56,11 @@ export const eyewearOptions = {
   square: "Square glasses",
   shades: "Sunglasses",
   stars: "Star glasses",
+  hearts: "Rose heart glasses",
+  ski: "Frosted ski goggles",
+  aviators: "Amber aviators",
+  monocle: "Gold monocle",
+  visor: "Neon visor",
 } as const;
 
 export const headwearOptions = {
@@ -66,6 +71,13 @@ export const headwearOptions = {
   antlers: "Reindeer antlers",
   holly: "Holly crown",
   crown: "Gold crown",
+  topHat: "Snowman top hat",
+  beret: "Cranberry beret",
+  baseballCap: "Navy baseball cap",
+  earmuffs: "Fluffy earmuffs",
+  partyHat: "Confetti party hat",
+  catEars: "Cat ears",
+  flowerCrown: "Daisy crown",
 } as const;
 
 export const accessoryOptions = {
@@ -76,6 +88,14 @@ export const accessoryOptions = {
   bowTie: "Bow tie",
   headphones: "Headphones",
   giftPin: "Gift pin",
+  pearls: "Pearl earrings",
+  snowflakePin: "Snowflake pin",
+  camera: "Camera necklace",
+  bell: "Jingle bell pendant",
+  mask: "Mint face mask",
+  earbuds: "Wireless earbuds",
+  starEarrings: "Star earrings",
+  hairBow: "Peach hair bow",
 } as const;
 
 export const faceDetails = {
