@@ -42,7 +42,7 @@
 }
 
 .avatar-field input:is([type="text"], [type="password"]),
-.avatar-field select {
+.avatar-picker-trigger {
   width: 100%;
   min-height: 44px;
   padding: 8px 10px;
@@ -53,29 +53,33 @@
   font: 500 16px/1.25 system-ui, sans-serif;
 }
 
-.avatar-select {
+.avatar-picker-trigger {
   position: relative;
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
-}
-
-.avatar-select select {
-  display: block;
   min-height: 46px;
-  padding-inline: 12px 36px;
-  appearance: none;
+  height: 46px;
+  padding: 0 36px 0 10px;
   border-width: 2px;
   background: #173c31;
   box-shadow: inset 0 2px #335b49, inset 0 -3px #102b24;
-  text-overflow: ellipsis;
+  text-align: left;
   cursor: pointer;
 }
 
-.avatar-select select:hover {
+.avatar-picker-trigger:hover,
+.avatar-picker-trigger[aria-expanded="true"] {
   border-color: var(--mint);
 }
 
-.avatar-select::after {
+.avatar-picker-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.avatar-picker-trigger::after {
   position: absolute;
   top: 50%;
   right: 13px;
@@ -86,6 +90,61 @@
   background: var(--gold);
   pointer-events: none;
   content: "";
+}
+
+.avatar-picker-trigger > span,
+.avatar-picker-option > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.avatar-picker-menu {
+  position: fixed;
+  z-index: 100;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 2px solid #729079;
+  background: #173c31;
+  box-shadow: 0 4px 0 var(--outline), 0 10px 24px #0a231da6;
+  color: var(--cream);
+  font: 500 14px/1.25 system-ui, sans-serif;
+}
+
+.avatar-picker-group {
+  padding: 5px 10px;
+  background: #12352c;
+  color: var(--mint);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.avatar-picker-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 8px;
+  cursor: pointer;
+}
+
+.avatar-picker-option:hover,
+.avatar-picker-option[data-active="true"] {
+  background: #315747;
+}
+
+.avatar-picker-option[aria-selected="true"] {
+  box-shadow: inset 3px 0 var(--gold);
+}
+
+.avatar-thumbnail {
+  display: block;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  background: #e8d5af;
+  image-rendering: pixelated;
 }
 
 .field-value {
@@ -152,7 +211,7 @@
   content: "";
 }
 
-.avatar-field :is(input[type="text"], input[type="password"], select):focus-visible,
+.avatar-field :is(input[type="text"], input[type="password"], .avatar-picker-trigger):focus-visible,
 .avatar-segment input:focus-visible + span,
 .swatch-option input:focus-visible + span {
   outline: 2px solid var(--cream);

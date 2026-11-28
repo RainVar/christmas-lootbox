@@ -1,36 +1,10 @@
+import { useState } from "react";
 import {
   accessoryOptions, bodyTypes, eyewearOptions, faceDetails, hairColors,
   hairStyleGroups, hairStyles, headwearOptions, outfitColors, skinTones, type AvatarLook,
 } from "./avatar-options";
-
-function SelectField<Key extends string>({ label, options, groups, value, onChange }: {
-  label: string;
-  options: Record<Key, string>;
-  groups?: readonly { label: string; keys: readonly Key[] }[];
-  value: Key;
-  onChange: (value: Key) => void;
-}) {
-  const selectedGroup = groups?.find(({ keys }) => keys.includes(value))?.label;
-
-  function renderOptions(keys: readonly Key[]) {
-    return keys.map((key) => <option key={key} value={key}>{options[key]}</option>);
-  }
-
-  return (
-    <label className="avatar-field">
-      <span className="avatar-field-label">
-        {label}{selectedGroup && <>{" "}<span className="field-value">{selectedGroup}</span></>}
-      </span>
-      <span className="avatar-select">
-        <select value={value} onChange={(event) => onChange(event.target.value as Key)}>
-          {groups ? groups.map((group) => (
-            <optgroup key={group.label} label={group.label}>{renderOptions(group.keys)}</optgroup>
-          )) : renderOptions(Object.keys(options) as Key[])}
-        </select>
-      </span>
-    </label>
-  );
-}
+import AvatarPicker from "./avatar-picker";
+import type { AvatarPickerPart } from "./pixel-art";
 
 function SwatchField<Key extends string>({ label, name, options, value, onChange }: {
   label: string;
@@ -65,8 +39,19 @@ export default function AvatarFields({ look, onChange }: {
   look: AvatarLook;
   onChange: (look: AvatarLook) => void;
 }) {
+  const [openPart, setOpenPart] = useState<AvatarPickerPart | null>(null);
+
   function update<Part extends keyof AvatarLook>(part: Part, value: AvatarLook[Part]) {
     onChange({ ...look, [part]: value });
+  }
+
+  function picker<Part extends AvatarPickerPart>(part: Part, label: string, options: Record<AvatarLook[Part], string>,
+    groups?: readonly { label: string; keys: readonly AvatarLook[Part][] }[],
+  ) {
+    return (
+      <AvatarPicker part={part} label={label} look={look} options={options} groups={groups}
+        open={openPart === part} onOpenChange={setOpenPart} onChange={(value) => update(part, value)} />
+    );
   }
 
   return (
@@ -74,10 +59,10 @@ export default function AvatarFields({ look, onChange }: {
       <fieldset className="cosmetic-fields">
         <legend>Cosmetics</legend>
         <div className="avatar-field-pair">
-          <SelectField label="Glasses" options={eyewearOptions} value={look.eyewear} onChange={(value) => update("eyewear", value)} />
-          <SelectField label="Headwear" options={headwearOptions} value={look.headwear} onChange={(value) => update("headwear", value)} />
+          {picker("eyewear", "Glasses", eyewearOptions)}
+          {picker("headwear", "Headwear", headwearOptions)}
         </div>
-        <SelectField label="Accessory" options={accessoryOptions} value={look.accessory} onChange={(value) => update("accessory", value)} />
+        {picker("accessory", "Accessory", accessoryOptions)}
       </fieldset>
 
       <fieldset className="avatar-field">
@@ -100,9 +85,9 @@ export default function AvatarFields({ look, onChange }: {
 
       <SwatchField label="Outfit color" name="outfit-color" options={outfitColors} value={look.outfit} onChange={(value) => update("outfit", value)} />
       <SwatchField label="Skin tone" name="skin" options={skinTones} value={look.skin} onChange={(value) => update("skin", value)} />
-      <SelectField label="Hairstyle" options={hairStyles} groups={hairStyleGroups} value={look.hair} onChange={(value) => update("hair", value)} />
+      {picker("hair", "Hairstyle", hairStyles, hairStyleGroups)}
       <SwatchField label="Hair color" name="hair-color" options={hairColors} value={look.color} onChange={(value) => update("color", value)} />
-      <SelectField label="Face detail" options={faceDetails} value={look.detail} onChange={(value) => update("detail", value)} />
+      {picker("detail", "Face detail", faceDetails)}
     </div>
   );
 }

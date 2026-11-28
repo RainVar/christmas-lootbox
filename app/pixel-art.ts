@@ -133,15 +133,7 @@ const hairShapes: Record<AvatarLook["hair"], Hair> = {
   bald: { front: [] },
 };
 
-export function paintAvatar(ctx: CanvasRenderingContext2D, look: AvatarLook) {
-  const skin = skinTones[look.skin];
-  const color = hairColors[look.color];
-  const hair = hairShapes[look.hair];
-  const headwear = headwearArt[look.headwear];
-  const accessory = accessoryArt[look.accessory];
-  const woman = look.body === "woman";
-  const sweater = outfitColors[look.outfit];
-
+function createPainter(ctx: CanvasRenderingContext2D) {
   function block(fill: string, x: number, y: number, width: number, height = 1) {
     ctx.fillStyle = fill;
     ctx.fillRect(x, y, width, height);
@@ -164,48 +156,16 @@ export function paintAvatar(ctx: CanvasRenderingContext2D, look: AvatarLook) {
     for (const [fill, blocks] of details) layer(fill, blocks);
   }
 
-  function paintHair(paint: () => void) {
-    const hairline = headwear?.hairline;
-    if (hairline === undefined) {
-      paint();
-      return;
-    }
+  return { block, layer, outline, paintCosmetic };
+}
 
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(7, hairline, 18, 2);
-    ctx.rect(6, hairline + 2, 20, 1);
-    ctx.rect(0, hairline + 3, 32, 32 - hairline - 3);
-    ctx.clip();
-    paint();
-    ctx.restore();
-  }
+type Painter = ReturnType<typeof createPainter>;
+type HairColor = (typeof hairColors)[AvatarLook["color"]];
+export type AvatarPickerPart = "eyewear" | "headwear" | "accessory" | "hair" | "detail";
 
-  ctx.clearRect(0, 0, 32, 32);
-
-  const backHair = hair.back;
-  if (backHair) paintHair(() => outline(color.shade, backHair));
-
-  outline(sweater.base, woman
-    ? [[11, 25, 10, 1], [8, 26, 16, 2], [6, 28, 20, 4]]
-    : [[10, 25, 12, 1], [7, 26, 18, 1], [5, 27, 22, 2], [4, 29, 24, 3]]);
-  layer(sweater.light, [[8, 27, 5], [19, 27, 5], [7, 30, 18]]);
-  layer(sweater.shade, [[8, 31, 16], [9, 29, 1, 3], [22, 29, 1, 3]]);
-  layer(sweater.shade, woman
-    ? [[12, 25, 8], [13, 26, 6], [14, 27, 4]]
-    : [[11, 25, 10], [12, 26, 8], [13, 27, 6]]);
-
-  outline(skin.shade, [[7, 15, 2, 4], [23, 15, 2, 4]]);
-  outline(skin.base, [[11, 6, 10], [9, 7, 14, 2], [8, 9, 16, 12], [9, 21, 14, 2], [11, 23, 10], [13, 24, 6]]);
-  layer(skin.light, [[11, 7, 10], [10, 9, 11, 3], [9, 12, 2, 6], [10, 19, 2, 2], [12, 22, 5]]);
-  layer(skin.shade, [[22, 12, 1, 9], [20, 21, 2], [18, 23, 2], [16, 17, 2, 2]]);
-  block(skin.shade, 14, 25, 4, 2);
-  block(skin.base, 14, 25, 2, 2);
-
-  layer(color.shade, [[11, 13, 3], [19, 13, 3]]);
-  layer("#fff0db", [[11, 15, 3, 2], [19, 15, 3, 2]]);
-  layer(edge, [[12, 15, 2, 2], [19, 15, 2, 2]]);
-  block(edge, 14, look.detail === "mustache" ? 22 : 21, 4);
+function paintFaceDetail(look: AvatarLook, { block, layer }: Painter) {
+  const skin = skinTones[look.skin];
+  const color = hairColors[look.color];
 
   switch (look.detail) {
     case "freckles":
@@ -240,27 +200,25 @@ export function paintAvatar(ctx: CanvasRenderingContext2D, look: AvatarLook) {
       block(color.light, 16, 23, 2);
       break;
   }
+}
 
-  if (accessory?.underHair) paintCosmetic(accessory);
+function paintHairFront(ctx: CanvasRenderingContext2D, hair: Hair, color: HairColor, { outline, layer }: Painter) {
+  outline(color.base, hair.front);
+  if (hair.fade && hair.fadeEdge) {
+    const previousAlpha = ctx.globalAlpha;
+    ctx.globalAlpha = previousAlpha * 0.62;
+    layer(color.base, hair.fade);
+    ctx.globalAlpha = previousAlpha * 0.28;
+    layer(color.base, hair.fadeEdge);
+    ctx.globalAlpha = previousAlpha;
+  }
+  if (hair.shade) layer(color.shade, hair.shade);
+  if (hair.light) layer(color.light, hair.light);
+  if (hair.ties) layer("#f3c280", hair.ties);
+}
 
-  paintHair(() => {
-    outline(color.base, hair.front);
-    if (hair.fade && hair.fadeEdge) {
-      const previousAlpha = ctx.globalAlpha;
-      ctx.globalAlpha = previousAlpha * 0.62;
-      layer(color.base, hair.fade);
-      ctx.globalAlpha = previousAlpha * 0.28;
-      layer(color.base, hair.fadeEdge);
-      ctx.globalAlpha = previousAlpha;
-    }
-    if (hair.shade) layer(color.shade, hair.shade);
-    if (hair.light) layer(color.light, hair.light);
-    if (hair.ties) layer("#f3c280", hair.ties);
-  });
-
-  if (accessory && !accessory.underHair) paintCosmetic(accessory);
-
-  switch (look.eyewear) {
+function paintEyewear(eyewear: AvatarLook["eyewear"], { layer }: Painter) {
+  switch (eyewear) {
     case "round":
       layer("#f5ce77", [[11, 13, 3], [19, 13, 3], [10, 14, 1, 4], [14, 14, 1, 4], [18, 14, 1, 4], [22, 14, 1, 4], [11, 18, 3], [19, 18, 3], [15, 15, 3]]);
       break;
@@ -306,6 +264,93 @@ export function paintAvatar(ctx: CanvasRenderingContext2D, look: AvatarLook) {
       layer("#a18abb", [[7, 14, 1], [24, 14, 1]]);
       break;
   }
+}
 
+export function paintAvatarItem(ctx: CanvasRenderingContext2D, look: AvatarLook, part: AvatarPickerPart) {
+  const painter = createPainter(ctx);
+
+  switch (part) {
+    case "hair": {
+      const hair = hairShapes[look.hair];
+      const color = hairColors[look.color];
+      if (hair.back) painter.outline(color.shade, hair.back);
+      paintHairFront(ctx, hair, color, painter);
+      break;
+    }
+    case "detail":
+      paintFaceDetail(look, painter);
+      break;
+    case "eyewear":
+      paintEyewear(look.eyewear, painter);
+      break;
+    case "headwear":
+    case "accessory": {
+      const item = part === "headwear" ? headwearArt[look.headwear] : accessoryArt[look.accessory];
+      if (item) painter.paintCosmetic(item);
+      break;
+    }
+  }
+}
+
+export function paintAvatar(ctx: CanvasRenderingContext2D, look: AvatarLook) {
+  const skin = skinTones[look.skin];
+  const color = hairColors[look.color];
+  const hair = hairShapes[look.hair];
+  const headwear = headwearArt[look.headwear];
+  const accessory = accessoryArt[look.accessory];
+  const woman = look.body === "woman";
+  const sweater = outfitColors[look.outfit];
+  const painter = createPainter(ctx);
+  const { block, layer, outline, paintCosmetic } = painter;
+
+  function paintHair(paint: () => void) {
+    const hairline = headwear?.hairline;
+    if (hairline === undefined) {
+      paint();
+      return;
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(7, hairline, 18, 2);
+    ctx.rect(6, hairline + 2, 20, 1);
+    ctx.rect(0, hairline + 3, 32, 32 - hairline - 3);
+    ctx.clip();
+    paint();
+    ctx.restore();
+  }
+
+  ctx.clearRect(0, 0, 32, 32);
+
+  const backHair = hair.back;
+  if (backHair) paintHair(() => outline(color.shade, backHair));
+
+  outline(sweater.base, woman
+    ? [[11, 25, 10, 1], [8, 26, 16, 2], [6, 28, 20, 4]]
+    : [[10, 25, 12, 1], [7, 26, 18, 1], [5, 27, 22, 2], [4, 29, 24, 3]]);
+  layer(sweater.light, [[8, 27, 5], [19, 27, 5], [7, 30, 18]]);
+  layer(sweater.shade, [[8, 31, 16], [9, 29, 1, 3], [22, 29, 1, 3]]);
+  layer(sweater.shade, woman
+    ? [[12, 25, 8], [13, 26, 6], [14, 27, 4]]
+    : [[11, 25, 10], [12, 26, 8], [13, 27, 6]]);
+
+  outline(skin.shade, [[7, 15, 2, 4], [23, 15, 2, 4]]);
+  outline(skin.base, [[11, 6, 10], [9, 7, 14, 2], [8, 9, 16, 12], [9, 21, 14, 2], [11, 23, 10], [13, 24, 6]]);
+  layer(skin.light, [[11, 7, 10], [10, 9, 11, 3], [9, 12, 2, 6], [10, 19, 2, 2], [12, 22, 5]]);
+  layer(skin.shade, [[22, 12, 1, 9], [20, 21, 2], [18, 23, 2], [16, 17, 2, 2]]);
+  block(skin.shade, 14, 25, 4, 2);
+  block(skin.base, 14, 25, 2, 2);
+
+  layer(color.shade, [[11, 13, 3], [19, 13, 3]]);
+  layer("#fff0db", [[11, 15, 3, 2], [19, 15, 3, 2]]);
+  layer(edge, [[12, 15, 2, 2], [19, 15, 2, 2]]);
+  block(edge, 14, look.detail === "mustache" ? 22 : 21, 4);
+
+  paintFaceDetail(look, painter);
+
+  if (accessory?.underHair) paintCosmetic(accessory);
+  paintHair(() => paintHairFront(ctx, hair, color, painter));
+  if (accessory && !accessory.underHair) paintCosmetic(accessory);
+  paintEyewear(look.eyewear, painter);
   if (headwear) paintCosmetic(headwear);
 }
