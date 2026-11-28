@@ -3,6 +3,7 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import AvatarFields from "./avatar-fields";
 import { defaultAvatar, getRandomAvatarPreset, type AvatarLook } from "./avatar-options";
+import CardSurface from "./card-surface";
 import { createDraw, demoGuests } from "./draw";
 import {
   getWishlistItems, isDrawCode, prepareWishlist,
@@ -364,7 +365,9 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     : [];
   const card = (
     <div key={screen} className="card-frame" data-screen={screen} data-direction={direction}>
-      {screen === "welcome" && welcomeRoster?.eventName && <p className="welcome-event">{welcomeRoster.eventName}</p>}
+      {screen === "welcome" && welcomeRoster?.eventName && (
+        <div className="welcome-event-shadow"><p className="welcome-event">{welcomeRoster.eventName}</p></div>
+      )}
       {showGuestProfile && guest && (
         <div className="guest-profile">
           <PixelAvatar look={screen === "avatar" ? draftAvatar : guestAvatar ?? defaultAvatar}
@@ -386,7 +389,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
           )}
         </div>
       )}
-      <section className="card" aria-labelledby="exchange-title">
+      <CardSurface labelledBy="exchange-title">
         {screen === "welcome" && (
           <>
             <GiftScene />
@@ -600,7 +603,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
             )}
           </>
         )}
-      </section>
+      </CardSurface>
       {pendingGuests.length > 0 && (
         <WelcomeGuestTicker drawOpen={drawHasStarted} eventName={welcomeRoster?.eventName} guests={pendingGuests} />
       )}

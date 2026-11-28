@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Studio from "../avatars/studio";
+import CardSurface from "../card-surface";
 import "../avatars/studio.css";
 import { hasOrganizerSession } from "./auth";
 import LoginForm from "./login-form";
@@ -21,10 +22,10 @@ export default async function AdminPage() {
   return (
     <main className="stage">
       <div className="card-frame">
-        <section className="card" aria-labelledby="organizer-title">
+        <CardSurface labelledBy="organizer-title">
           <h1 id="organizer-title">Organizer</h1>
           <LoginForm />
-        </section>
+        </CardSurface>
       </div>
     </main>
   );

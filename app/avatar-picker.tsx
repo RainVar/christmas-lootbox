@@ -1,9 +1,9 @@
-import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { AvatarLook } from "./avatar-options";
-import { paintAvatarItem, type AvatarPickerPart } from "./pixel-art";
+import { avatarThumbnail, avatarThumbnailKey, copyAvatarSprite, paintAvatarWhenNear, spriteSize } from "./avatar-sprites";
+import type { AvatarPickerPart } from "./pixel-art";
 
-const spriteSize = 32;
 const maxMenuHeight = 420;
 const viewportInset = 8;
 const menuGap = 4;
@@ -12,52 +12,29 @@ function isColorPart(part: AvatarPickerPart) {
   return part === "outfit" || part === "skin" || part === "color";
 }
 
-function AvatarThumbnail({ look, part, option }: {
+function AvatarThumbnail({ look, part, option, menu }: {
   look: AvatarLook;
   part: AvatarPickerPart;
   option: AvatarLook[AvatarPickerPart];
+  menu?: RefObject<HTMLDivElement | null>;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const paintedKey = useRef<string | null>(null);
 
   useEffect(() => {
-    const output = canvas.current?.getContext("2d");
+    const output = canvas.current;
     if (!output) return;
+    const preview = { ...look, [part]: option };
+    const key = avatarThumbnailKey(preview, part);
+    if (paintedKey.current === key) return;
 
-    const sprite = document.createElement("canvas");
-    sprite.width = sprite.height = spriteSize;
-    const source = sprite.getContext("2d");
-    if (!source) return;
-    paintAvatarItem(source, { ...look, [part]: option }, part);
-    output.clearRect(0, 0, spriteSize, spriteSize);
+    const paint = () => {
+      if (copyAvatarSprite(output, avatarThumbnail(preview, part, key))) paintedKey.current = key;
+    };
 
-    const { data } = source.getImageData(0, 0, spriteSize, spriteSize);
-    let left = spriteSize;
-    let top = spriteSize;
-    let right = -1;
-    let bottom = -1;
-    for (let y = 0; y < spriteSize; y++) {
-      for (let x = 0; x < spriteSize; x++) {
-        if (data[(y * spriteSize + x) * 4 + 3] === 0) continue;
-        left = Math.min(left, x);
-        right = Math.max(right, x);
-        top = Math.min(top, y);
-        bottom = Math.max(bottom, y);
-      }
-    }
-    if (right < left) return;
-
-    const width = right - left + 1;
-    const height = bottom - top + 1;
-    const scale = Math.min(5, 28 / Math.max(width, height));
-    const outputWidth = Math.round(width * scale);
-    const outputHeight = Math.round(height * scale);
-    output.imageSmoothingEnabled = false;
-    output.drawImage(
-      sprite, left, top, width, height,
-      Math.floor((spriteSize - outputWidth) / 2), Math.floor((spriteSize - outputHeight) / 2),
-      outputWidth, outputHeight,
-    );
-  }, [look, option, part]);
+    if (menu?.current) return paintAvatarWhenNear(output, paint, menu.current);
+    paint();
+  }, [look, menu, option, part]);
 
   if (option === "none") return null;
   return <canvas className="avatar-thumbnail" data-color={isColorPart(part) || undefined}
@@ -92,8 +69,12 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
     if (!open || !button || !list) return;
 
     const viewport = window.visualViewport;
-    function updatePosition(event?: Event) {
-      if (!button || !list || event?.target === list) return;
+    let frame: number | null = null;
+    let measuredWidth = 0;
+    let preferredHeight = 0;
+
+    const updatePosition = () => {
+      frame = null;
       const bounds = button.getBoundingClientRect();
       const viewportTop = viewport?.offsetTop ?? 0;
       const viewportLeft = viewport?.offsetLeft ?? 0;
@@ -109,13 +90,22 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
       const left = Math.max(viewportLeft + viewportInset, Math.min(anchor, viewportLeft + viewportWidth - viewportInset - width));
       const below = viewportBottom - bounds.bottom - menuGap - viewportInset;
       const above = bounds.top - viewportTop - menuGap - viewportInset;
-      const preferredHeight = Math.min(maxMenuHeight, list.scrollHeight + list.offsetHeight - list.clientHeight);
+      if (width !== measuredWidth) {
+        measuredWidth = width;
+        list.style.width = `${width}px`;
+        preferredHeight = Math.min(maxMenuHeight, list.scrollHeight + list.offsetHeight - list.clientHeight);
+      }
       const opensBelow = below >= preferredHeight || below >= above;
-      list.style.width = `${width}px`;
+      const height = Math.max(0, Math.min(preferredHeight, opensBelow ? below : above));
       list.style.left = `${left}px`;
-      list.style.maxHeight = `${Math.max(0, Math.min(maxMenuHeight, opensBelow ? below : above))}px`;
-      list.style.top = `${opensBelow ? bounds.bottom + menuGap : bounds.top - menuGap - list.offsetHeight}px`;
-    }
+      list.style.maxHeight = `${height}px`;
+      list.style.top = `${opensBelow ? bounds.bottom + menuGap : bounds.top - menuGap - height}px`;
+    };
+
+    const schedulePosition = (event: Event) => {
+      if (frame !== null || (event.target instanceof Node && list.contains(event.target))) return;
+      frame = window.requestAnimationFrame(updatePosition);
+    };
 
     function dismissOutside(event: PointerEvent) {
       if (event.target instanceof Node && !button?.contains(event.target) && !list?.contains(event.target)) {
@@ -124,16 +114,17 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
     }
 
     updatePosition();
-    window.addEventListener("resize", updatePosition);
-    window.addEventListener("scroll", updatePosition, true);
-    viewport?.addEventListener("resize", updatePosition);
-    viewport?.addEventListener("scroll", updatePosition);
+    window.addEventListener("resize", schedulePosition);
+    window.addEventListener("scroll", schedulePosition, { capture: true, passive: true });
+    viewport?.addEventListener("resize", schedulePosition);
+    viewport?.addEventListener("scroll", schedulePosition, { passive: true });
     document.addEventListener("pointerdown", dismissOutside, true);
     return () => {
-      window.removeEventListener("resize", updatePosition);
-      window.removeEventListener("scroll", updatePosition, true);
-      viewport?.removeEventListener("resize", updatePosition);
-      viewport?.removeEventListener("scroll", updatePosition);
+      if (frame !== null) window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", schedulePosition);
+      window.removeEventListener("scroll", schedulePosition, true);
+      viewport?.removeEventListener("resize", schedulePosition);
+      viewport?.removeEventListener("scroll", schedulePosition);
       document.removeEventListener("pointerdown", dismissOutside, true);
     };
   }, [isColor, open, onOpenChange]);
@@ -191,7 +182,7 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
           data-active={index === activeIndex}
           onClick={() => select(option)}
         >
-          <AvatarThumbnail look={look} part={part} option={option} />
+          <AvatarThumbnail look={look} part={part} option={option} menu={menu} />
           <span>{options[option]}</span>
         </div>
       );
