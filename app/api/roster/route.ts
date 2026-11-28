@@ -1,4 +1,5 @@
 import { hasOrganizerSession } from "../../admin/auth";
+import { defaultAvatar } from "../../avatar-options";
 import { getWishlistItems, guestNameKey, parseGuestRoster, validateWishlistSize, type Guest, type GuestRoster } from "../../guest-roster";
 import {
   allowSharedDrawView, changeSharedGuests, pullSharedRecipient, readSharedRoster, RosterError,
@@ -90,9 +91,9 @@ async function applyChange(body: unknown) {
       if (!changes || typeof changes !== "object" || Array.isArray(changes)) {
         throw new RosterError("Invalid guest changes.");
       }
-      if (Object.keys(changes).some((field) => !["avatar", "wishlist", "wishlistLinks"].includes(field))) {
-        await requireOrganizer();
-      }
+      const organizerOnly = Object.keys(changes).some((field) => !["avatar", "wishlist", "wishlistLinks"].includes(field));
+      if (organizerOnly) await requireOrganizer();
+      const preserveBody = "avatar" in changes && !organizerOnly && !await hasOrganizerSession();
       return changeSharedGuests((guests) => {
         const existing = guests.find((guest) => guest.id === id);
         if (!existing) throw new RosterError("This guest is no longer on the roster. Go back and choose your name again.", 404);
@@ -101,6 +102,14 @@ async function applyChange(body: unknown) {
           replacement.wishlistLinks = preserveExistingLinks(existing, changes.wishlist);
         }
         const updated = validateGuest(replacement);
+        if (preserveBody) {
+          const bodyType = existing.avatar?.body ?? defaultAvatar.body;
+          if (updated.avatar) {
+            updated.avatar.body = bodyType;
+          } else if (bodyType !== defaultAvatar.body) {
+            throw new RosterError("Only the organizer can clear this guest’s body type.", 403);
+          }
+        }
         if ("wishlist" in changes) {
           try {
             validateWishlistSize(updated.wishlist ?? []);

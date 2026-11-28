@@ -789,8 +789,8 @@ body {
 }
 
 .guest-avatar-window .pixel-avatar {
-  width: 64px;
-  height: 64px;
+  width: 96px;
+  height: 96px;
   filter: drop-shadow(3px 3px #173d32);
 }
 

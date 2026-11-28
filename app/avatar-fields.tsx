@@ -70,24 +70,6 @@ export default function AvatarFields({ look, onChange, tabbed = false }: {
   const faceDetail = picker("detail", "Face detail", faceDetails);
   const appearance = (
     <>
-      <fieldset className="avatar-field">
-        <legend>Body type</legend>
-        <div className="avatar-segment">
-          {(Object.keys(bodyTypes) as AvatarLook["body"][]).map((body) => (
-            <label key={body}>
-              <input
-                type="radio"
-                name="body"
-                value={body}
-                checked={look.body === body}
-                onChange={() => update("body", body)}
-              />
-              <span>{bodyTypes[body]}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
       <SwatchField label="Outfit color" name="outfit-color" options={outfitColors} value={look.outfit} onChange={(value) => update("outfit", value)} />
       <SwatchField label="Skin tone" name="skin" options={skinTones} value={look.skin} onChange={(value) => update("skin", value)} />
       {picker("hair", "Hairstyle", hairStyles, hairStyleGroups)}
@@ -102,6 +84,23 @@ export default function AvatarFields({ look, onChange, tabbed = false }: {
           <legend>Cosmetics</legend>
           {glassesAndHeadwear}
           {accessory}
+        </fieldset>
+        <fieldset className="avatar-field">
+          <legend>Body type</legend>
+          <div className="avatar-segment">
+            {(Object.keys(bodyTypes) as AvatarLook["body"][]).map((body) => (
+              <label key={body}>
+                <input
+                  type="radio"
+                  name="body"
+                  value={body}
+                  checked={look.body === body}
+                  onChange={() => update("body", body)}
+                />
+                <span>{bodyTypes[body]}</span>
+              </label>
+            ))}
+          </div>
         </fieldset>
         {appearance}
         {faceDetail}
