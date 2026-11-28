@@ -681,10 +681,10 @@ body {
 }
 
 .wishlist-button {
-  --button-face: #f6e1b4;
-  --button-hover: #fff4d6;
-  --button-light: #fff9e6;
-  --button-shade: #c79b61;
+  --button-face: #f4d478;
+  --button-hover: #fbe197;
+  --button-light: #ffe9ac;
+  --button-shade: #c79846;
   --button-ink: var(--paper-ink);
   margin-top: 12px;
 }
