@@ -269,6 +269,43 @@
   cursor: pointer;
 }
 
+.studio-roster-debug {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #547660;
+}
+
+.studio-roster-debug h3 {
+  margin: 0;
+  color: var(--gold);
+  font: 400 9px/1.5 var(--font-pixel);
+  text-transform: uppercase;
+}
+
+.studio-roster-debug .game-button {
+  justify-self: start;
+  width: auto;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 8px;
+}
+
+.studio-debug-matches {
+  max-height: 160px;
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  border: 1px solid #547660;
+  background: var(--forest-deep);
+  color: var(--cream);
+  font: 500 14px/1.5 system-ui, sans-serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .studio-roster-tool-actions,
 .studio-dialog-actions {
   display: flex;

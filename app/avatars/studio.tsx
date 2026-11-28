@@ -4,7 +4,7 @@ import Link from "next/link";
 import { type ChangeEvent, type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { logOut } from "../admin/actions";
 import { bodyTypes, defaultAvatar, getDefaultAvatar, type AvatarLook } from "../avatar-options";
-import { manageDraw, type DrawIntent } from "../draw/start/actions";
+import { loadDrawMatches, manageDraw, type DrawIntent, type DrawMatchesResult } from "../draw/start/actions";
 import DrawControls from "../draw/start/draw-start-form";
 import { formatGuestReminder, useGuestReminderCopy } from "../guest-reminder";
 import {
@@ -151,6 +151,7 @@ export default function Studio() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [rosterToolsNotice, setRosterToolsNotice] = useState<Notice | null>(null);
   const [drawFeedback, setDrawFeedback] = useState<{ text: string; failedIntent?: DrawIntent } | null>(null);
+  const [drawMatches, setDrawMatches] = useState<DrawMatchesResult | null>(null);
   const [reminderRefresh, setReminderRefresh] = useState<"pending" | "complete" | { error: string } | null>(null);
   const [eventNameDraft, setEventNameDraft] = useState<string | null>(null);
   const [eventNotice, setEventNotice] = useState<Notice | null>(null);
@@ -195,6 +196,7 @@ export default function Studio() {
       const result = await manageDraw(intent);
       if (result.roster) {
         setRoster(result.roster);
+        setDrawMatches(null);
         setDrawFeedback({ text: intent === "open" ? "Guests can now pull a name." : "Previous matches and draw codes cleared." });
       } else {
         setDrawFeedback({ text: result.message, failedIntent: intent });
@@ -214,6 +216,7 @@ export default function Studio() {
       const latest = await loadRoster();
       if (!latest) throw new Error("The shared roster is unavailable.");
       setRoster(latest);
+      setDrawMatches(null);
       setReminderRefresh("complete");
     } catch (error) {
       setReminderRefresh({ error: error instanceof Error ? error.message : "Couldn’t refresh guest progress." });
@@ -356,6 +359,24 @@ export default function Studio() {
     }
   }
 
+  async function toggleDrawMatches() {
+    if (disabled) return;
+    if (drawMatches?.matches) {
+      setDrawMatches(null);
+      return;
+    }
+
+    setBusy(true);
+    setDrawMatches(null);
+    try {
+      setDrawMatches(await loadDrawMatches());
+    } catch {
+      setDrawMatches({ matches: null, message: "Couldn’t load draw matches. Try again." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="studio">
       <header className="studio-header">
@@ -487,6 +508,20 @@ export default function Studio() {
               {rosterToolsNotice.text}
             </p>
           )}
+          <section className="studio-roster-debug" aria-labelledby="studio-roster-debug-title">
+            <h3 id="studio-roster-debug-title">Debug</h3>
+            <button className="game-button game-button--secondary" type="button" disabled={disabled}
+              aria-expanded={Boolean(drawMatches?.matches)} onClick={toggleDrawMatches}>
+              {drawMatches?.matches ? "Hide draw matches" : "Show draw matches"}
+            </button>
+            {drawMatches?.matches === null && <p className="studio-notice" role="alert" data-error>{drawMatches.message}</p>}
+            {drawMatches?.matches?.length === 0 && <p className="studio-notice">No guests have pulled a name yet.</p>}
+            {!!drawMatches?.matches?.length && (
+              <pre className="studio-debug-matches" tabIndex={0} aria-label="Completed pulls">
+                {drawMatches.matches.map(({ giver, recipient }) => `${giver} → ${recipient}`).join("\n")}
+              </pre>
+            )}
+          </section>
         </details>
         {loadError ? (
           <>
