@@ -749,8 +749,8 @@ body {
 
 .guest-profile .pixel-avatar {
   grid-column: 2;
-  width: 96px;
-  height: 96px;
+  width: 112px;
+  height: 112px;
 }
 
 .guest-profile .pencil-button:disabled {
