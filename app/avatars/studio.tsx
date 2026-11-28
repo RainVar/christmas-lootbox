@@ -127,9 +127,9 @@ function GuestEditor({ guest, notice, busy, onSave, onRemove, onClose, onEdit, o
                   setRemoveArmed(false);
                   if (await onRemove(guest)) dialog.current?.close();
                 }}>
-                <span aria-hidden="true">X</span>
+                <span className="studio-guest-remove-icon" aria-hidden="true" />
               </button>
-              <p className="studio-remove-feedback" role="status">{removeArmed ? "Press X again to remove." : ""}</p>
+              <p className="studio-remove-feedback" role="status">{removeArmed ? "Press again to remove." : ""}</p>
             </div>
           )}
         </fieldset>
