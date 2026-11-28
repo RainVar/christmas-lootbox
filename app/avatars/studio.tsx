@@ -12,6 +12,7 @@ import {
 } from "../guest-roster";
 import GuestTile from "../guest-tile";
 import { allowDrawView, clearImportedBrowserRoster, loadRoster, readBrowserRoster, updateRoster } from "../roster-client";
+import StudioActionDialog from "./studio-action-dialog";
 
 type Notice = { text: string; error?: boolean; undo?: Guest };
 
@@ -51,7 +52,7 @@ function GuestEditor({ guest, notice, busy, onSave, onRemove, onClose, onEdit, o
   }
 
   return (
-    <dialog className="studio-guest-dialog studio-panel" ref={dialog} aria-labelledby={title}
+    <dialog className="studio-dialog studio-panel" ref={dialog} aria-labelledby={title}
       onClose={onClose} onCancel={(event) => { if (busy) event.preventDefault(); }}>
       <h2 id={title}>{guest ? "Edit guest" : "Add guest"}</h2>
       <form onSubmit={submit}>
@@ -92,10 +93,9 @@ function GuestEditor({ guest, notice, busy, onSave, onRemove, onClose, onEdit, o
           </div>
           {guest && (
             <div className="studio-dialog-actions studio-guest-actions">
-              <button className="game-button game-button--secondary" type="button" onClick={() => {
-                if (window.confirm(`Allow one code-free view of ${guest.name}’s draw? They’ll receive a draw code to save.`)) {
-                  onAllowView(guest);
-                }
+              <button className="game-button game-button--secondary" type="button" aria-haspopup="dialog" onClick={(event) => {
+                event.currentTarget.focus();
+                onAllowView(guest);
               }}>
                 Allow one view
               </button>
@@ -123,10 +123,11 @@ export default function Studio() {
   const [busy, setBusy] = useState(false);
   const [hasBrowserRoster, setHasBrowserRoster] = useState(false);
   const [editing, setEditing] = useState<Guest | null>();
+  const [confirmView, setConfirmView] = useState<Guest | null>(null);
   const addGuest = useRef<HTMLButtonElement>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [fileNotice, setFileNotice] = useState<Notice | null>(null);
-  const [drawNotice, setDrawNotice] = useState<Notice | null>(null);
+  const [drawNotice, setDrawNotice] = useState<{ text: string; failedIntent?: DrawIntent } | null>(null);
   const [reminderRefresh, setReminderRefresh] = useState<ReminderRefresh>(null);
   const [eventNameDraft, setEventNameDraft] = useState<string | null>(null);
   const [eventNotice, setEventNotice] = useState<Notice | null>(null);
@@ -161,9 +162,9 @@ export default function Studio() {
     try {
       const result = await manageDraw(intent);
       if (result.roster) setRoster(result.roster);
-      setDrawNotice({ text: result.message, error: !result.roster });
+      setDrawNotice({ text: result.message, failedIntent: result.roster ? undefined : intent });
     } catch {
-      setDrawNotice({ text: "Couldn’t update the draw. Try again.", error: true });
+      setDrawNotice({ text: "Try again in a moment.", failedIntent: intent });
     } finally {
       setBusy(false);
     }
@@ -335,7 +336,7 @@ export default function Studio() {
       </form>
 
       <DrawControls roster={roster} loading={!roster && !loadError} disabled={disabled}
-        notice={drawNotice} onChange={changeDraw} />
+        notice={drawNotice} onDismissNotice={() => setDrawNotice(null)} onChange={changeDraw} />
 
       {roster && (
         <GuestReminder roster={roster} disabled={disabled} refresh={reminderRefresh} onRefresh={refreshGuestProgress} />
@@ -430,8 +431,14 @@ export default function Studio() {
             if (notice?.undo) addGuest.current?.focus();
           }}
           onEdit={() => setNotice(null)}
-          onAllowView={allowGuestView}
+          onAllowView={setConfirmView}
         />
+      )}
+      {confirmView && (
+        <StudioActionDialog title="Allow one view?"
+          message={`${confirmView.name} can view their draw once without a code. They’ll receive a draw code to save.`}
+          onDismiss={() => setConfirmView(null)}
+          confirm={{ label: "Allow one view", onConfirm: () => allowGuestView(confirmView) }} />
       )}
     </div>
   );

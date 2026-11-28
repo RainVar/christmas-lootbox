@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import StudioActionDialog from "../../avatars/studio-action-dialog";
 import type { SharedGuestRoster } from "../../guest-roster";
 import type { DrawIntent } from "./actions";
 
@@ -80,16 +81,17 @@ export function GuestReminder({ roster, disabled, refresh, onRefresh }: {
   );
 }
 
-export default function DrawControls({ roster, loading, disabled, notice, onChange }: {
+export default function DrawControls({ roster, loading, disabled, notice, onDismissNotice, onChange }: {
   roster: SharedGuestRoster | null;
   loading: boolean;
   disabled: boolean;
-  notice: { text: string; error?: boolean } | null;
+  notice: { text: string; failedIntent?: DrawIntent } | null;
+  onDismissNotice: () => void;
   onChange: (intent: DrawIntent) => void;
 }) {
+  const [confirmReset, setConfirmReset] = useState(false);
+  const drawTrigger = useRef<HTMLButtonElement>(null);
   const isOpen = roster?.drawStatus === "open";
-  const enoughGuests = (roster?.guests.length ?? 0) >= 2;
-  const canOpen = enoughGuests && !roster?.guests.some((guest) => !guest.wishlist?.length);
   const badge = roster ? (isOpen ? "Draw open" : "Draw not started") : (loading ? "Checking status" : "Status unavailable");
 
   return (
@@ -100,25 +102,33 @@ export default function DrawControls({ roster, loading, disabled, notice, onChan
           {badge}
         </span>
       </div>
-      {roster && !isOpen && (
-        <p>{enoughGuests ? (canOpen ? "Ready to open the draw." : "Every guest needs at least one wishlist item.") : "Add at least two guests before opening the draw."}</p>
-      )}
       <div className="studio-draw-actions">
-        <button className="game-button" type="button" disabled={disabled || isOpen || !canOpen} onClick={() => onChange("open")}>
+        <button className="game-button" type="button" disabled={disabled || isOpen} onClick={(event) => {
+          drawTrigger.current = event.currentTarget;
+          onChange("open");
+        }}>
           Open draw
         </button>
-        <button className="game-button game-button--danger" type="button" disabled={disabled} onClick={() => {
-          if (window.confirm("Reset the draw? This clears all matches and lets guests pull again after the draw reopens.")) {
-            onChange("reset");
-          }
+        <button className="game-button game-button--danger" type="button" aria-haspopup="dialog" disabled={disabled} onClick={(event) => {
+          drawTrigger.current = event.currentTarget;
+          event.currentTarget.focus();
+          setConfirmReset(true);
         }}>
           Reset draw
         </button>
       </div>
-      {notice && (
-        <p className="studio-notice" role={notice.error ? "alert" : "status"} data-error={notice.error}>
-          {notice.text}
-        </p>
+      {notice && !notice.failedIntent && <p className="studio-notice" role="status">{notice.text}</p>}
+      {confirmReset ? (
+        <StudioActionDialog title="Reset the draw?"
+          message="This clears all matches. Guests can pull again after you reopen the draw."
+          onDismiss={() => setConfirmReset(false)}
+          confirm={{ label: "Reset draw", onConfirm: () => onChange("reset"), danger: true }} />
+      ) : notice?.failedIntent && (
+        <StudioActionDialog title={notice.failedIntent === "open" ? "Couldn’t open the draw" : "Couldn’t reset the draw"}
+          message={notice.text} onDismiss={() => {
+            onDismissNotice();
+            drawTrigger.current?.focus();
+          }} />
       )}
     </section>
   );
