@@ -887,8 +887,7 @@ body {
   height: 14px;
   padding-inline-end: 2px;
   color: var(--paper-note);
-  font: 600 10px/1 system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
+  font: 400 8px/1 var(--font-pixel);
 }
 
 .wishlist-pager button {
