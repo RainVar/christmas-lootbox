@@ -509,6 +509,10 @@ body {
   margin-top: 12px;
 }
 
+.card-frame:is([data-screen="wishlist"], [data-screen="wishlist-edit"]) .card {
+  padding-top: 22px;
+}
+
 .wishlist-heading {
   display: grid;
   grid-template-columns: 44px minmax(0, max-content) 44px;
