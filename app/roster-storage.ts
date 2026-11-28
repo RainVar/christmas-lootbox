@@ -12,6 +12,7 @@ type StoredRoster = GuestRoster & {
   draw?: [string, string][];
   pulled?: string[];
   revealCodes?: StoredDrawCodes;
+  recoveryCodes?: StoredDrawCodes;
   oneTimeViews?: string[];
 };
 
@@ -100,6 +101,7 @@ function decodeRoster(raw: string | null): StoredRoster {
     roster.pulled = pulled;
   }
   if ("revealCodes" in stored) roster.revealCodes = parseDrawCodes(stored.revealCodes, roster.pulled);
+  if ("recoveryCodes" in stored) roster.recoveryCodes = parseDrawCodes(stored.recoveryCodes, roster.pulled);
   if ("oneTimeViews" in stored) {
     const views = stored.oneTimeViews;
     if (!Array.isArray(views) || new Set(views).size !== views.length ||
@@ -232,13 +234,18 @@ export async function viewSharedRecipient(id: string, code: unknown) {
   if (getDrawStatus(roster) !== "open" || !roster.pulled?.includes(id)) {
     throw new RosterError("Pull a name first to get a draw code.", 403);
   }
-  const proof = roster.revealCodes?.find(([entry]) => entry === id)?.[1];
+  const original = roster.revealCodes?.find(([entry]) => entry === id)?.[1];
+  const recovery = roster.recoveryCodes?.find(([entry]) => entry === id)?.[1];
+  const proofs = [original, recovery].filter((value) => value !== undefined);
+  const [proof] = proofs;
   if (!proof) throw new RosterError("Ask the organizer to allow a one-time view.", 404);
 
   const attemptKey = `santa-shuffle:draw-code-attempts:${proof.slice(0, 32)}`;
   const attempts = await countWindowedAttempt(client, attemptKey, 30 * 60);
   if (attempts > 5) throw new RosterError("Too many attempts. Try again in 30 minutes or ask for a new code.", 429);
-  if (!matchesDrawCode(code, proof)) throw new RosterError("That draw code is incorrect.", 403);
+  if (!proofs.some((candidate) => matchesDrawCode(code, candidate))) {
+    throw new RosterError("That draw code is incorrect.", 403);
+  }
   await client.del(attemptKey);
   return assignedRecipient(roster, id);
 }
@@ -254,13 +261,18 @@ export async function allowSharedDrawView(id: string) {
   return { allowed: true };
 }
 
-export async function viewSharedRecipientOnce(id: string) {
+export async function viewSharedRecipientOnce(id: string): Promise<DrawReveal> {
+  const { code, proof } = createDrawCode();
   const roster = await updateSharedRoster((current) => {
     const views = current.oneTimeViews;
     if (getDrawStatus(current) !== "open" || !views?.includes(id)) {
       throw new RosterError("This one-time view is unavailable. Ask the organizer to allow another.", 403, "view-unavailable");
     }
-    return { ...current, oneTimeViews: views.filter((entry) => entry !== id) };
+    return {
+      ...current,
+      oneTimeViews: views.filter((entry) => entry !== id),
+      recoveryCodes: [...(current.recoveryCodes ?? []).filter(([entry]) => entry !== id), [id, proof]],
+    };
   });
-  return assignedRecipient(roster, id);
+  return { ...assignedRecipient(roster, id), revealCode: code };
 }

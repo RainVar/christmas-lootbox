@@ -249,8 +249,9 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     setError("");
     setBusy(true);
     try {
-      setRecipient(await viewDrawOnce(guest.id));
-      setRevealCode(null);
+      const { revealCode: code, ...match } = await viewDrawOnce(guest.id);
+      setRecipient(match);
+      setRevealCode(code);
       setSharedCanViewOnce(false);
       setScreen("result");
     } catch (error) {

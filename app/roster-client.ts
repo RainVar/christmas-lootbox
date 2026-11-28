@@ -55,7 +55,7 @@ export function allowDrawView(id: string) {
 }
 
 export function viewDrawOnce(id: string) {
-  return post<Guest>({ action: "view-draw-once", id });
+  return post<DrawReveal>({ action: "view-draw-once", id });
 }
 
 export function readBrowserRoster() {

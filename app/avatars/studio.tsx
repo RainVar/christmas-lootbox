@@ -108,7 +108,7 @@ function AvatarEditor({ guest, notice, disabled, busy, onSave, onRemove, onUndo,
           {guest && (
             <>
               <button className="game-button game-button--secondary" type="button" onClick={() => {
-                if (window.confirm(`Allow one code-free view of ${guest.name}’s draw?`)) {
+                if (window.confirm(`Allow one code-free view of ${guest.name}’s draw? They’ll receive a draw code to save.`)) {
                   onAllowView(guest);
                 }
               }}>
@@ -223,7 +223,7 @@ export default function Studio() {
     setNotice(null);
     try {
       await allowDrawView(guest.id);
-      setNotice({ text: `${guest.name} can view their draw once without a code.` });
+      setNotice({ text: `${guest.name} can open their draw once without a code and get a draw code to save.` });
     } catch (error) {
       setNotice({ text: error instanceof Error ? error.message : "Couldn’t allow a one-time view.", error: true });
     } finally {
