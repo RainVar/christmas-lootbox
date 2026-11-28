@@ -506,19 +506,7 @@ body {
   --button-light: #e68572;
   --button-shade: #71252e;
   --button-ink: var(--cream);
-  display: grid;
-  grid-template-columns: 20px auto 20px;
-  gap: 8px;
-  padding-block: 8px;
-  background-image: linear-gradient(to right, transparent 14px, #ffd5a155 14px 16px, transparent 16px);
-  font-size: 11px;
-}
-
-.wishlist-button-icon {
-  width: 20px;
-  height: 22px;
-  background: currentColor;
-  clip-path: path(evenodd, "M0 0H12V2H14V4H16V6H18V8H20V22H0Z M2 2V20H18V8H12V2Z M4 8H10V10H4Z M4 12H16V14H4Z M4 16H14V18H4Z");
+  margin-top: 12px;
 }
 
 .wishlist-heading {
