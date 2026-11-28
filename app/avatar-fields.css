@@ -143,6 +143,7 @@
   flex: 0 0 32px;
   width: 32px;
   height: 32px;
+  border-radius: 4px;
   background: #e8d5af;
   image-rendering: pixelated;
 }
