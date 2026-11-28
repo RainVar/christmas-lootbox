@@ -210,30 +210,31 @@ const defaultWomanAvatar: AvatarLook = {
   hair: "waves",
 };
 
-type AvatarAppearance = Pick<AvatarLook, "outfit" | "skin" | "faceShape" | "hair" | "color">;
+const appearanceParts = ["outfit", "skin", "faceShape", "hair", "color"] as const;
+type AvatarAppearance = Pick<AvatarLook, (typeof appearanceParts)[number]>;
+
+function avatarPresets(base: AvatarLook, variations: readonly Partial<AvatarAppearance>[]): AvatarLook[] {
+  return variations.map((appearance) => ({ ...base, ...appearance }));
+}
 
 const defaultAvatarVariations = {
-  man: [
+  man: avatarPresets(defaultAvatar, [
     {},
     { hair: "crop", faceShape: "square", outfit: "evergreen" },
     { hair: "quiff", skin: "sand", color: "chestnut", outfit: "navy" },
     { hair: "curlyFade", skin: "cocoa", color: "ink", outfit: "cranberry" },
     { hair: "middle", color: "espresso", faceShape: "oval", outfit: "teal" },
     { hair: "lowFade", skin: "olive", color: "ink", outfit: "plum" },
-  ],
-  woman: [
+  ]),
+  woman: avatarPresets(defaultWomanAvatar, [
     {},
     { hair: "bob", skin: "sand", color: "chestnut", outfit: "plum" },
     { hair: "twinBraids", skin: "copper", color: "espresso", outfit: "cranberry" },
     { hair: "ponytail", faceShape: "heart", color: "ink", outfit: "navy" },
     { hair: "puffs", skin: "cocoa", color: "ink", outfit: "evergreen" },
     { hair: "lob", skin: "olive", faceShape: "oval", outfit: "teal" },
-  ],
-} as const satisfies Record<AvatarLook["body"], readonly Partial<AvatarAppearance>[]>;
-
-function baseAvatar(body: AvatarLook["body"]): AvatarLook {
-  return body === "woman" ? defaultWomanAvatar : defaultAvatar;
-}
+  ]),
+};
 
 export function getDefaultAvatar(body: AvatarLook["body"], guestId: string): AvatarLook {
   const variations = defaultAvatarVariations[body];
@@ -241,18 +242,24 @@ export function getDefaultAvatar(body: AvatarLook["body"], guestId: string): Ava
   for (let index = 0; index < guestId.length; index++) {
     hash = (Math.imul(hash, 31) + guestId.charCodeAt(index)) >>> 0;
   }
-  return { ...baseAvatar(body), ...variations[hash % variations.length] };
+  return { ...variations[hash % variations.length] };
+}
+
+export function getRandomAvatarPreset(avatar: AvatarLook): AvatarLook {
+  const alternatives = defaultAvatarVariations[avatar.body].filter((preset) =>
+    appearanceParts.some((part) => preset[part] !== avatar[part]),
+  );
+  return { ...alternatives[Math.floor(Math.random() * alternatives.length)] };
 }
 
 export function changeAvatarBody(avatar: AvatarLook | null, body: AvatarLook["body"], guestId: string): AvatarLook {
   if (!avatar) return getDefaultAvatar(body, guestId);
   if (avatar.body === body) return avatar;
 
-  const original = baseAvatar(avatar.body);
-  const assigned = getDefaultAvatar(avatar.body, guestId);
-  const parts = Object.keys(original) as (keyof AvatarLook)[];
-  const usesDefault = parts.every((part) => avatar[part] === assigned[part]) ||
-    parts.every((part) => avatar[part] === original[part]);
+  const parts = Object.keys(defaultAvatar) as (keyof AvatarLook)[];
+  const usesDefault = defaultAvatarVariations[avatar.body].some((preset) =>
+    parts.every((part) => preset[part] === avatar[part]),
+  );
   return usesDefault ? getDefaultAvatar(body, guestId) : { ...avatar, body };
 }
 

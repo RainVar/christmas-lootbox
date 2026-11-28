@@ -2,7 +2,7 @@
 
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import AvatarFields from "./avatar-fields";
-import { defaultAvatar, getDefaultAvatar, type AvatarLook } from "./avatar-options";
+import { defaultAvatar, getRandomAvatarPreset, type AvatarLook } from "./avatar-options";
 import { createDraw, demoGuests } from "./draw";
 import {
   getWishlistItems, isDrawCode, prepareWishlist,
@@ -377,9 +377,9 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
             </button>
           )}
           {screen === "avatar" && (
-            <button className="avatar-reset-button" type="button" aria-label="Reset avatar" title="Reset to default avatar"
+            <button className="avatar-reset-button" type="button" aria-label="Reset avatar" title="Reset to a random default avatar"
               disabled={busy} onClick={() => {
-                setDraftAvatar(getDefaultAvatar(draftAvatar.body, guest.id));
+                setDraftAvatar(getRandomAvatarPreset(draftAvatar));
                 setError("");
               }}>
               <span className="avatar-reset-icon" aria-hidden="true" />
