@@ -131,7 +131,12 @@ function getDrawStatus(roster: StoredRoster): DrawStatus {
 
 function publicRoster(roster: StoredRoster): SharedGuestRoster {
   const { version, guests, eventName } = roster;
-  return { version, guests, eventName, drawStatus: getDrawStatus(roster) };
+  const drawStatus = getDrawStatus(roster);
+  if (drawStatus !== "open") return { version, guests, eventName, drawStatus };
+
+  const pulled = new Set(roster.pulled);
+  const pendingDrawGuestIds = guests.filter(({ id }) => !pulled.has(id)).map(({ id }) => id);
+  return { version, guests, eventName, drawStatus, pendingDrawGuestIds };
 }
 
 async function readStoredRoster() {

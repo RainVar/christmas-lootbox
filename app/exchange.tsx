@@ -14,7 +14,7 @@ import ResultDownload from "./result-download";
 import ResultWishlist from "./result-wishlist";
 import { drawRecipient, loadGuestRoster, loadRoster, RosterRequestError, updateRoster, viewDraw, viewDrawOnce } from "./roster-client";
 import WishlistFields from "./wishlist-fields";
-import WelcomeWishlistTicker from "./welcome-wishlist-ticker";
+import WelcomeGuestTicker from "./welcome-wishlist-ticker";
 
 type Screen = "welcome" | "guests" | "pull" | "drawing" | "avatar" | "wishlist" | "wishlist-edit" | "draw-code" | "result";
 type Direction = "forward" | "back";
@@ -358,7 +358,11 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   }
 
   const showGuestProfile = screen === "pull" || screen === "wishlist" || screen === "wishlist-edit" || screen === "avatar";
-  const pendingWishlists = screen === "welcome" ? welcomeRoster?.guests.filter((entry) => !entry.wishlist?.length) ?? [] : [];
+  const drawHasStarted = welcomeRoster?.drawStatus === "open";
+  const pendingPulls = screen === "welcome" && drawHasStarted ? new Set(welcomeRoster.pendingDrawGuestIds) : null;
+  const pendingGuests = screen === "welcome"
+    ? welcomeRoster?.guests.filter((entry) => pendingPulls ? pendingPulls.has(entry.id) : !entry.wishlist?.length) ?? []
+    : [];
   const card = (
     <div key={screen} className="card-frame" data-screen={screen} data-direction={direction}>
       {screen === "welcome" && welcomeRoster?.eventName && <p className="welcome-event">{welcomeRoster.eventName}</p>}
@@ -603,7 +607,9 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
           </>
         )}
       </section>
-      {pendingWishlists.length > 0 && <WelcomeWishlistTicker guests={pendingWishlists} />}
+      {pendingGuests.length > 0 && (
+        <WelcomeGuestTicker label={drawHasStarted ? "Haven't Pulled" : "No wishlist"} guests={pendingGuests} />
+      )}
     </div>
   );
 

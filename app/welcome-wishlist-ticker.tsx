@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Guest } from "./guest-roster";
 
-export default function WelcomeWishlistTicker({ guests }: { guests: readonly Guest[] }) {
+export default function WelcomeGuestTicker({ label, guests }: { label: string; guests: readonly Guest[] }) {
   const viewport = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const [scrollWidth, setScrollWidth] = useState(0);
@@ -26,7 +26,7 @@ export default function WelcomeWishlistTicker({ guests }: { guests: readonly Gue
 
   return (
     <section className="welcome-wishlists" aria-labelledby="welcome-wishlists-title">
-      <h2 id="welcome-wishlists-title">No wishlist</h2>
+      <h2 id="welcome-wishlists-title">{label}</h2>
       <div className="welcome-wishlist-scroll" ref={viewport} data-scrolling={scrolling}
         tabIndex={scrolling ? 0 : undefined} onBlur={(event) => { event.currentTarget.scrollLeft = 0; }}>
         <div className="welcome-wishlist-track" style={scrolling ? { animationDuration: `${Math.max(5, scrollWidth / 30)}s` } : undefined}>

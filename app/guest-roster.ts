@@ -29,7 +29,13 @@ export type GuestRoster = {
 };
 
 export type DrawStatus = "closed" | "needs-guests" | "needs-wishlists" | "open";
-export type SharedGuestRoster = GuestRoster & { eventName?: string; drawStatus: DrawStatus; hasPulled?: boolean; canViewOnce?: boolean };
+export type SharedGuestRoster = GuestRoster & {
+  eventName?: string;
+  drawStatus: DrawStatus;
+  pendingDrawGuestIds?: string[];
+  hasPulled?: boolean;
+  canViewOnce?: boolean;
+};
 export type DrawReveal = Guest & { revealCode: string };
 
 export type GuestEdit = Partial<Omit<Guest, "id">> & { body?: AvatarLook["body"]; resetAvatar?: true };
