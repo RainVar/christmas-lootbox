@@ -76,6 +76,10 @@ async function applyChange(body: unknown) {
     await requireOrganizer();
     return setSharedEventName("eventName" in body ? body.eventName : undefined);
   }
+  if (body.action === "reset-wishlists") {
+    await requireOrganizer();
+    return changeSharedGuests((guests) => guests.map((guest) => ({ ...guest, wishlist: undefined, wishlistLinks: undefined })));
+  }
   if (body.action === "add" || body.action === "import" || body.action === "remove" || body.action === "allow-draw-view") {
     await requireOrganizer();
   }

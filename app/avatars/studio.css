@@ -269,18 +269,18 @@
   cursor: pointer;
 }
 
-.studio-file-actions,
+.studio-roster-tool-actions,
 .studio-dialog-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
 }
 
-.studio-file-actions {
+.studio-roster-tool-actions {
   margin: 10px 0;
 }
 
-.studio-file-actions .game-button,
+.studio-roster-tool-actions .game-button,
 .studio-dialog-actions .game-button {
   flex: 1 1 110px;
   width: auto;

@@ -45,6 +45,7 @@ export type RosterChange =
   | { action: "edit"; id: string; changes: GuestEdit }
   | { action: "remove"; id: string }
   | { action: "import"; roster: GuestRoster }
+  | { action: "reset-wishlists" }
   | { action: "set-event-name"; eventName: string };
 
 export function normalizeEventName(value: string) {

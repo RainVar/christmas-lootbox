@@ -146,9 +146,10 @@ export default function Studio() {
   const [hasBrowserRoster, setHasBrowserRoster] = useState(false);
   const [editing, setEditing] = useState<Guest | null>();
   const [confirmView, setConfirmView] = useState<Guest | null>(null);
+  const [confirmWishlistReset, setConfirmWishlistReset] = useState(false);
   const addGuest = useRef<HTMLButtonElement>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [fileNotice, setFileNotice] = useState<Notice | null>(null);
+  const [rosterToolsNotice, setRosterToolsNotice] = useState<Notice | null>(null);
   const [drawNotice, setDrawNotice] = useState<{ text: string; failedIntent?: DrawIntent } | null>(null);
   const [reminderRefresh, setReminderRefresh] = useState<"pending" | "complete" | { error: string } | null>(null);
   const [eventNameDraft, setEventNameDraft] = useState<string | null>(null);
@@ -156,6 +157,7 @@ export default function Studio() {
   const savedEventName = roster?.eventName ?? "";
   const eventName = eventNameDraft ?? savedEventName;
   const guests = roster?.guests ?? [];
+  const hasWishlists = guests.some(({ wishlist }) => wishlist?.length);
   const disabled = busy || !roster;
   const drawOpen = roster?.drawStatus === "open";
   const pendingDrawIds = new Set(roster?.pendingDrawGuestIds);
@@ -295,7 +297,7 @@ export default function Studio() {
   async function saveImport(incoming: GuestRoster) {
     setRoster(await updateRoster({ action: "import", roster: incoming }));
     setNotice(null);
-    setFileNotice({ text: `Imported ${incoming.guests.length} ${incoming.guests.length === 1 ? "guest" : "guests"}.` });
+    setRosterToolsNotice({ text: `Imported ${incoming.guests.length} ${incoming.guests.length === 1 ? "guest" : "guests"}.` });
   }
 
   async function importRoster(event: ChangeEvent<HTMLInputElement>) {
@@ -305,13 +307,13 @@ export default function Studio() {
     if (!file || disabled) return;
 
     setBusy(true);
-    setFileNotice(null);
+    setRosterToolsNotice(null);
     try {
       if (file.size > 256_000) throw new Error("Choose a roster file smaller than 256 KB.");
       const content = JSON.parse(await file.text()) as unknown;
       await saveImport(parseGuestRoster(content));
     } catch (error) {
-      setFileNotice({
+      setRosterToolsNotice({
         text: error instanceof SyntaxError ? "That file isn’t valid JSON." : (error as Error).message,
         error: true,
       });
@@ -324,17 +326,31 @@ export default function Studio() {
     const saved = readBrowserRoster();
     if (!saved) {
       setHasBrowserRoster(false);
-      setFileNotice({ text: "There’s no saved roster in this browser.", error: true });
+      setRosterToolsNotice({ text: "There’s no saved roster in this browser.", error: true });
       return;
     }
     setBusy(true);
-    setFileNotice(null);
+    setRosterToolsNotice(null);
     try {
       await saveImport(saved.roster);
       clearImportedBrowserRoster(saved.raw);
       setHasBrowserRoster(Boolean(readBrowserRoster()));
     } catch (error) {
-      setFileNotice({ text: (error as Error).message, error: true });
+      setRosterToolsNotice({ text: (error as Error).message, error: true });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resetWishlists() {
+    if (disabled) return;
+    setBusy(true);
+    setRosterToolsNotice(null);
+    try {
+      setRoster(await updateRoster({ action: "reset-wishlists" }));
+      setRosterToolsNotice({ text: "All wishlists cleared." });
+    } catch (error) {
+      setRosterToolsNotice({ text: error instanceof Error ? error.message : "Couldn’t reset wishlists.", error: true });
     } finally {
       setBusy(false);
     }
@@ -447,7 +463,7 @@ export default function Studio() {
 
         <details className="studio-roster-tools">
           <summary>Roster tools</summary>
-          <div className="studio-file-actions">
+          <div className="studio-roster-tool-actions">
             <button className="game-button game-button--secondary" type="button" onClick={exportRoster} disabled={disabled || guests.length === 0}>Export JSON</button>
             <label className="game-button game-button--secondary studio-import" aria-disabled={disabled}>
               Import JSON
@@ -458,10 +474,17 @@ export default function Studio() {
                 Import this browser’s roster
               </button>
             )}
+            <button className="game-button game-button--danger" type="button" aria-haspopup="dialog"
+              disabled={disabled || !hasWishlists} onClick={(event) => {
+                event.currentTarget.focus();
+                setConfirmWishlistReset(true);
+              }}>
+              Reset wishlists
+            </button>
           </div>
-          {fileNotice && (
-            <p className="studio-notice" role={fileNotice.error ? "alert" : "status"} data-error={fileNotice.error}>
-              {fileNotice.text}
+          {rosterToolsNotice && (
+            <p className="studio-notice" role={rosterToolsNotice.error ? "alert" : "status"} data-error={rosterToolsNotice.error}>
+              {rosterToolsNotice.text}
             </p>
           )}
         </details>
@@ -496,6 +519,12 @@ export default function Studio() {
           message={`${confirmView.name} can view their draw once without a code. They’ll receive a draw code to save.`}
           onDismiss={() => setConfirmView(null)}
           confirm={{ label: "Allow one view", onConfirm: () => allowGuestView(confirmView) }} />
+      )}
+      {confirmWishlistReset && (
+        <StudioActionDialog title="Reset all wishlists?"
+          message="This clears every guest’s gift ideas and links. Guests can add new ideas anytime."
+          onDismiss={() => setConfirmWishlistReset(false)}
+          confirm={{ label: "Reset wishlists", onConfirm: resetWishlists, danger: true }} />
       )}
     </div>
   );
