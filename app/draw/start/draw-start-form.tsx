@@ -90,7 +90,7 @@ export default function DrawControls({ roster, loading, disabled, notice, onChan
   const isOpen = roster?.drawStatus === "open";
   const enoughGuests = (roster?.guests.length ?? 0) >= 2;
   const canOpen = enoughGuests && !roster?.guests.some((guest) => !guest.wishlist?.length);
-  const badge = roster ? (isOpen ? "Draw open" : "Draw closed") : (loading ? "Checking status" : "Status unavailable");
+  const badge = roster ? (isOpen ? "Draw open" : "Draw not started") : (loading ? "Checking status" : "Status unavailable");
 
   return (
     <section className="studio-panel studio-draw" aria-labelledby="studio-draw-title">
