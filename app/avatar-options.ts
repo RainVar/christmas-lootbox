@@ -62,10 +62,22 @@ export const skinTones = {
 } as const;
 
 export const hairStyleGroups = [
-  { label: "Short", keys: ["crop", "lowFade", "side", "middle", "quiff", "pixie"] },
-  { label: "Curls", keys: ["curls", "curlyFade", "messy", "afro", "puffs"] },
-  { label: "Bobs & long hair", keys: ["bob", "lob", "long", "waves", "curtain"] },
-  { label: "Ponytails & braids", keys: ["ponytail", "bun", "braid", "twinBraids"] },
+  {
+    label: "Short",
+    keys: ["crop", "lowFade", "side", "middle", "quiff", "pixie", "slickBack", "fauxHawk", "flatTop", "spiky", "sideSweep"],
+  },
+  {
+    label: "Curls",
+    keys: ["curls", "curlyFade", "messy", "afro", "puffs", "fingerCoils", "curlyBob", "highPuff", "ringlets"],
+  },
+  {
+    label: "Bobs & long hair",
+    keys: ["bob", "lob", "long", "waves", "curtain", "bluntBangs", "asymmetricBob", "locs", "himeCut", "wolfCut", "flippedBob"],
+  },
+  {
+    label: "Ponytails & braids",
+    keys: ["ponytail", "bun", "braid", "twinBraids", "spaceBuns", "lowSidePonytail", "lowBun", "pigtails", "cornrows"],
+  },
   { label: "Shaved", keys: ["buzz", "bald"] },
 ] as const;
 
@@ -78,20 +90,40 @@ export const hairStyles = {
   middle: "Middle part",
   quiff: "Quiff",
   pixie: "Pixie cut",
+  slickBack: "Slick back",
+  fauxHawk: "Faux hawk",
+  flatTop: "Flat top",
+  spiky: "Spiky hair",
+  sideSweep: "Side-swept fringe",
   curls: "Short curls",
   curlyFade: "Curly fade",
   messy: "Tousled curls",
   afro: "Afro",
   puffs: "Double puffs",
+  fingerCoils: "Finger coils",
+  curlyBob: "Curly bob",
+  highPuff: "High puff",
+  ringlets: "Long ringlets",
   bob: "Bob",
   lob: "Long bob",
   long: "Long straight hair",
   waves: "Long waves",
   curtain: "Curtain bangs",
+  bluntBangs: "Blunt bangs",
+  asymmetricBob: "Asymmetric bob",
+  locs: "Long locs",
+  himeCut: "Hime cut",
+  wolfCut: "Wolf cut",
+  flippedBob: "Flipped bob",
   ponytail: "Ponytail",
   bun: "High bun",
   braid: "Side braid",
   twinBraids: "Twin braids",
+  spaceBuns: "Space buns",
+  lowSidePonytail: "Low side ponytail",
+  lowBun: "Low bun",
+  pigtails: "Pigtails",
+  cornrows: "Cornrows",
   buzz: "Buzz cut",
   bald: "Bald",
 } satisfies Record<Hairstyle, string>;
@@ -161,6 +193,14 @@ export const accessoryOptions = {
   earbuds: "Wireless earbuds",
   starEarrings: "Star earrings",
   hairBow: "Peach hair bow",
+  starClip: "Star hair clip",
+  flowerClip: "Flower hair clip",
+  bandana: "Blue bandana",
+  leafEarrings: "Leaf earrings",
+  moonPendant: "Moon pendant",
+  plaidScarf: "Plaid scarf",
+  necktie: "Red necktie",
+  heartPin: "Heart pin",
 } as const;
 
 export const faceDetails = {
