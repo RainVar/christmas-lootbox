@@ -33,7 +33,6 @@ const recipientCaptions = {
 const drawStatusMessages = {
   closed: "The organizer hasn’t opened the draw yet.",
   "needs-guests": "The draw needs at least two guests.",
-  "needs-wishlists": "The draw needs at least one wishlist item from every guest.",
 } satisfies Record<Exclude<DrawStatus, "open">, string>;
 
 function GiftScene({ opened = false, animateOpening = false, shake }: {

@@ -123,10 +123,7 @@ function decodeRoster(raw: string | null): StoredRoster {
 
 function getDrawStatus(roster: StoredRoster): DrawStatus {
   if (!(roster.drawOpen ?? isDrawOpen())) return "closed";
-  if (roster.draw) return "open";
-  if (roster.guests.length < 2) return "needs-guests";
-  if (roster.guests.some((guest) => !guest.wishlist?.length)) return "needs-wishlists";
-  return "open";
+  return roster.guests.length < 2 ? "needs-guests" : "open";
 }
 
 function publicRoster(roster: StoredRoster): SharedGuestRoster {
@@ -197,15 +194,8 @@ export async function setSharedEventName(value: unknown) {
 
 export async function openSharedDraw() {
   const result = await updateSharedRoster((current) => {
-    if (current.drawOpen) return current;
     if (current.guests.length < 2) throw new RosterError("The draw needs at least two guests.", 409);
-
-    const missing = current.guests.filter((guest) => !guest.wishlist?.length);
-    if (missing.length) {
-      const names = missing.map((guest) => guest.name).join(", ");
-      throw new RosterError(`Each guest needs at least one wishlist item. Still waiting for ${names}.`, 409);
-    }
-
+    if (current.drawOpen) return current;
     return { ...current, drawOpen: true, draw: current.draw ?? [...createDraw(current.guests)] };
   });
   return publicRoster(result);
@@ -232,7 +222,6 @@ export async function pullSharedRecipient(id: string): Promise<DrawReveal> {
       throw new RosterError("This guest is no longer on the roster. Go back and choose your name again.", 404);
     }
     if (status === "needs-guests") throw new RosterError("The draw needs at least two guests.", 409);
-    if (status === "needs-wishlists") throw new RosterError("Each guest needs at least one wishlist item.", 409);
     if (current.pulled?.includes(id)) {
       throw new RosterError("You’ve already pulled a name.", 409, "already-pulled");
     }

@@ -47,8 +47,8 @@ Open [localhost:3000](http://localhost:3000) and click **Enter**. The demo comes
    node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
    ```
 
-3. **Make the guest list.** Sign in at `/admin` to add guests or import a roster JSON file. Guests visit `/`, pick their name, and add at least one wishlist item. You can export a roster backup with names, avatars, and wishlists from the organizer page.
-4. **Open the draw.** Select **Open draw** at `/admin` when at least two guests each have a wishlist item. **Reset draw** closes the draw and clears assignments, pull history, and draw codes. The roster, avatars, and wishlists stay available for the next draw.
+3. **Make the guest list.** Sign in at `/admin` to add guests or import a roster JSON file. Guests visit `/`, pick their name, and can add gift ideas to their wishlist. You can export a roster backup with names, avatars, and wishlists from the organizer page.
+4. **Open the draw.** Select **Open draw** at `/admin` when the roster has at least two guests. Wishlists are optional. **Reset draw** closes the draw and clears assignments, pull history, and draw codes. The roster, avatars, and wishlists stay available for the next draw.
 
 | Environment variable | Used for |
 | --- | --- |

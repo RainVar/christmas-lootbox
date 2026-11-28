@@ -5,7 +5,7 @@ export function formatGuestReminder(guests: readonly Guest[], drawOpen: boolean,
   const eventLabel = eventName || "Manito Manita";
   const intro = drawOpen
     ? `Hi! The ${eventLabel} draw is open. If your name is below, please head to the site and pull a name. Thanks!`
-    : `Hi! A quick reminder for ${eventLabel}. If your name is below, please add at least one gift idea to your wishlist so we can open the draw. Thanks!`;
+    : `Hi! A quick reminder for ${eventLabel}. If your name is below, please add a gift idea to your wishlist to help your Secret Santa. Thanks!`;
   const heading = drawOpen ? "Still need to pull" : "Still need a wishlist";
   return [`${intro}\n\n${heading}:`, ...guests.map(({ name }) => `• ${name}`)].join("\n");
 }

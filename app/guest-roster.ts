@@ -28,7 +28,7 @@ export type GuestRoster = {
   guests: Guest[];
 };
 
-export type DrawStatus = "closed" | "needs-guests" | "needs-wishlists" | "open";
+export type DrawStatus = "closed" | "needs-guests" | "open";
 export type SharedGuestRoster = GuestRoster & {
   eventName?: string;
   drawStatus: DrawStatus;
