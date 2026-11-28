@@ -742,16 +742,15 @@ body {
 
 .guest-profile {
   display: grid;
-  grid-template-columns: 44px 64px 44px;
+  grid-template-columns: 44px auto 44px;
   justify-content: center;
   align-items: center;
-  margin-bottom: 12px;
 }
 
 .guest-profile .pixel-avatar {
   grid-column: 2;
-  width: 64px;
-  height: 64px;
+  width: 96px;
+  height: 96px;
 }
 
 .guest-profile .pencil-button:disabled {
