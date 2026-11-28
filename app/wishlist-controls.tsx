@@ -41,11 +41,11 @@ export function WishlistPager({ page, count, onChange }: {
   return (
     <nav className="wishlist-pager" aria-label="Wishlist pages">
       <button type="button" aria-label="Previous wishlist page" disabled={page === 0} onClick={() => onChange(page - 1)}>
-        <span aria-hidden="true">&lt;</span>
+        <span className="wishlist-page-arrow" aria-hidden="true" />
       </button>
       <span role="status" aria-label={`Wishlist page ${page + 1} of ${count}`}>{page + 1} / {count}</span>
       <button type="button" aria-label="Next wishlist page" disabled={page === count - 1} onClick={() => onChange(page + 1)}>
-        <span aria-hidden="true">&gt;</span>
+        <span className="wishlist-page-arrow" aria-hidden="true" />
       </button>
     </nav>
   );

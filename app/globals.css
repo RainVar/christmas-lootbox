@@ -914,8 +914,18 @@ body {
   border: 0;
   background: transparent;
   color: inherit;
-  font: 400 12px/1 var(--font-pixel);
   cursor: pointer;
+}
+
+.wishlist-page-arrow {
+  width: 8px;
+  height: 10px;
+  background: currentColor;
+  clip-path: path("M0 0H4V2H6V4H8V6H6V8H4V10H0V8H2V6H4V4H2V2H0Z");
+}
+
+.wishlist-pager button:first-child .wishlist-page-arrow {
+  transform: scaleX(-1);
 }
 
 .wishlist-pager button:disabled {
