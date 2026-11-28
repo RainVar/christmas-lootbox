@@ -1,5 +1,5 @@
 import { hasOrganizerSession } from "../../admin/auth";
-import { changeAvatarBody, defaultAvatar, getDefaultAvatar } from "../../avatar-options";
+import { changeAvatarBody, defaultAvatar } from "../../avatar-options";
 import { getWishlistItems, guestNameKey, parseGuestRoster, validateWishlistSize, type Guest, type GuestRoster } from "../../guest-roster";
 import {
   allowSharedDrawView, changeSharedGuests, pullSharedRecipient, readSharedRoster, RosterError,
@@ -111,18 +111,12 @@ async function applyChange(body: unknown) {
       if (bodyType !== undefined && ((bodyType !== "man" && bodyType !== "woman") || "avatar" in changes)) {
         throw new RosterError("Choose a valid gender.");
       }
-      const resetAvatar = "resetAvatar" in changes;
-      if (resetAvatar && (changes.resetAvatar !== true || "avatar" in changes)) {
-        throw new RosterError("Invalid avatar reset.");
-      }
       const preserveBody = "avatar" in changes && !organizerOnly && !await hasOrganizerSession();
       return changeSharedGuests((guests) => {
         const existing = guests.find((guest) => guest.id === id);
         if (!existing) throw new RosterError("This guest is no longer on the roster. Go back and choose your name again.", 404);
         const replacement = { ...existing, ...changes, id };
-        if (resetAvatar) {
-          replacement.avatar = getDefaultAvatar(bodyType ?? existing.avatar?.body ?? defaultAvatar.body, id);
-        } else if (bodyType !== undefined) {
+        if (bodyType !== undefined) {
           replacement.avatar = changeAvatarBody(existing.avatar, bodyType, id);
         }
         if ("wishlist" in changes && !("wishlistLinks" in changes)) {

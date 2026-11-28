@@ -343,18 +343,6 @@
   border-top: 1px solid #547660;
 }
 
-.studio-avatar-reset {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.studio-avatar-reset .game-button {
-  width: auto;
-  margin: 0;
-}
-
 .studio-notice {
   display: flex;
   flex-wrap: wrap;

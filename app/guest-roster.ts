@@ -38,7 +38,7 @@ export type SharedGuestRoster = GuestRoster & {
 };
 export type DrawReveal = Guest & { revealCode: string };
 
-export type GuestEdit = Partial<Omit<Guest, "id">> & { body?: AvatarLook["body"]; resetAvatar?: true };
+export type GuestEdit = Partial<Omit<Guest, "id">> & { body?: AvatarLook["body"] };
 
 export type RosterChange =
   | { action: "add"; guest: Guest }
