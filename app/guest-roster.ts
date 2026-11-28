@@ -61,6 +61,21 @@ export function validateWishlistSize(wishlist: readonly string[]) {
   if (wishlist.length > maxWishlistItems) throw new Error(`Add up to ${maxWishlistItems} gift ideas.`);
 }
 
+export function prepareWishlistLink(value: string, itemNumber: number) {
+  const link = value.trim();
+  if (!link) return null;
+  try {
+    const url = new URL(link);
+    if ((url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password &&
+        url.href.length <= maxWishLinkLength) {
+      return url.href;
+    }
+  } catch {
+    // The message below also covers unsupported URL schemes.
+  }
+  throw new Error(`Enter a valid http or https link for item ${itemNumber}.`);
+}
+
 function normalizeWishlist(items: readonly WishlistItem[]) {
   const wishlist: string[] = [];
   const wishlistLinks: (string | null)[] = [];
@@ -71,21 +86,7 @@ function normalizeWishlist(items: readonly WishlistItem[]) {
     if (!text) continue;
     if (text.length > maxWishLength) throw new Error(`Gift idea ${index + 1} is too long.`);
     wishlist.push(text);
-    if (!link) {
-      wishlistLinks.push(null);
-      continue;
-    }
-    try {
-      const url = new URL(link);
-      if ((url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password &&
-          url.href.length <= maxWishLinkLength) {
-        wishlistLinks.push(url.href);
-        continue;
-      }
-    } catch {
-      // The message below also covers unsupported URL schemes.
-    }
-    throw new Error(`Enter a valid http or https link for item ${index + 1}.`);
+    wishlistLinks.push(prepareWishlistLink(link, index + 1));
   }
   return { wishlist, wishlistLinks: wishlistLinks.some(Boolean) ? wishlistLinks : [] };
 }

@@ -1,6 +1,7 @@
-import { useId, useRef, useState } from "react";
+import { type FormEvent, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
-  maxWishLength, maxWishLinkLength, maxWishlistItems, prepareWishlist, wishlistPageSize, type WishlistItem,
+  maxWishLength, maxWishLinkLength, maxWishlistItems, prepareWishlist, prepareWishlistLink, wishlistPageSize, type WishlistItem,
 } from "./guest-roster";
 import { useWishlistTextFit, WishlistLinkIcon, wishlistMeasurement, WishlistPager } from "./wishlist-controls";
 import { singleLineWishlistText, wishlistFont } from "./wishlist-text";
@@ -29,16 +30,73 @@ export function prepareWishlistDraft(items: readonly WishlistItem[], savedWishli
   return result;
 }
 
-function WishlistRow({ item, index, onChange }: {
+function WishlistLinkDialog({ itemNumber, link, onSave, onDismiss }: {
+  itemNumber: number;
+  link: string;
+  onSave: (link: string) => void;
+  onDismiss: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const title = useId();
+  const feedback = useId();
+  const [draft, setDraft] = useState(link);
+  const [error, setError] = useState("");
+
+  useLayoutEffect(() => {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, []);
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    try {
+      onSave(prepareWishlistLink(draft, itemNumber) ?? "");
+      dialog.current?.close();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Enter a valid link.");
+    }
+  }
+
+  return createPortal(
+    <dialog ref={dialog} className="wishlist-link-dialog" aria-labelledby={title} onClose={onDismiss}>
+      <form onSubmit={save} noValidate>
+        <h2 id={title}>Link for gift idea {itemNumber}</h2>
+        <label>
+          URL
+          <input
+            type="url"
+            placeholder="https://"
+            autoComplete="off"
+            maxLength={maxWishLinkLength}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? feedback : undefined}
+            value={draft}
+            onChange={(event) => {
+              setDraft(event.currentTarget.value);
+              setError("");
+            }}
+          />
+        </label>
+        {error && <p id={feedback} className="customization-error" role="alert">{error}</p>}
+        <div className="wishlist-link-actions">
+          <button className="game-button game-button--secondary" type="button" onClick={() => dialog.current?.close()}>Cancel</button>
+          <button className="game-button" type="submit">Done</button>
+        </div>
+      </form>
+    </dialog>,
+    document.body,
+  );
+}
+
+function WishlistRow({ item, index, onChange, onEditLink }: {
   item: WishlistItem;
   index: number;
   onChange: (item: WishlistItem) => void;
+  onEditLink: () => void;
 }) {
-  const [linkOpen, setLinkOpen] = useState(false);
   const [showLimit, setShowLimit] = useState(false);
   const [compositionText, setCompositionText] = useState<string | null>(null);
   const composing = useRef(false);
-  const linkId = useId();
   const limitId = useId();
   const itemNumber = index + 1;
   const text = compositionText ?? singleLineWishlistText(item.text);
@@ -85,27 +143,16 @@ function WishlistRow({ item, index, onChange }: {
         type="button"
         data-linked={Boolean(item.link.trim())}
         aria-label={linkLabel}
-        aria-expanded={linkOpen}
-        aria-controls={linkId}
+        aria-haspopup="dialog"
         title={linkLabel}
-        onClick={() => setLinkOpen((open) => !open)}
+        onClick={(event) => {
+          event.currentTarget.focus();
+          onEditLink();
+        }}
       >
         <WishlistLinkIcon />
       </button>
       <p id={limitId} className="wishlist-limit-feedback" role="status">{showLimit ? limitHint : null}</p>
-      <label className="wishlist-link-entry" id={linkId} hidden={!linkOpen}>
-        Link
-        <input
-          type="url"
-          aria-label={`Link for gift idea ${itemNumber}`}
-          placeholder="https://"
-          autoComplete="off"
-          maxLength={maxWishLinkLength}
-          value={item.link}
-          disabled={!linkOpen}
-          onChange={(event) => onChange({ ...item, link: event.currentTarget.value })}
-        />
-      </label>
     </div>
   );
 }
@@ -115,6 +162,7 @@ export default function WishlistFields({ items, onChange }: {
   onChange: (items: WishlistItem[]) => void;
 }) {
   const [requestedPage, setPage] = useState(0);
+  const [linkIndex, setLinkIndex] = useState<number | null>(null);
   const slotCount = Math.max(maxWishlistItems, items.length);
   const pageCount = Math.ceil(slotCount / wishlistPageSize);
   const page = Math.min(requestedPage, pageCount - 1);
@@ -137,10 +185,26 @@ export default function WishlistFields({ items, onChange }: {
       <div className="wishlist-paper wishlist-inputs">
         {Array.from({ length: visibleSlots }, (_, offset) => {
           const index = firstIndex + offset;
-          return <WishlistRow key={index} item={items[index] ?? emptyItem} index={index} onChange={(value) => updateItem(index, value)} />;
+          return (
+            <WishlistRow
+              key={index}
+              item={items[index] ?? emptyItem}
+              index={index}
+              onChange={(value) => updateItem(index, value)}
+              onEditLink={() => setLinkIndex(index)}
+            />
+          );
         })}
         <WishlistPager page={page} count={pageCount} onChange={setPage} />
       </div>
+      {linkIndex !== null && (
+        <WishlistLinkDialog
+          itemNumber={linkIndex + 1}
+          link={items[linkIndex]?.link ?? ""}
+          onSave={(link) => updateItem(linkIndex, { ...(items[linkIndex] ?? emptyItem), link })}
+          onDismiss={() => setLinkIndex(null)}
+        />
+      )}
     </>
   );
 }
