@@ -8,12 +8,12 @@ import { defaultAvatar, type AvatarLook } from "../avatar-options";
 import { manageDraw, type DrawIntent } from "../draw/start/actions";
 import DrawControls from "../draw/start/draw-start-form";
 import {
-  getWishlistItems, maxGuestNameLength, maxWishlistItems, parseGuestRoster, prepareWishlist, serializeGuests,
+  getWishlistItems, maxGuestNameLength, maxWishlistItems, parseGuestRoster, serializeGuests,
   type Guest, type GuestEdit, type GuestRoster, type SharedGuestRoster, type WishlistItem,
 } from "../guest-roster";
 import PixelAvatar from "../pixel-avatar";
 import { allowDrawView, clearImportedBrowserRoster, loadRoster, readBrowserRoster, updateRoster } from "../roster-client";
-import WishlistFields from "../wishlist-fields";
+import WishlistFields, { prepareWishlistDraft } from "../wishlist-fields";
 
 type Notice = { text: string; error?: boolean; undo?: Guest };
 
@@ -42,9 +42,9 @@ function AvatarEditor({ guest, notice, disabled, busy, onSave, onRemove, onUndo,
 
     const id = guest?.id ?? Array.from(crypto.getRandomValues(new Uint32Array(4)), (part) => part.toString(36)).join("-");
     setWishlistError("");
-    let savedWishlist: ReturnType<typeof prepareWishlist> | undefined;
+    let savedWishlist: ReturnType<typeof prepareWishlistDraft> | undefined;
     try {
-      if (draftWishlist) savedWishlist = prepareWishlist(draftWishlist);
+      if (draftWishlist) savedWishlist = prepareWishlistDraft(draftWishlist, guest?.wishlist);
     } catch (error) {
       setWishlistError(error instanceof Error ? error.message : "Couldn’t save the wishlist.");
       return;

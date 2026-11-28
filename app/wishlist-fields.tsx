@@ -1,8 +1,28 @@
 import { type ChangeEvent, useCallback, useEffect, useId, useRef, useState } from "react";
-import { maxWishLength, maxWishLinkLength, maxWishlistItems, type WishlistItem } from "./guest-roster";
+import { maxWishLength, maxWishLinkLength, maxWishlistItems, prepareWishlist, type WishlistItem } from "./guest-roster";
 import { WishlistLinkIcon } from "./wishlist-controls";
 
 const emptyItem: WishlistItem = { text: "", link: "" };
+const fifthItemWidth = 120;
+const fifthItemHint = "Item 5 needs to fit on one line.";
+let measurement: CanvasRenderingContext2D | null | undefined;
+
+function measureGiftText(text: string) {
+  const visibleText = text.trim().replace(/[ \t\n\r\f]+/g, " ");
+  measurement ??= document.createElement("canvas").getContext("2d");
+  if (!measurement) return Array.from(visibleText).length * 16;
+  measurement.font = "500 16px system-ui, sans-serif";
+  return measurement.measureText(visibleText).width;
+}
+
+export function prepareWishlistDraft(items: readonly WishlistItem[], savedWishlist?: readonly string[]) {
+  const result = prepareWishlist(items);
+  const fifthItem = result.wishlist[maxWishlistItems - 1];
+  if (fifthItem && fifthItem !== savedWishlist?.[maxWishlistItems - 1] && measureGiftText(fifthItem) > fifthItemWidth) {
+    throw new Error(fifthItemHint);
+  }
+  return result;
+}
 
 function WishlistRow({ item, index, spare, onChange, onWrapChange }: {
   item: WishlistItem;
@@ -12,7 +32,11 @@ function WishlistRow({ item, index, spare, onChange, onWrapChange }: {
   onWrapChange: (index: number, wrapped: boolean) => void;
 }) {
   const [linkOpen, setLinkOpen] = useState(false);
+  const [showLimit, setShowLimit] = useState(false);
+  const [compositionText, setCompositionText] = useState<string | null>(null);
+  const composing = useRef(false);
   const linkId = useId();
+  const limitId = useId();
   const previewText = useRef<HTMLSpanElement>(null);
   const itemNumber = index + 1;
   const singleLine = itemNumber === maxWishlistItems;
@@ -22,9 +46,22 @@ function WishlistRow({ item, index, spare, onChange, onWrapChange }: {
     "aria-label": `Gift idea ${itemNumber}`,
     maxLength: maxWishLength,
     autoComplete: "off",
-    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      onChange({ ...item, text: event.currentTarget.value }),
   };
+
+  function changeFifthItem(text: string) {
+    const width = measureGiftText(text);
+    setShowLimit(width > fifthItemWidth);
+    if (width <= fifthItemWidth || width < measureGiftText(item.text)) {
+      onChange({ ...item, text });
+    }
+  }
+
+  function changeText(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
+    const text = event.currentTarget.value;
+    if (composing.current) setCompositionText(text);
+    else if (singleLine) changeFifthItem(text);
+    else onChange({ ...item, text });
+  }
 
   useEffect(() => {
     const text = previewText.current;
@@ -44,8 +81,22 @@ function WishlistRow({ item, index, spare, onChange, onWrapChange }: {
           <span className="wishlist-two-lines" ref={previewText}>{item.text}</span>
         </div>
         {singleLine
-          ? <input type="text" {...textInput} value={item.text.replace(/[\r\n]+/g, " ")} />
-          : <textarea rows={1} {...textInput} value={item.text} />}
+          ? (
+            <input
+              type="text"
+              {...textInput}
+              aria-describedby={showLimit ? limitId : undefined}
+              value={compositionText ?? item.text.replace(/[\r\n]+/g, " ")}
+              onChange={changeText}
+              onCompositionStart={() => { composing.current = true; }}
+              onCompositionEnd={(event) => {
+                composing.current = false;
+                setCompositionText(null);
+                changeFifthItem(event.currentTarget.value);
+              }}
+            />
+          )
+          : <textarea rows={1} {...textInput} value={item.text} onChange={changeText} />}
       </div>
       <button
         className="wishlist-link-control"
@@ -59,6 +110,7 @@ function WishlistRow({ item, index, spare, onChange, onWrapChange }: {
       >
         <WishlistLinkIcon />
       </button>
+      {singleLine && <p id={limitId} className="wishlist-limit-feedback" role="status">{showLimit ? fifthItemHint : null}</p>}
       <label className="wishlist-link-entry" id={linkId} hidden={!linkOpen}>
         Link
         <input

@@ -5,14 +5,14 @@ import AvatarFields from "./avatar-fields";
 import { defaultAvatar, type AvatarLook } from "./avatar-options";
 import { createDraw, demoGuests } from "./draw";
 import {
-  getWishlistItems, isDrawCode, maxWishlistItems, prepareWishlist,
+  getWishlistItems, isDrawCode, maxWishlistItems,
   type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster, type WishlistItem,
 } from "./guest-roster";
 import PixelAvatar from "./pixel-avatar";
 import ResultDownload from "./result-download";
 import ResultWishlist from "./result-wishlist";
 import { drawRecipient, loadGuestRoster, loadRoster, RosterRequestError, updateRoster, viewDraw, viewDrawOnce } from "./roster-client";
-import WishlistFields from "./wishlist-fields";
+import WishlistFields, { prepareWishlistDraft } from "./wishlist-fields";
 
 type Screen = "welcome" | "guests" | "pull" | "drawing" | "avatar" | "wishlist" | "wishlist-edit" | "draw-code" | "result";
 type Direction = "forward" | "back";
@@ -503,7 +503,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
             <form className="exchange-wishlist" onSubmit={(event) => {
               event.preventDefault();
               try {
-                void saveCustomization(prepareWishlist(draftWishlist), "wishlist");
+                void saveCustomization(prepareWishlistDraft(draftWishlist, guestCustomization?.wishlist), "wishlist");
               } catch (error) {
                 setError(error instanceof Error ? error.message : "Couldn’t save your wishlist.");
               }
@@ -577,11 +577,6 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   return (
     <div className="result-layout">
       {card}
-      <p className="screen-caption result-reminder">
-        {revealCode
-          ? "Save this code to view your draw again."
-          : "This was a one-time view. Use a saved draw code or ask the organizer for another view."}
-      </p>
       <div className="result-actions">
         {recipient && (
           <ResultDownload
