@@ -850,6 +850,7 @@ body {
 }
 
 .wishlist-inputs {
+  --wishlist-row-divider: 1px;
   padding: 7px 5px 9px;
 }
 
@@ -860,6 +861,7 @@ body {
 }
 
 .wishlist-input {
+  position: relative;
   grid-template-columns: 34px minmax(0, 1fr) 44px;
 }
 
@@ -875,7 +877,18 @@ body {
   grid-row: 1 / 4;
 }
 
-.wishlist-input + .wishlist-input,
+.wishlist-input + .wishlist-input {
+  padding-top: var(--wishlist-row-divider);
+}
+
+.wishlist-input + .wishlist-input::before {
+  position: absolute;
+  inset: 0 0 auto;
+  border-top: var(--wishlist-row-divider) dashed var(--paper-rule);
+  pointer-events: none;
+  content: "";
+}
+
 .result-wishlist li + li {
   border-top: 1px dashed var(--paper-rule);
 }
@@ -897,6 +910,10 @@ body {
   position: relative;
   display: grid;
   min-width: 0;
+}
+
+.wishlist-input[data-uses-spare="true"] .wishlist-text-field {
+  grid-template-rows: calc(2 * var(--wishlist-row-height) + var(--wishlist-row-divider));
 }
 
 .wishlist-text-field::after {

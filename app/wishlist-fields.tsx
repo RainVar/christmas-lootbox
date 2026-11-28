@@ -24,10 +24,11 @@ export function prepareWishlistDraft(items: readonly WishlistItem[], savedWishli
   return result;
 }
 
-function WishlistRow({ item, index, spare, onChange, onWrapChange }: {
+function WishlistRow({ item, index, spare, usesSpare, onChange, onWrapChange }: {
   item: WishlistItem;
   index: number;
   spare: boolean;
+  usesSpare: boolean;
   onChange: (item: WishlistItem) => void;
   onWrapChange: (index: number, wrapped: boolean) => void;
 }) {
@@ -74,7 +75,7 @@ function WishlistRow({ item, index, spare, onChange, onWrapChange }: {
   }, [index, onWrapChange, singleLine]);
 
   return (
-    <div className="wishlist-input" data-spare={spare && !linkOpen} data-single-line={singleLine}>
+    <div className="wishlist-input" data-spare={spare && !linkOpen} data-uses-spare={usesSpare} data-single-line={singleLine}>
       <span className="wishlist-slot" aria-hidden="true">{itemNumber}</span>
       <div className="wishlist-text-field" data-text={item.text}>
         <div className="wishlist-text-preview" hidden aria-hidden="true">
@@ -144,7 +145,9 @@ export default function WishlistFields({ items, onChange }: {
   }, []);
   const occupiedRows = items.reduce((last, item, index) => item.text || item.link ? index + 1 : last, 0);
   const slotCount = Math.max(maxWishlistItems - wrappedRows.size, occupiedRows);
-  const slots = Array.from({ length: Math.max(maxWishlistItems, occupiedRows) }, (_, index) => items[index] ?? emptyItem);
+  const totalSlots = Math.max(maxWishlistItems, occupiedRows);
+  const slots = Array.from({ length: totalSlots }, (_, index) => items[index] ?? emptyItem);
+  const expandedRows = new Set([...wrappedRows].sort((a, b) => a - b).slice(0, totalSlots - slotCount));
   const needsReduction = items.filter((item) => item.text.trim()).length > maxWishlistItems;
 
   function updateItem(index: number, item: WishlistItem) {
@@ -161,7 +164,7 @@ export default function WishlistFields({ items, onChange }: {
       )}
       <div className="wishlist-paper wishlist-inputs">
         {slots.map((item, index) => (
-          <WishlistRow key={index} item={item} index={index} spare={index >= slotCount}
+          <WishlistRow key={index} item={item} index={index} spare={index >= slotCount} usesSpare={expandedRows.has(index)}
             onChange={(value) => updateItem(index, value)} onWrapChange={updateWrap} />
         ))}
       </div>
