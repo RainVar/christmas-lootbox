@@ -626,46 +626,6 @@ body {
   padding-top: 22px;
 }
 
-.wishlist-heading {
-  display: grid;
-  grid-template-columns: 44px minmax(0, max-content) 44px;
-  align-items: center;
-  justify-content: center;
-}
-
-.wishlist-heading h1 {
-  grid-column: 2;
-}
-
-.pencil-button {
-  display: grid;
-  grid-column: 3;
-  place-items: center start;
-  height: 44px;
-  padding: 0;
-  padding-inline-start: 8px;
-  border: 0;
-  background: transparent;
-  color: var(--mint);
-  cursor: pointer;
-}
-
-:is(.pencil-button, .avatar-reset-button):is(:hover, :focus-visible) {
-  color: var(--cream);
-}
-
-:is(.pencil-button, .avatar-reset-button):focus-visible {
-  outline: 2px solid var(--cream);
-  outline-offset: 2px;
-}
-
-.button-pencil {
-  width: 16px;
-  height: 16px;
-  background: currentColor;
-  clip-path: path(evenodd, "M0 12H2V10H4V8H6V6H8V4H10V2H12V0H14V2H16V4H14V6H12V8H10V10H8V12H6V14H4V16H0Z M11 3H13V5H11Z");
-}
-
 .draw-view-button:not(:disabled):hover {
   --eye-surface: var(--button-hover);
 }
@@ -877,9 +837,18 @@ body {
   height: auto;
 }
 
-.guest-profile :is(.pencil-button, .avatar-reset-button):disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
+.card-frame[data-screen="pull"] .guest-profile {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 160px) minmax(0, 1fr);
+  column-gap: 4px;
+}
+
+.profile-edit-button {
+  grid-column: 3;
+  width: min(100%, 100px);
+  min-height: 36px;
+  margin: 0;
+  padding: 4px 3px;
+  font-size: 8px;
 }
 
 .avatar-reset-button {
@@ -896,6 +865,20 @@ body {
   font: 400 7px/1.5 var(--font-pixel);
   text-transform: uppercase;
   cursor: pointer;
+}
+
+.avatar-reset-button:is(:hover, :focus-visible) {
+  color: var(--cream);
+}
+
+.avatar-reset-button:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 2px;
+}
+
+.avatar-reset-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 .avatar-reset-icon {
@@ -928,18 +911,32 @@ body {
   text-align: left;
 }
 
-.guest-avatar-actions {
+.guest-avatar-actions,
+.wishlist-view-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
-.guest-avatar-actions .game-button {
+.guest-avatar-actions .game-button,
+.wishlist-view-actions .game-button {
   width: 100%;
   min-height: 44px;
   margin: 0;
   padding-inline: 6px;
   font-size: 9px;
+}
+
+.wishlist-view-actions {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+  width: min(100%, 248px);
+  margin: 12px auto 0;
+}
+
+.wishlist-view-actions .game-button {
+  min-height: 36px;
+  padding-block: 5px;
+  font-size: 8px;
 }
 
 .exchange-wishlist {

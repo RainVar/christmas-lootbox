@@ -371,9 +371,8 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
           <PixelAvatar look={screen === "avatar" ? draftAvatar : guestAvatar ?? defaultAvatar}
             label={screen === "avatar" ? "Live avatar preview" : undefined} />
           {screen === "pull" && (
-            <button className="pencil-button" type="button" aria-label="Edit my avatar" title="Edit my avatar"
-              onClick={editAvatar} disabled={busy}>
-              <span className="button-pencil" aria-hidden="true" />
+            <button className="game-button game-button--secondary profile-edit-button" type="button" onClick={editAvatar} disabled={busy}>
+              Edit avatar
             </button>
           )}
           {screen === "avatar" && (
@@ -524,14 +523,12 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
 
         {screen === "wishlist" && (
           <>
-            <div className="wishlist-heading">
-              <h1 id="exchange-title" ref={title} tabIndex={-1}>{guestPossessive}wishlist</h1>
-              <button className="pencil-button" type="button" aria-label="Edit wishlist" title="Edit wishlist" onClick={editWishlist}>
-                <span className="button-pencil" aria-hidden="true" />
-              </button>
-            </div>
+            <h1 id="exchange-title" ref={title} tabIndex={-1}>{guestPossessive}wishlist</h1>
             <ResultWishlist items={getWishlistItems(guestCustomization)} labelledBy="exchange-title" />
-            <button className="game-button game-button--secondary" type="button" onClick={returnToPull}>Back</button>
+            <div className="wishlist-view-actions">
+              <button className="game-button game-button--secondary" type="button" onClick={returnToPull}>Back</button>
+              <button className="game-button" type="button" onClick={editWishlist}>Edit wishlist</button>
+            </div>
           </>
         )}
 
