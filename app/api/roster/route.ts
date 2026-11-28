@@ -28,6 +28,14 @@ function validateGuest(value: unknown) {
   return validateRoster({ version: 1, guests: [value] }).guests[0];
 }
 
+function checkWishlistSize(guest: Guest) {
+  try {
+    validateWishlistSize(guest.wishlist ?? []);
+  } catch (error) {
+    throw new RosterError(error instanceof Error ? error.message : "Invalid wishlist.");
+  }
+}
+
 function checkUniqueName(guests: Guest[], guest: Guest) {
   const nameKey = guestNameKey(guest.name);
   if (guests.some(({ id, name }) => id !== guest.id && guestNameKey(name) === nameKey)) {
@@ -68,6 +76,7 @@ async function applyChange(body: unknown) {
     await requireOrganizer();
   }
   if (body.action === "add" && "guest" in body) {
+    // The organizer also uses this action to undo a removal, including legacy wishlists.
     const guest = validateGuest(body.guest);
     return changeSharedGuests((guests) => {
       if (guests.some(({ id }) => id === guest.id)) throw new RosterError("This guest is already on the roster.", 409);
@@ -77,6 +86,7 @@ async function applyChange(body: unknown) {
   }
   if (body.action === "import" && "roster" in body) {
     const incoming = validateRoster(body.roster);
+    incoming.guests.forEach(checkWishlistSize);
     return changeSharedGuests((guests) => mergeGuests(guests, incoming));
   }
   if ("id" in body && typeof body.id === "string" && body.id.trim()) {
@@ -110,13 +120,7 @@ async function applyChange(body: unknown) {
             throw new RosterError("Only the organizer can clear this guest’s body type.", 403);
           }
         }
-        if ("wishlist" in changes) {
-          try {
-            validateWishlistSize(updated.wishlist ?? []);
-          } catch (error) {
-            throw new RosterError(error instanceof Error ? error.message : "Invalid wishlist.");
-          }
-        }
+        if ("wishlist" in changes) checkWishlistSize(updated);
         checkUniqueName(guests, updated);
         return guests.map((guest) => guest.id === id ? updated : guest);
       });

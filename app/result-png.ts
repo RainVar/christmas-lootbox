@@ -1,6 +1,7 @@
 import type { AvatarLook } from "./avatar-options";
-import { maxWishlistItems, type WishlistItem } from "./guest-roster";
+import type { WishlistItem } from "./guest-roster";
 import { paintAvatar } from "./pixel-art";
+import { fitWishlistFont, singleLineWishlistText, wishlistFont } from "./wishlist-text";
 
 export type ResultImage = {
   name: string;
@@ -18,8 +19,7 @@ const centerX = outputWidth / 2;
 const giftSize = 124;
 const giftTop = 28;
 const ticketPadding = 12;
-const wishlistFont = "500 15px system-ui, sans-serif";
-const wishlistLineHeight = 20;
+const wishlistFontSize = 15;
 
 async function loadImage(src: string) {
   const image = new Image();
@@ -121,32 +121,11 @@ async function renderResultCanvas(result: ResultImage) {
   const color = (variable: string) => theme.getPropertyValue(variable).trim();
   const pixelFont = color("--font-pixel") || "monospace";
   const nameFont = `24px ${pixelFont}`;
-  const minRowHeight = Number.parseFloat(color("--wishlist-row-height")) || 40;
-  const rowPadding = Number.parseFloat(color("--wishlist-row-padding")) || 10;
-  const firstLineCenter = rowPadding + wishlistLineHeight / 2;
+  const rowHeight = Number.parseFloat(color("--wishlist-row-height")) || 40;
 
   context.font = nameFont;
   const nameLines = wrapText(context, result.name.toUpperCase(), contentWidth - 24);
-  context.font = wishlistFont;
-  const rows = result.wishlist.map(({ text, link }, index) => {
-    const width = contentWidth - 4 - 10 - 34 - 20 - (link ? 44 : 0);
-    const lines = wrapText(context, text, width);
-    const number = index + 1;
-    const lineLimit = number === maxWishlistItems ? 1 : 2;
-    if (lines.length > lineLimit) {
-      const lastLine = lineLimit - 1;
-      const letters = Array.from(lines[lastLine]);
-      while (context.measureText(letters.join("") + "…").width > width) letters.pop();
-      lines[lastLine] = letters.join("").trimEnd() + "…";
-      lines.length = lineLimit;
-    }
-    return {
-      number,
-      lines,
-      linked: Boolean(link),
-      height: Math.max(minRowHeight, lines.length * wishlistLineHeight + 2 * rowPadding),
-    };
-  });
+  const rows = result.wishlist;
 
   const ticketY = giftTop + giftSize + 14;
   const captionY = ticketY + ticketPadding + (result.avatar ? 69 : 0);
@@ -156,7 +135,7 @@ async function renderResultCanvas(result: ResultImage) {
   const paperY = ticketY + ticketHeight + 16;
   const paperHeaderHeight = 43;
   const bodyHeight = rows.length
-    ? rows.reduce((sum, row) => sum + row.height, 0) + rows.length - 1 + 7
+    ? rows.length * (rowHeight + 1) - 1 + 7
     : 44;
   const paperHeight = 2 + paperHeaderHeight + bodyHeight + 2;
   const codeY = paperY + paperHeight + 12;
@@ -222,8 +201,8 @@ async function renderResultCanvas(result: ResultImage) {
 
   let rowY = headerY + paperHeaderHeight;
   const chain = new Path2D(color("--wishlist-link-shape").slice(1, -1));
-  rows.forEach(({ number, lines, height: rowHeight, linked }) => {
-    if (number > 1) {
+  rows.forEach(({ text, link }, index) => {
+    if (index > 0) {
       context.strokeStyle = color("--paper-rule");
       context.setLineDash([2, 2]);
       context.beginPath();
@@ -238,22 +217,26 @@ async function renderResultCanvas(result: ResultImage) {
     context.fillStyle = color("--paper-note");
     context.font = `9px ${pixelFont}`;
     context.textAlign = "center";
-    context.fillText(String(number), rowLeft + 16, rowY + minRowHeight / 2);
-    if (linked) {
+    const centerY = rowY + rowHeight / 2;
+    context.fillText(String(index + 1), rowLeft + 16, centerY);
+    if (link) {
       context.save();
-      context.translate(rowRight - 3 - 18, rowY + minRowHeight / 2 - 9);
+      context.translate(rowRight - 3 - 18, centerY - 9);
       context.fill(chain);
       context.restore();
     }
     context.textAlign = "left";
     context.fillStyle = color("--paper-ink");
-    context.font = wishlistFont;
-    lines.forEach((line, index) => context.fillText(line, rowLeft + 44, rowY + firstLineCenter + index * wishlistLineHeight));
+    const line = singleLineWishlistText(text);
+    const textX = rowLeft + 44;
+    const textWidth = rowRight - textX - 10 - (link ? 44 : 0);
+    context.font = wishlistFont(fitWishlistFont(context, line, textWidth, wishlistFontSize));
+    context.fillText(line, textX, centerY);
     rowY += rowHeight;
   });
   if (!rows.length) {
     context.fillStyle = "#72543a";
-    context.font = wishlistFont;
+    context.font = wishlistFont(wishlistFontSize);
     context.fillText("No gift ideas yet.", paperEdge + 14, rowY + 21);
   }
   context.restore();

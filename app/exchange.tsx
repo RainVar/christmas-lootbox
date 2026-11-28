@@ -5,7 +5,7 @@ import AvatarFields from "./avatar-fields";
 import { defaultAvatar, type AvatarLook } from "./avatar-options";
 import { createDraw, demoGuests } from "./draw";
 import {
-  getWishlistItems, isDrawCode, maxWishlistItems,
+  getWishlistItems, isDrawCode,
   type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster, type WishlistItem,
 } from "./guest-roster";
 import PixelAvatar from "./pixel-avatar";
@@ -91,7 +91,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const guestAvatar = guestCustomization?.avatar;
   const recipientAvatar = recipientCustomization?.avatar;
   const recipientCaption = recipientAvatar ? recipientCaptions[recipientAvatar.body] : "Your gift recipient";
-  const recipientWishlist = getWishlistItems(recipientCustomization).slice(0, maxWishlistItems);
+  const recipientWishlist = getWishlistItems(recipientCustomization);
 
   const returnToGuests = useCallback(() => {
     setError("");
@@ -502,7 +502,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
                 <span className="button-pencil" aria-hidden="true" />
               </button>
             </div>
-            <ResultWishlist items={getWishlistItems(guestCustomization).slice(0, maxWishlistItems)} labelledBy="exchange-title" />
+            <ResultWishlist items={getWishlistItems(guestCustomization)} labelledBy="exchange-title" />
             <button className="game-button game-button--secondary" type="button" onClick={returnToPull}>Back</button>
           </>
         )}
