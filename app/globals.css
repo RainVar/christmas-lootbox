@@ -501,16 +501,16 @@ body {
 }
 
 .wishlist-button {
-  --button-face: #f6e1b4;
-  --button-hover: #fff4d6;
-  --button-light: #fff9e6;
-  --button-shade: #c79b61;
-  --button-ink: var(--paper-ink);
+  --button-face: #a9353a;
+  --button-hover: #b64246;
+  --button-light: #e68572;
+  --button-shade: #71252e;
+  --button-ink: var(--cream);
   display: grid;
   grid-template-columns: 20px auto 20px;
   gap: 8px;
   padding-block: 8px;
-  background-image: linear-gradient(to right, transparent 14px, var(--paper-margin) 14px 16px, transparent 16px);
+  background-image: linear-gradient(to right, transparent 14px, #ffd5a155 14px 16px, transparent 16px);
   font-size: 11px;
 }
 
