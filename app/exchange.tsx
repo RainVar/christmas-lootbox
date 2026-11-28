@@ -11,6 +11,8 @@ import {
 } from "./guest-roster";
 import GuestTile from "./guest-tile";
 import PixelAvatar from "./pixel-avatar";
+import { loadQuestionStatus } from "./question-client";
+import QuestionDialog from "./question-dialog";
 import ResultDownload from "./result-download";
 import ResultWishlist from "./result-wishlist";
 import { drawRecipient, loadGuestRoster, loadRoster, RosterRequestError, updateRoster, viewDraw, viewDrawOnce } from "./roster-client";
@@ -21,6 +23,7 @@ type Screen = "welcome" | "guests" | "pull" | "drawing" | "avatar" | "wishlist" 
 type Direction = "forward" | "back";
 
 const drawRefreshInterval = 10_000;
+const questionRefreshInterval = 30_000;
 const pullMessages = [
   { text: "Loading the algorithm…", duration: 800 },
   { text: "Definitely not rigging the results…", duration: 1500 },
@@ -72,6 +75,8 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const [demoCustomizations, setDemoCustomizations] = useState<Record<string, GuestCustomization>>({});
   const [draftAvatar, setDraftAvatar] = useState<AvatarLook>(defaultAvatar);
   const [draftWishlist, setDraftWishlist] = useState<WishlistItem[]>([]);
+  const [messageView, setMessageView] = useState<"inbox" | "ask" | null>(null);
+  const [unanswered, setUnanswered] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [welcomeRoster, setWelcomeRoster] = useState<SharedGuestRoster | null>(null);
@@ -104,6 +109,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     setSharedCanViewOnce(false);
     setRecipient(null);
     setRevealCode(null);
+    setUnanswered(0);
     setScreen("guests", "back");
   }, [setScreen]);
 
@@ -159,6 +165,35 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
       previousScreen.current = screen;
     }
   }, [screen]);
+
+  useEffect(() => {
+    const profileGuestId = guestId;
+    if (screen !== "pull" || isDemo || drawStatus !== "open" || !profileGuestId || messageView) return;
+    const controller = new AbortController();
+    let refreshing = false;
+
+    const refresh = async () => {
+      if (document.hidden || refreshing || controller.signal.aborted) return;
+      refreshing = true;
+      try {
+        const { unanswered } = await loadQuestionStatus(profileGuestId, controller.signal);
+        if (!controller.signal.aborted) setUnanswered(unanswered);
+      } catch {
+        // The inbox can still be opened when the badge request fails.
+      } finally {
+        refreshing = false;
+      }
+    };
+
+    void refresh();
+    const timer = window.setInterval(refresh, questionRefreshInterval);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [screen, isDemo, drawStatus, guestId, messageView]);
 
   useEffect(() => {
     if (screen !== "drawing") return;
@@ -485,9 +520,22 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
               </p>
             )}
             {error && <p className="customization-error" role="alert">{error}</p>}
-            <button className="game-button wishlist-button" type="button" onClick={() => setScreen("wishlist")} disabled={busy}>
-              Wishlist
-            </button>
+            <div className="wishlist-actions" data-messages={!isDemo || undefined}>
+              <button className="game-button wishlist-button" type="button" onClick={() => setScreen("wishlist")} disabled={busy}>
+                Wishlist
+              </button>
+              {!isDemo && (
+                <button className="game-button game-button--secondary message-button" type="button" disabled={busy}
+                  aria-label={unanswered ? `Messages, ${unanswered} unanswered ${unanswered === 1 ? "question" : "questions"}` : "Messages"}
+                  title="Messages" onClick={() => setMessageView("inbox")}>
+                  <svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor" shapeRendering="crispEdges" aria-hidden="true">
+                    <path fillRule="evenodd" d="M2 1H14V2H15V11H14V12H7V13H6V14H5V15H3V12H2V11H1V2H2ZM3 3V10H5V12L7 10H13V3Z" />
+                    <path d="M4 6H6V8H4ZM7 6H9V8H7ZM10 6H12V8H10Z" />
+                  </svg>
+                  {unanswered > 0 && <span className="message-badge" aria-hidden="true">{unanswered}</span>}
+                </button>
+              )}
+            </div>
             <button className="game-button game-button--secondary" onClick={returnToGuests} disabled={busy}>
               Back
             </button>
@@ -610,7 +658,16 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     </div>
   );
 
-  if (screen !== "result") return card;
+  if (screen !== "result") {
+    return (
+      <>
+        {card}
+        {messageView === "inbox" && guest && (
+          <QuestionDialog kind="inbox" guest={guest} onCountChange={setUnanswered} onClose={() => setMessageView(null)} />
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="result-layout">
@@ -626,7 +683,15 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
           />
         )}
         <button className="game-button game-button--secondary" type="button" onClick={returnToGuests}>Back</button>
+        {!isDemo && guest && recipient && revealCode && (
+          <button className="game-button game-button--secondary result-question-button" type="button"
+            onClick={() => setMessageView("ask")}>Ask a question</button>
+        )}
       </div>
+      {messageView === "ask" && guest && recipient && revealCode && (
+        <QuestionDialog kind="ask" guest={guest} recipient={recipient} code={revealCode}
+          onClose={() => setMessageView(null)} />
+      )}
     </div>
   );
 }

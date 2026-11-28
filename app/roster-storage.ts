@@ -1,5 +1,6 @@
 import "server-only";
 import { Redis } from "@upstash/redis";
+import { randomUUID } from "node:crypto";
 import { countWindowedAttempt } from "./access-attempts";
 import { createDraw } from "./draw";
 import { createDrawCode, matchesDrawCode, parseDrawCodes, type StoredDrawCodes } from "./draw-codes";
@@ -18,18 +19,24 @@ type StoredRoster = GuestRoster & {
   revealCodes?: StoredDrawCodes;
   recoveryCodes?: StoredDrawCodes;
   oneTimeViews?: string[];
+  questionRound?: string;
 };
 
-const key = "santa-shuffle:guest-roster:v1";
+export const rosterKey = "santa-shuffle:guest-roster:v1";
 const initialRoster = parseGuestRoster(presets);
 const compareAndSet = `
   if (redis.call("GET", KEYS[1]) or "") ~= ARGV[1] then
     return 0
   end
   redis.call("SET", KEYS[1], ARGV[2])
+  if KEYS[2] then redis.call("DEL", KEYS[2]) end
   return 1
 `;
 let redis: Redis | undefined;
+
+export function questionRoundKey(round: string) {
+  return `{${rosterKey}}:questions:${round}`;
+}
 
 export class RosterError extends Error {
   constructor(message: string, readonly status = 400, readonly code?: string) {
@@ -81,6 +88,7 @@ function decodeRoster(raw: string | null): StoredRoster {
   }
   if ("drawOpen" in stored && typeof stored.drawOpen === "boolean") roster.drawOpen = stored.drawOpen;
   if (!("draw" in stored)) return roster;
+  if ("questionRound" in stored && typeof stored.questionRound === "string") roster.questionRound = stored.questionRound;
 
   const ids = new Set(roster.guests.map(({ id }) => id));
   const givers = new Set<string>();
@@ -141,7 +149,7 @@ function publicRoster(roster: StoredRoster): SharedGuestRoster {
 
 async function readStoredRoster() {
   const client = getRedis();
-  return client ? decodeRoster(await client.get<string>(key)) : null;
+  return client ? decodeRoster(await client.get<string>(rosterKey)) : null;
 }
 
 export async function readSharedRoster(guestId?: string) {
@@ -162,12 +170,16 @@ async function updateSharedRoster(change: (current: StoredRoster) => StoredRoste
 
   // Retry against the latest roster when another request wins the write.
   for (let attempt = 0; attempt < 8; attempt++) {
-    const raw = await client.get<string>(key);
+    const raw = await client.get<string>(rosterKey);
     const current = decodeRoster(raw);
     const next = change(current);
     const encoded = JSON.stringify(next);
+    const keys = [rosterKey];
+    if (current.questionRound && current.questionRound !== next.questionRound) {
+      keys.push(questionRoundKey(current.questionRound));
+    }
     if (next === current || raw === encoded ||
-        await client.eval<string[], number>(compareAndSet, [key], [raw ?? "", encoded]) === 1) {
+        await client.eval<string[], number>(compareAndSet, keys, [raw ?? "", encoded]) === 1) {
       return next;
     }
   }
@@ -182,7 +194,7 @@ export async function changeSharedGuests(change: (guests: Guest[]) => Guest[]) {
     if (!sameGuests && current.pulled?.length) {
       throw new RosterError("Guests can’t be added or removed after someone has pulled a name.", 409);
     }
-    return { ...current, guests, draw: sameGuests ? current.draw : undefined };
+    return sameGuests ? { ...current, guests } : { ...current, guests, draw: undefined, questionRound: undefined };
   });
   return publicRoster(result);
 }
@@ -196,10 +208,11 @@ export async function setSharedEventName(value: unknown) {
 }
 
 export async function openSharedDraw() {
+  const questionRound = randomUUID();
   const result = await updateSharedRoster((current) => {
     if (current.guests.length < 2) throw new RosterError("The draw needs at least two guests.", 409);
     if (current.drawOpen) return current;
-    return { ...current, drawOpen: true, draw: current.draw ?? [...createDraw(current.guests)] };
+    return { ...current, drawOpen: true, draw: current.draw ?? [...createDraw(current.guests)], questionRound };
   });
   return publicRoster(result);
 }
@@ -248,29 +261,65 @@ export async function pullSharedRecipient(id: string): Promise<DrawReveal> {
   return { ...assignedRecipient(roster, id), revealCode: code };
 }
 
-export async function viewSharedRecipient(id: string, code: unknown) {
-  if (!isDrawCode(code)) throw new RosterError("Enter a four-digit draw code.");
+function drawCodeProofs(roster: StoredRoster, id: string) {
+  const original = roster.revealCodes?.find(([entry]) => entry === id)?.[1];
+  const recovery = roster.recoveryCodes?.find(([entry]) => entry === id)?.[1];
+  return [original, recovery].filter((value) => value !== undefined);
+}
 
-  const client = getRedis();
-  const roster = await readStoredRoster();
-  if (!client || !roster) throw new RosterError("Shared roster storage hasn’t been configured.", 503);
+async function verifyDrawCode(client: Redis, roster: StoredRoster, id: string, code: unknown) {
+  if (!isDrawCode(code)) throw new RosterError("Enter a four-digit draw code.");
   if (getDrawStatus(roster) !== "open" || !roster.pulled?.includes(id)) {
     throw new RosterError("Pull a name first to get a draw code.", 403);
   }
-  const original = roster.revealCodes?.find(([entry]) => entry === id)?.[1];
-  const recovery = roster.recoveryCodes?.find(([entry]) => entry === id)?.[1];
-  const proofs = [original, recovery].filter((value) => value !== undefined);
+  const proofs = drawCodeProofs(roster, id);
   const [proof] = proofs;
   if (!proof) throw new RosterError("Ask the organizer to allow a one-time view.", 404);
 
   const attemptKey = `santa-shuffle:draw-code-attempts:${proof.slice(0, 32)}`;
   const attempts = await countWindowedAttempt(client, attemptKey, 30 * 60);
   if (attempts > 5) throw new RosterError("Too many attempts. Try again in 30 minutes or ask for a new code.", 429);
-  if (!proofs.some((candidate) => matchesDrawCode(code, candidate))) {
+  const verified = proofs.find((candidate) => matchesDrawCode(code, candidate));
+  if (!verified) {
     throw new RosterError("That draw code is incorrect.", 403);
   }
   await client.del(attemptKey);
+  return verified;
+}
+
+async function requireStoredRoster() {
+  const client = getRedis();
+  const roster = await readStoredRoster();
+  if (!client || !roster) throw new RosterError("Shared roster storage hasn’t been configured.", 503);
+  return { client, roster };
+}
+
+export async function viewSharedRecipient(id: string, code: unknown) {
+  if (!isDrawCode(code)) throw new RosterError("Enter a four-digit draw code.");
+  const { client, roster } = await requireStoredRoster();
+  await verifyDrawCode(client, roster, id, code);
   return assignedRecipient(roster, id);
+}
+
+export async function readQuestionRound(id: string) {
+  const { client, roster } = await requireStoredRoster();
+  if (!roster.guests.some((guest) => guest.id === id)) throw new RosterError("This guest is no longer on the roster.", 404);
+  const available = getDrawStatus(roster) === "open";
+  return { client, available, round: available ? roster.questionRound : undefined };
+}
+
+export async function verifyQuestionSender(id: string, code: unknown) {
+  const { client, roster } = await requireStoredRoster();
+  const proof = await verifyDrawCode(client, roster, id, code);
+  const round = roster.questionRound ?? randomUUID();
+  // A draw opened before questions were added gets its round on the first send.
+  const current = roster.questionRound ? roster : await updateSharedRoster((latest) => {
+    if (getDrawStatus(latest) !== "open" || !drawCodeProofs(latest, id).includes(proof)) {
+      throw new RosterError("The draw changed. Open your draw again.", 409);
+    }
+    return latest.questionRound ? latest : { ...latest, questionRound: round };
+  });
+  return { client, round: current.questionRound ?? round, recipientId: assignedRecipient(current, id).id };
 }
 
 export async function allowSharedDrawView(id: string) {
