@@ -159,7 +159,7 @@ async function renderResultCanvas(result: ResultImage) {
     ? rows.reduce((sum, row) => sum + row.height, 0) + rows.length - 1 + 7
     : 44;
   const paperHeight = 2 + paperHeaderHeight + bodyHeight + 2;
-  const codeY = paperY + paperHeight + 22;
+  const codeY = paperY + paperHeight + 12;
   const height = (result.revealCode ? codeY + 24 : paperY + paperHeight) + 24;
   canvas.width = outputWidth * outputScale;
   canvas.height = height * outputScale;
@@ -267,11 +267,12 @@ async function renderResultCanvas(result: ResultImage) {
     context.font = codeFont;
     context.letterSpacing = "1.92px";
     const codeWidth = context.measureText(result.revealCode).width;
-    const labelX = centerX - (labelWidth + 12 + codeWidth) / 2;
+    const codeGap = 8;
+    const labelX = centerX - (labelWidth + codeGap + codeWidth) / 2;
     context.textAlign = "left";
     context.textBaseline = "alphabetic";
     context.fillStyle = gold;
-    context.fillText(result.revealCode, labelX + labelWidth + 12, codeY + 18);
+    context.fillText(result.revealCode, labelX + labelWidth + codeGap, codeY + 18);
     context.letterSpacing = "0px";
     context.fillStyle = cream;
     context.font = labelFont;

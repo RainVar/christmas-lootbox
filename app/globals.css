@@ -1108,8 +1108,8 @@ input.wishlist-text-input {
   display: flex;
   align-items: baseline;
   justify-content: center;
-  gap: 12px;
-  margin: 22px 0 0;
+  gap: 8px;
+  margin: 12px 0 0;
   font: 600 14px/1.4 system-ui, sans-serif;
 }
 
