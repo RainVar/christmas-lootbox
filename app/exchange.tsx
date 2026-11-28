@@ -339,16 +339,21 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     setScreen("wishlist", "back");
   }
 
+  const showGuestProfile = screen === "pull" || screen === "wishlist" || screen === "wishlist-edit" || screen === "avatar";
   const card = (
     <div key={screen} className="card-frame" data-screen={screen} data-direction={direction}>
-      {screen === "pull" && (
-        <div className="guest-profile">
-          <PixelAvatar look={guestAvatar ?? defaultAvatar} />
-          <button className="pencil-button" type="button" aria-label="Edit my avatar" title="Edit my avatar"
-            onClick={editAvatar} disabled={busy}>
-            <span className="button-pencil" aria-hidden="true" />
-          </button>
-        </div>
+      {showGuestProfile && guest && (
+        <figure className="guest-profile">
+          <PixelAvatar look={screen === "avatar" ? draftAvatar : guestAvatar ?? defaultAvatar}
+            label={screen === "avatar" ? "Live avatar preview" : undefined} />
+          {screen === "pull" && (
+            <button className="pencil-button" type="button" aria-label="Edit my avatar" title="Edit my avatar"
+              onClick={editAvatar} disabled={busy}>
+              <span className="button-pencil" aria-hidden="true" />
+            </button>
+          )}
+          <figcaption>{guest.name}</figcaption>
+        </figure>
       )}
       <section className="card" aria-labelledby="exchange-title">
         {screen === "welcome" && (
@@ -477,12 +482,6 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
               event.preventDefault();
               saveCustomization({ avatar: draftAvatar });
             }}>
-              <figure className="guest-avatar-preview">
-                <div className="guest-avatar-window">
-                  <PixelAvatar look={draftAvatar} label="Live avatar preview" />
-                </div>
-                <figcaption>{guest?.name}</figcaption>
-              </figure>
               <fieldset className="customization-fields" disabled={busy}>
                 <AvatarFields look={draftAvatar} onChange={setDraftAvatar} tabbed />
               </fieldset>
