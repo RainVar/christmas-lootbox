@@ -29,6 +29,7 @@ function GuestEditor({ guest, notice, busy, onSave, onRemove, onClose, onEdit, o
   const [name, setName] = useState(guest?.name ?? "");
   const savedBody = guest?.avatar?.body ?? defaultAvatar.body;
   const [body, setBody] = useState(savedBody);
+  const [removeArmed, setRemoveArmed] = useState(false);
   const trimmedName = name.trim();
   const canSave = Boolean(trimmedName) && (!guest || trimmedName !== guest.name || body !== savedBody);
   const title = useId();
@@ -104,17 +105,30 @@ function GuestEditor({ guest, notice, busy, onSave, onRemove, onClose, onEdit, o
           )}
           {guest && (
             <div className="studio-guest-actions">
-              <button type="button" aria-haspopup="dialog" onClick={(event) => {
+              <button className="game-button game-button--secondary" type="button" aria-haspopup="dialog" onClick={(event) => {
                 event.currentTarget.focus();
                 onAllowView(guest);
               }}>
                 Allow one view
               </button>
-              <button className="studio-guest-remove" type="button" onClick={async () => {
-                if (await onRemove(guest)) dialog.current?.close();
-              }}>
-                Remove guest
+              <button className="game-button game-button--danger studio-guest-remove" type="button" data-armed={removeArmed}
+                aria-label={removeArmed ? "Confirm removal" : "Remove guest"} title="Remove guest"
+                onBlur={() => setRemoveArmed(false)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && event.repeat) event.preventDefault();
+                }}
+                onClick={async (event) => {
+                  if (!removeArmed) {
+                    event.currentTarget.focus();
+                    setRemoveArmed(true);
+                    return;
+                  }
+                  setRemoveArmed(false);
+                  if (await onRemove(guest)) dialog.current?.close();
+                }}>
+                <span aria-hidden="true">X</span>
               </button>
+              <p className="studio-remove-feedback" role="status">{removeArmed ? "Press X again to remove." : ""}</p>
             </div>
           )}
         </fieldset>
