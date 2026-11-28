@@ -53,6 +53,10 @@ body {
   image-rendering: pixelated;
 }
 
+.stage:has(> .card-frame[data-screen="welcome"]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .stage::before,
 .stage::after {
   position: absolute;
