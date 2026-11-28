@@ -15,8 +15,9 @@ const outputScale = 2;
 const contentX = 32;
 const contentWidth = outputWidth - 2 * contentX;
 const centerX = outputWidth / 2;
-const giftSize = 144;
-const giftTop = 44;
+const giftSize = 124;
+const giftTop = 28;
+const ticketPadding = 12;
 const wishlistFont = "500 15px system-ui, sans-serif";
 const wishlistLineHeight = 20;
 
@@ -147,11 +148,11 @@ async function renderResultCanvas(result: ResultImage) {
     };
   });
 
-  const ticketY = giftTop + giftSize + 24;
-  const captionY = ticketY + 18 + (result.avatar ? 69 : 0);
-  const nameY = captionY + 20 + 8;
+  const ticketY = giftTop + giftSize + 14;
+  const captionY = ticketY + ticketPadding + (result.avatar ? 69 : 0);
+  const nameY = captionY + 20 + 4;
   const nameLineHeight = 37.2;
-  const ticketHeight = Math.ceil(nameY - ticketY + nameLines.length * nameLineHeight + 20);
+  const ticketHeight = Math.ceil(nameY - ticketY + nameLines.length * nameLineHeight + ticketPadding);
   const paperY = ticketY + ticketHeight + 16;
   const paperHeaderHeight = 43;
   const bodyHeight = rows.length
@@ -159,7 +160,7 @@ async function renderResultCanvas(result: ResultImage) {
     : 44;
   const paperHeight = 2 + paperHeaderHeight + bodyHeight + 2;
   const codeY = paperY + paperHeight + 22;
-  const height = (result.revealCode ? codeY + 24 : paperY + paperHeight) + 38;
+  const height = (result.revealCode ? codeY + 24 : paperY + paperHeight) + 24;
   canvas.width = outputWidth * outputScale;
   canvas.height = height * outputScale;
   context.scale(outputScale, outputScale);
@@ -186,7 +187,7 @@ async function renderResultCanvas(result: ResultImage) {
   context.fillStyle = "#dab884";
   context.fillRect(contentX, ticketY + ticketHeight - 4, contentWidth, 4);
   context.restore();
-  if (result.avatar) drawAvatar(context, result.avatar, ticketY + 18);
+  if (result.avatar) drawAvatar(context, result.avatar, ticketY + ticketPadding);
   context.textAlign = "center";
   context.fillStyle = outline;
   context.font = "650 14px system-ui, sans-serif";
