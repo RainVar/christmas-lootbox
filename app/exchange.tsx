@@ -500,8 +500,8 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
               </fieldset>
               <div className="guest-avatar-actions">
                 {error && <p className="customization-error" role="alert">{error}</p>}
-                <button className="game-button" type="submit" disabled={busy}>{busy ? "Saving…" : "Save avatar"}</button>
                 <button className="game-button game-button--secondary" type="button" onClick={returnToPull} disabled={busy}>Back</button>
+                <button className="game-button" type="submit" disabled={busy}>{busy ? "Saving…" : "Save avatar"}</button>
               </div>
             </form>
           </>

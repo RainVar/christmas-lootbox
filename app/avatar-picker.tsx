@@ -201,10 +201,7 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
   return (
     <div className="avatar-field" data-color={isColor ? "true" : undefined}>
       <div className="avatar-field-label">
-        <span className="avatar-field-name" title={isColor ? label : undefined}>
-          <span className="avatar-field-icon" data-part={isColor ? "palette" : part} aria-hidden="true" />
-          <span id={fieldId} className={isColor ? "avatar-visually-hidden" : undefined}>{label}</span>
-        </span>
+        <span id={fieldId} className={isColor ? "avatar-visually-hidden" : undefined}>{label}</span>
         {selectedGroup && <span className="field-value">{selectedGroup}</span>}
       </div>
       <button
