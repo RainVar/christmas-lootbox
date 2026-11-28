@@ -1,7 +1,7 @@
 import { type KeyboardEvent, useId, useState } from "react";
 import {
-  accessoryOptions, eyewearOptions, faceDetails, hairColors,
-  hairStyleGroups, hairStyles, headwearOptions, outfitColors, skinTones, type AvatarLook,
+  accessoryOptions, eyewearOptions, faceDetails, faceShapes, hairColors,
+  hairStyleGroups, hairStyles, headwearOptions, outfitColors, outfitDesigns, skinTones, type AvatarLook,
 } from "./avatar-options";
 import AvatarPicker from "./avatar-picker";
 import type { AvatarPickerPart } from "./pixel-art";
@@ -9,34 +9,13 @@ import type { AvatarPickerPart } from "./pixel-art";
 const avatarTabs = ["Appearance", "Cosmetics"] as const;
 type AvatarTab = (typeof avatarTabs)[number];
 
-function SwatchField<Key extends string>({ label, name, options, value, onChange }: {
-  label: string;
-  name: string;
-  options: Record<Key, { label: string; base: string }>;
-  value: Key;
-  onChange: (value: Key) => void;
-}) {
-  return (
-    <fieldset className="avatar-field">
-      <legend>{label} <span className="field-value">{options[value].label}</span></legend>
-      <div className="avatar-swatches">
-        {(Object.keys(options) as Key[]).map((key) => (
-          <label className="swatch-option" key={key} title={options[key].label}>
-            <input
-              type="radio"
-              name={name}
-              aria-label={options[key].label}
-              value={key}
-              checked={value === key}
-              onChange={() => onChange(key)}
-            />
-            <span style={{ backgroundColor: options[key].base }} />
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
+function paletteLabels<Key extends string>(colors: Record<Key, { label: string }>) {
+  return Object.fromEntries((Object.keys(colors) as Key[]).map((key) => [key, colors[key].label])) as Record<Key, string>;
 }
+
+const outfitColorLabels = paletteLabels(outfitColors);
+const skinToneLabels = paletteLabels(skinTones);
+const hairColorLabels = paletteLabels(hairColors);
 
 export default function AvatarFields({ look, onChange }: {
   look: AvatarLook;
@@ -69,10 +48,18 @@ export default function AvatarFields({ look, onChange }: {
   const faceDetail = picker("detail", "Face detail", faceDetails);
   const appearance = (
     <>
-      <SwatchField label="Outfit color" name="outfit-color" options={outfitColors} value={look.outfit} onChange={(value) => update("outfit", value)} />
-      <SwatchField label="Skin tone" name="skin" options={skinTones} value={look.skin} onChange={(value) => update("skin", value)} />
-      {picker("hair", "Hairstyle", hairStyles, hairStyleGroups)}
-      <SwatchField label="Hair color" name="hair-color" options={hairColors} value={look.color} onChange={(value) => update("color", value)} />
+      <div className="avatar-field-pair avatar-appearance-pair">
+        {picker("outfitDesign", "Outfit design", outfitDesigns)}
+        {picker("outfit", "Outfit color", outfitColorLabels)}
+      </div>
+      <div className="avatar-field-pair avatar-appearance-pair">
+        {picker("faceShape", "Face shape", faceShapes)}
+        {picker("skin", "Skin tone", skinToneLabels)}
+      </div>
+      <div className="avatar-field-pair avatar-appearance-pair">
+        {picker("hair", "Hairstyle", hairStyles, hairStyleGroups)}
+        {picker("color", "Hair color", hairColorLabels)}
+      </div>
     </>
   );
 

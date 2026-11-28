@@ -12,17 +12,53 @@ export const outfitColors = {
   pink: { label: "Pink", base: "#c46897", light: "#ed9abf", shade: "#884669" },
   gold: { label: "Gold", base: "#c38c37", light: "#f3c670", shade: "#885b29" },
   cream: { label: "Cream", base: "#deceaa", light: "#fff0cc", shade: "#ab916f" },
+  scarlet: { label: "Scarlet", base: "#b83e3e", light: "#f27963", shade: "#76282d" },
+  rust: { label: "Rust", base: "#b36b42", light: "#e8a36e", shade: "#79442e" },
+  mint: { label: "Mint", base: "#82b99a", light: "#c5ead0", shade: "#4f816d" },
+  emerald: { label: "Emerald", base: "#278261", light: "#5dcc90", shade: "#1f594c" },
+  navy: { label: "Navy", base: "#374b77", light: "#6b87b6", shade: "#263453" },
+  lavender: { label: "Lavender", base: "#a18ac0", light: "#dac5f1", shade: "#6b568d" },
+  white: { label: "Snow", base: "#e8edf0", light: "#ffffff", shade: "#839aad" },
+  charcoal: { label: "Charcoal", base: "#4c4859", light: "#847a95", shade: "#302d3e" },
+} as const;
+
+export const outfitDesigns = {
+  classic: "Classic",
+  stripes: "Stripes",
+  cableKnit: "Cable knit",
+  argyle: "Argyle",
+  snowflake: "Snowflake",
+  fairIsle: "Fair Isle",
+  hoodie: "Hoodie",
+  cardigan: "Cardigan",
+} as const;
+
+export const faceShapes = {
+  classic: "Classic",
+  round: "Round",
+  oval: "Oval",
+  square: "Square",
+  heart: "Heart",
+  diamond: "Diamond",
 } as const;
 
 export const skinTones = {
+  ivory: { label: "Ivory", base: "#ffdec7", light: "#fff0dc", shade: "#edae95" },
   porcelain: { label: "Porcelain", base: "#f7d3b4", light: "#ffe5cc", shade: "#dd9d7e" },
+  beige: { label: "Beige", base: "#e8c5a2", light: "#ffe0ba", shade: "#bd8b70" },
   peach: { label: "Peach", base: "#edb58c", light: "#ffd2a9", shade: "#cc8768" },
+  apricot: { label: "Apricot", base: "#e5ad8a", light: "#fccaab", shade: "#af705b" },
   sand: { label: "Sand", base: "#dba47b", light: "#f6bf96", shade: "#ad6f53" },
+  almond: { label: "Almond", base: "#d3a17d", light: "#efbd98", shade: "#a8775f" },
   honey: { label: "Honey", base: "#c58959", light: "#e2a671", shade: "#9a5b3e" },
+  amber: { label: "Amber", base: "#bb7952", light: "#dda174", shade: "#894a34" },
   olive: { label: "Olive", base: "#ad815a", light: "#c99e71", shade: "#825b43" },
   copper: { label: "Copper", base: "#a26342", light: "#c7865d", shade: "#763e32" },
+  umber: { label: "Umber", base: "#8f583c", light: "#b57a58", shade: "#633d2d" },
   cocoa: { label: "Cocoa", base: "#7e4a36", light: "#a46849", shade: "#583029" },
+  mahogany: { label: "Mahogany", base: "#724338", light: "#9a6156", shade: "#49252a" },
   ebony: { label: "Ebony", base: "#5d3934", light: "#865442", shade: "#3d2626" },
+  deepBrown: { label: "Deep brown", base: "#4b3030", light: "#744a43", shade: "#321e23" },
 } as const;
 
 export const hairStyleGroups = [
@@ -48,6 +84,14 @@ export const hairColors = {
   silver: { label: "Silver", base: "#a5a8b1", light: "#d4d6df", shade: "#747581" },
   rose: { label: "Rose", base: "#a45373", light: "#d57b9b", shade: "#763a59" },
   teal: { label: "Teal", base: "#34847e", light: "#69b3a1", shade: "#2a5457" },
+  espresso: { label: "Espresso", base: "#3e3030", light: "#644d40", shade: "#292126" },
+  ashBrown: { label: "Ash brown", base: "#746055", light: "#a28c7b", shade: "#50423f" },
+  auburn: { label: "Auburn", base: "#884238", light: "#c66c4e", shade: "#53282d" },
+  platinum: { label: "Platinum", base: "#dbc5a6", light: "#fff0d8", shade: "#a48b7a" },
+  burgundy: { label: "Burgundy", base: "#71364d", light: "#ad6072", shade: "#49263a" },
+  violet: { label: "Violet", base: "#7453a4", light: "#b488d8", shade: "#48366c" },
+  navy: { label: "Navy", base: "#344f81", light: "#7294c6", shade: "#253352" },
+  green: { label: "Forest", base: "#3e7452", light: "#7caa6a", shade: "#284c39" },
 } as const;
 
 export const eyewearOptions = {
@@ -113,7 +157,9 @@ export const faceDetails = {
 export type AvatarLook = {
   body: keyof typeof bodyTypes;
   outfit: keyof typeof outfitColors;
+  outfitDesign: keyof typeof outfitDesigns;
   skin: keyof typeof skinTones;
+  faceShape: keyof typeof faceShapes;
   hair: keyof typeof hairStyles;
   color: keyof typeof hairColors;
   eyewear: keyof typeof eyewearOptions;
@@ -125,7 +171,9 @@ export type AvatarLook = {
 export const defaultAvatar: AvatarLook = {
   body: "man",
   outfit: "cranberry",
+  outfitDesign: "classic",
   skin: "honey",
+  faceShape: "classic",
   hair: "side",
   color: "coffee",
   eyewear: "none",
@@ -157,7 +205,9 @@ export function changeAvatarBody(avatar: AvatarLook | null, body: AvatarLook["bo
 const choices = {
   body: bodyTypes,
   outfit: outfitColors,
+  outfitDesign: outfitDesigns,
   skin: skinTones,
+  faceShape: faceShapes,
   hair: hairStyles,
   color: hairColors,
   eyewear: eyewearOptions,
@@ -168,8 +218,8 @@ const choices = {
 
 export function parseAvatarLook(value: unknown): AvatarLook | null {
   if (typeof value !== "object" || value === null) return null;
-  const { headwear, accessory } = defaultAvatar;
-  const look: Record<string, unknown> = { headwear, accessory, ...value };
+  const { headwear, accessory, outfitDesign, faceShape } = defaultAvatar;
+  const look: Record<string, unknown> = { headwear, accessory, outfitDesign, faceShape, ...value };
   if (look.outfit === undefined) look.outfit = look.body === "woman" ? defaultWomanAvatar.outfit : defaultAvatar.outfit;
   if (look.hair === "highFade") look.hair = "lowFade";
 

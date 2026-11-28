@@ -13,6 +13,41 @@ type Hair = {
 
 const edge = "#28212e";
 
+const faceSilhouettes: Record<AvatarLook["faceShape"], readonly Block[]> = {
+  classic: [[11, 6, 10], [9, 7, 14, 2], [8, 9, 16, 12], [9, 21, 14, 2], [11, 23, 10], [13, 24, 6]],
+  round: [[12, 6, 8], [10, 7, 12, 2], [8, 9, 16, 3], [7, 12, 18, 8], [8, 20, 16, 2], [10, 22, 12, 2], [13, 24, 6]],
+  oval: [[12, 5, 8], [10, 6, 12, 2], [9, 8, 14, 13], [10, 21, 12, 2], [12, 23, 8, 2]],
+  square: [[10, 6, 12], [8, 7, 16, 16], [9, 23, 14], [11, 24, 10]],
+  heart: [[10, 6, 12], [8, 7, 16, 3], [7, 10, 18, 6], [8, 16, 16, 3], [9, 19, 14, 2], [11, 21, 10, 2], [13, 23, 6], [14, 24, 4]],
+  diamond: [[12, 6, 8], [10, 7, 12, 3], [9, 10, 14, 4], [7, 14, 18, 5], [8, 19, 16, 2], [10, 21, 12, 2], [12, 23, 8], [14, 24, 4]],
+};
+
+const outfitPatterns: Record<AvatarLook["outfitDesign"], { light?: readonly Block[]; shade?: readonly Block[] }> = {
+  classic: {},
+  stripes: { light: [[7, 28, 18], [7, 30, 18]], shade: [[8, 29, 16]] },
+  cableKnit: {
+    light: [[11, 27, 2], [12, 28, 2], [11, 29, 2], [12, 30, 2], [18, 27, 2], [19, 28, 2], [18, 29, 2], [19, 30, 2]],
+    shade: [[10, 28, 1, 3], [14, 28, 1, 3], [17, 28, 1, 3], [21, 28, 1, 3]],
+  },
+  argyle: {
+    light: [[11, 28, 2], [10, 29, 4], [11, 30, 2], [19, 28, 2], [18, 29, 4], [19, 30, 2]],
+    shade: [[15, 28, 2], [14, 29, 4], [15, 30, 2]],
+  },
+  snowflake: {
+    light: [[15, 27, 1], [13, 28, 1], [17, 28, 1], [13, 29, 5], [13, 30, 1], [17, 30, 1], [15, 30, 1, 2]],
+    shade: [[12, 29, 1], [18, 29, 1]],
+  },
+  fairIsle: { light: [[8, 28, 2], [12, 28, 2], [16, 28, 2], [20, 28, 2], [10, 29, 2], [14, 29, 2], [18, 29, 2], [22, 29, 2]], shade: [[8, 30, 16]] },
+  hoodie: {
+    light: [[12, 27, 1, 4], [19, 27, 1, 4], [13, 31, 6]],
+    shade: [[12, 26, 2], [18, 26, 2], [13, 27, 6], [13, 30, 6]],
+  },
+  cardigan: {
+    light: [[12, 26, 2], [18, 26, 2], [13, 27, 2], [17, 27, 2], [15, 29, 1], [15, 31, 1]],
+    shade: [[14, 28, 3, 4]],
+  },
+};
+
 const hairShapes: Record<AvatarLook["hair"], Hair> = {
   crop: {
     front: [[10, 5, 12, 2], [8, 7, 16, 4], [8, 11, 4, 2], [22, 11, 2, 2]],
@@ -161,7 +196,45 @@ function createPainter(ctx: CanvasRenderingContext2D) {
 
 type Painter = ReturnType<typeof createPainter>;
 type HairColor = (typeof hairColors)[AvatarLook["color"]];
-export type AvatarPickerPart = "eyewear" | "headwear" | "accessory" | "hair" | "detail";
+export type AvatarPickerPart = "eyewear" | "headwear" | "accessory" | "hair" | "detail" |
+  "outfitDesign" | "outfit" | "faceShape" | "skin" | "color";
+
+function paintPalette({ base, light, shade }: { base: string; light: string; shade: string }, { outline, layer }: Painter) {
+  outline(base, [[8, 9, 16, 14]]);
+  layer(light, [[8, 9, 16, 2], [8, 11, 2, 9]]);
+  layer(shade, [[22, 11, 2, 10], [8, 21, 16, 2]]);
+}
+
+function paintOutfit(look: AvatarLook, { outline, layer }: Painter) {
+  const sweater = outfitColors[look.outfit];
+  const woman = look.body === "woman";
+  outline(sweater.base, woman
+    ? [[11, 25, 10, 1], [8, 26, 16, 2], [6, 28, 20, 4]]
+    : [[10, 25, 12, 1], [7, 26, 18, 1], [5, 27, 22, 2], [4, 29, 24, 3]]);
+  layer(sweater.light, [[8, 27, 5], [19, 27, 5], [7, 30, 18]]);
+  layer(sweater.shade, [[8, 31, 16], [9, 29, 1, 3], [22, 29, 1, 3]]);
+  layer(sweater.shade, woman
+    ? [[12, 25, 8], [13, 26, 6], [14, 27, 4]]
+    : [[11, 25, 10], [12, 26, 8], [13, 27, 6]]);
+
+  const pattern = outfitPatterns[look.outfitDesign];
+  if (pattern.shade) layer(sweater.shade, pattern.shade);
+  if (pattern.light) layer(sweater.light, pattern.light);
+}
+
+function paintFaceShape(ctx: CanvasRenderingContext2D, look: AvatarLook, { outline, layer }: Painter) {
+  const skin = skinTones[look.skin];
+  const shape = faceSilhouettes[look.faceShape];
+  outline(skin.shade, [[7, 15, 2, 4], [23, 15, 2, 4]]);
+  outline(skin.base, shape);
+  ctx.save();
+  ctx.beginPath();
+  for (const [x, y, width, height = 1] of shape) ctx.rect(x, y, width, height);
+  ctx.clip();
+  layer(skin.light, [[11, 7, 10], [10, 9, 11, 3], [9, 12, 2, 6], [10, 19, 2, 2], [12, 22, 5]]);
+  layer(skin.shade, [[22, 12, 1, 9], [20, 21, 2], [18, 23, 2], [16, 17, 2, 2]]);
+  ctx.restore();
+}
 
 function paintFaceDetail(look: AvatarLook, { block, layer }: Painter) {
   const skin = skinTones[look.skin];
@@ -270,6 +343,21 @@ export function paintAvatarItem(ctx: CanvasRenderingContext2D, look: AvatarLook,
   const painter = createPainter(ctx);
 
   switch (part) {
+    case "outfitDesign":
+      paintOutfit(look, painter);
+      break;
+    case "faceShape":
+      paintFaceShape(ctx, look, painter);
+      break;
+    case "outfit":
+      paintPalette(outfitColors[look.outfit], painter);
+      break;
+    case "skin":
+      paintPalette(skinTones[look.skin], painter);
+      break;
+    case "color":
+      paintPalette(hairColors[look.color], painter);
+      break;
     case "hair": {
       const hair = hairShapes[look.hair];
       const color = hairColors[look.color];
@@ -298,8 +386,6 @@ export function paintAvatar(ctx: CanvasRenderingContext2D, look: AvatarLook) {
   const hair = hairShapes[look.hair];
   const headwear = headwearArt[look.headwear];
   const accessory = accessoryArt[look.accessory];
-  const woman = look.body === "woman";
-  const sweater = outfitColors[look.outfit];
   const painter = createPainter(ctx);
   const { block, layer, outline, paintCosmetic } = painter;
 
@@ -325,19 +411,8 @@ export function paintAvatar(ctx: CanvasRenderingContext2D, look: AvatarLook) {
   const backHair = hair.back;
   if (backHair) paintHair(() => outline(color.shade, backHair));
 
-  outline(sweater.base, woman
-    ? [[11, 25, 10, 1], [8, 26, 16, 2], [6, 28, 20, 4]]
-    : [[10, 25, 12, 1], [7, 26, 18, 1], [5, 27, 22, 2], [4, 29, 24, 3]]);
-  layer(sweater.light, [[8, 27, 5], [19, 27, 5], [7, 30, 18]]);
-  layer(sweater.shade, [[8, 31, 16], [9, 29, 1, 3], [22, 29, 1, 3]]);
-  layer(sweater.shade, woman
-    ? [[12, 25, 8], [13, 26, 6], [14, 27, 4]]
-    : [[11, 25, 10], [12, 26, 8], [13, 27, 6]]);
-
-  outline(skin.shade, [[7, 15, 2, 4], [23, 15, 2, 4]]);
-  outline(skin.base, [[11, 6, 10], [9, 7, 14, 2], [8, 9, 16, 12], [9, 21, 14, 2], [11, 23, 10], [13, 24, 6]]);
-  layer(skin.light, [[11, 7, 10], [10, 9, 11, 3], [9, 12, 2, 6], [10, 19, 2, 2], [12, 22, 5]]);
-  layer(skin.shade, [[22, 12, 1, 9], [20, 21, 2], [18, 23, 2], [16, 17, 2, 2]]);
+  paintOutfit(look, painter);
+  paintFaceShape(ctx, look, painter);
   block(skin.shade, 14, 25, 4, 2);
   block(skin.base, 14, 25, 2, 2);
 

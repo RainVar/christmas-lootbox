@@ -63,10 +63,6 @@
   gap: 4px;
 }
 
-.avatar-tab-panel .avatar-field legend {
-  margin-bottom: 4px;
-}
-
 .avatar-field-pair {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
@@ -206,29 +202,19 @@
   font-weight: 500;
 }
 
-.avatar-segment,
-.avatar-swatches {
+.avatar-segment {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 5px;
 }
 
-.avatar-segment {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.avatar-swatches {
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-}
-
-.avatar-segment label,
-.swatch-option {
+.avatar-segment label {
   position: relative;
   min-width: 0;
   cursor: pointer;
 }
 
-.avatar-segment input,
-.swatch-option input {
+.avatar-segment input {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -236,8 +222,7 @@
   opacity: 0;
 }
 
-.avatar-segment label span,
-.swatch-option span {
+.avatar-segment label span {
   display: grid;
   place-items: center;
   min-height: 44px;
@@ -245,38 +230,44 @@
   background: #12352c;
 }
 
-.swatch-option span {
-  min-height: 40px;
-  border-color: #12352c;
-}
-
-.avatar-segment input:checked + span,
-.swatch-option input:checked + span {
+.avatar-segment input:checked + span {
   border-color: var(--gold);
   box-shadow: inset 0 0 0 2px var(--outline);
 }
 
-.swatch-option input:checked + span::before {
-  width: 7px;
-  height: 7px;
-  background: var(--cream);
-  box-shadow: 0 0 0 2px var(--outline);
-  content: "";
-}
-
 .avatar-field :is(input[type="text"], input[type="password"], .avatar-picker-trigger):focus-visible,
-.avatar-segment input:focus-visible + span,
-.swatch-option input:focus-visible + span {
+.avatar-segment input:focus-visible + span {
   outline: 2px solid var(--cream);
   outline-offset: 2px;
 }
 
 @container avatar-fields (max-width: 330px) {
-  .avatar-field-pair {
+  .avatar-field-pair:not(.avatar-appearance-pair) {
     grid-template-columns: 1fr;
   }
 
   .avatar-tab-panel .avatar-field-pair {
     gap: 9px;
+  }
+
+  .avatar-appearance-pair .field-value {
+    display: none;
+  }
+
+  .avatar-appearance-pair .avatar-picker-trigger {
+    gap: 5px;
+    padding-inline: 6px 21px;
+    font-size: 13px;
+  }
+
+  .avatar-appearance-pair .avatar-picker-trigger::after {
+    right: 6px;
+    width: 10px;
+  }
+
+  .avatar-appearance-pair .avatar-picker-trigger .avatar-thumbnail {
+    flex-basis: 22px;
+    width: 22px;
+    height: 22px;
   }
 }

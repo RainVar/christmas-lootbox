@@ -219,7 +219,7 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
         onBlur={() => { if (open) onOpenChange(null); }}
       >
         <AvatarThumbnail look={look} part={part} option={value} />
-        <span id={valueId}>{optionLabel(value)}</span>
+        <span id={valueId} title={optionLabel(value)}>{optionLabel(value)}</span>
       </button>
       {open && createPortal(
         <div
