@@ -14,6 +14,7 @@ import ResultDownload from "./result-download";
 import ResultWishlist from "./result-wishlist";
 import { drawRecipient, loadGuestRoster, loadRoster, RosterRequestError, updateRoster, viewDraw, viewDrawOnce } from "./roster-client";
 import WishlistFields from "./wishlist-fields";
+import WelcomeWishlistTicker from "./welcome-wishlist-ticker";
 
 type Screen = "welcome" | "guests" | "pull" | "drawing" | "avatar" | "wishlist" | "wishlist-edit" | "draw-code" | "result";
 type Direction = "forward" | "back";
@@ -73,7 +74,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const [draftWishlist, setDraftWishlist] = useState<WishlistItem[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [eventName, setEventName] = useState("");
+  const [welcomeRoster, setWelcomeRoster] = useState<SharedGuestRoster | null>(null);
   const welcomeRosterRequest = useRef<ReturnType<typeof loadRoster> | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const previousScreen = useRef<Screen>("welcome");
@@ -124,7 +125,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     let active = true;
     const request = welcomeRosterRequest.current ??= loadRoster();
     request.then((roster) => {
-      if (active) setEventName(roster?.eventName ?? "");
+      if (active) setWelcomeRoster(roster);
     }, () => {
       if (welcomeRosterRequest.current === request) welcomeRosterRequest.current = null;
     });
@@ -178,7 +179,6 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     setBusy(true);
     try {
       const roster = await (welcomeRosterRequest.current ??= loadRoster());
-      setEventName(roster?.eventName ?? "");
       setGuests(roster?.guests.length ? roster.guests : demoGuests);
       setSharedDrawStatus(roster?.drawStatus ?? "closed");
       setGuestId(null);
@@ -358,9 +358,10 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   }
 
   const showGuestProfile = screen === "pull" || screen === "wishlist" || screen === "wishlist-edit" || screen === "avatar";
+  const pendingWishlists = screen === "welcome" ? welcomeRoster?.guests.filter((entry) => !entry.wishlist?.length) ?? [] : [];
   const card = (
     <div key={screen} className="card-frame" data-screen={screen} data-direction={direction}>
-      {screen === "welcome" && eventName && <p className="welcome-event">{eventName}</p>}
+      {screen === "welcome" && welcomeRoster?.eventName && <p className="welcome-event">{welcomeRoster.eventName}</p>}
       {showGuestProfile && guest && (
         <div className="guest-profile">
           <PixelAvatar look={screen === "avatar" ? draftAvatar : guestAvatar ?? defaultAvatar}
@@ -602,6 +603,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
           </>
         )}
       </section>
+      {pendingWishlists.length > 0 && <WelcomeWishlistTicker guests={pendingWishlists} />}
     </div>
   );
 

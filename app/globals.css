@@ -343,6 +343,97 @@ body {
   text-transform: uppercase;
 }
 
+.welcome-wishlists {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 356px);
+  margin: 16px auto 0;
+  padding: 6px 10px;
+  border: 2px solid #547660;
+  background: #173c31;
+  box-shadow: inset 0 2px #335b49;
+}
+
+.welcome-wishlists h2 {
+  flex: none;
+  margin: 0;
+  padding-inline-end: 8px;
+  border-inline-end: 1px solid #547660;
+  color: var(--gold);
+  font: 400 8px/1.6 var(--font-pixel);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.welcome-wishlist-scroll {
+  flex: 1;
+  min-width: 0;
+  contain: inline-size;
+  overflow: hidden;
+  scrollbar-width: none;
+}
+
+.welcome-wishlist-track {
+  display: flex;
+  gap: 12px;
+  width: max-content;
+}
+
+.welcome-wishlists ul {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  color: var(--cream);
+  font: 400 8px/1.6 var(--font-pixel);
+  list-style: none;
+  white-space: nowrap;
+}
+
+.welcome-wishlist-scroll[data-scrolling="true"] .welcome-wishlist-track {
+  animation: welcome-wishlist-scroll linear infinite;
+}
+
+.welcome-wishlist-scroll:hover .welcome-wishlist-track {
+  animation-play-state: paused;
+}
+
+.welcome-wishlist-scroll:focus {
+  overflow-x: auto;
+}
+
+.welcome-wishlist-scroll[data-scrolling="true"]:focus .welcome-wishlist-track {
+  animation: none;
+}
+
+.welcome-wishlist-scroll:focus .welcome-wishlist-repeat {
+  display: none;
+}
+
+.welcome-wishlist-scroll:focus-visible {
+  outline: 1px solid var(--mint);
+  outline-offset: 2px;
+}
+
+@keyframes welcome-wishlist-scroll {
+  to { transform: translateX(calc(-50% - 6px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-wishlist-scroll {
+    overflow-x: auto;
+  }
+
+  .welcome-wishlist-scroll[data-scrolling="true"] .welcome-wishlist-track {
+    animation: none;
+  }
+
+  .welcome-wishlist-repeat {
+    display: none;
+  }
+}
+
 .screen-caption {
   margin: 8px 0 0;
   color: var(--mint);
