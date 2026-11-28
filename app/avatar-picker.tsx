@@ -8,6 +8,10 @@ const maxMenuHeight = 420;
 const viewportInset = 8;
 const menuGap = 4;
 
+function isColorPart(part: AvatarPickerPart) {
+  return part === "outfit" || part === "skin" || part === "color";
+}
+
 function AvatarThumbnail({ look, part, option }: {
   look: AvatarLook;
   part: AvatarPickerPart;
@@ -56,7 +60,8 @@ function AvatarThumbnail({ look, part, option }: {
   }, [look, option, part]);
 
   if (option === "none" || option === "bald") return null;
-  return <canvas className="avatar-thumbnail" ref={canvas} width={spriteSize} height={spriteSize} aria-hidden="true" />;
+  return <canvas className="avatar-thumbnail" data-color={isColorPart(part) || undefined}
+    ref={canvas} width={spriteSize} height={spriteSize} aria-hidden="true" />;
 }
 
 export default function AvatarPicker<Part extends AvatarPickerPart>({ label, part, look, options, groups, open, onOpenChange, onChange }: {
@@ -76,6 +81,7 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
   const menu = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const value = look[part];
+  const isColor = isColorPart(part);
   const keys = groups?.flatMap(({ keys }) => keys) ?? Object.keys(options) as AvatarLook[Part][];
   const selectedGroup = groups?.find(({ keys }) => keys.includes(value))?.label;
   const optionLabel = (key: AvatarLook[Part]) => key === "bald" ? "Bald" : options[key];
@@ -99,7 +105,8 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
       }
 
       const width = Math.min(Math.max(bounds.width, 208), viewportWidth - 2 * viewportInset);
-      const left = Math.max(viewportLeft + viewportInset, Math.min(bounds.left, viewportLeft + viewportWidth - viewportInset - width));
+      const anchor = isColor ? bounds.right - width : bounds.left;
+      const left = Math.max(viewportLeft + viewportInset, Math.min(anchor, viewportLeft + viewportWidth - viewportInset - width));
       const below = viewportBottom - bounds.bottom - menuGap - viewportInset;
       const above = bounds.top - viewportTop - menuGap - viewportInset;
       const preferredHeight = Math.min(maxMenuHeight, list.scrollHeight + list.offsetHeight - list.clientHeight);
@@ -129,7 +136,7 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
       viewport?.removeEventListener("scroll", updatePosition);
       document.removeEventListener("pointerdown", dismissOutside, true);
     };
-  }, [open, onOpenChange]);
+  }, [isColor, open, onOpenChange]);
 
   useLayoutEffect(() => {
     const list = menu.current;
@@ -192,9 +199,12 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
   }
 
   return (
-    <div className="avatar-field">
+    <div className="avatar-field" data-color={isColor ? "true" : undefined}>
       <div className="avatar-field-label">
-        <span id={fieldId}>{label}</span>
+        <span className="avatar-field-name" title={isColor ? label : undefined}>
+          <span className="avatar-field-icon" data-part={isColor ? "palette" : part} aria-hidden="true" />
+          <span id={fieldId} className={isColor ? "avatar-visually-hidden" : undefined}>{label}</span>
+        </span>
         {selectedGroup && <span className="field-value">{selectedGroup}</span>}
       </div>
       <button
@@ -208,6 +218,7 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         aria-activedescendant={open ? `${listId}-${activeIndex}` : undefined}
+        title={isColor ? `${label} · ${optionLabel(value)}` : undefined}
         onClick={(event) => {
           if (open) onOpenChange(null);
           else {
@@ -219,7 +230,7 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
         onBlur={() => { if (open) onOpenChange(null); }}
       >
         <AvatarThumbnail look={look} part={part} option={value} />
-        <span id={valueId} title={optionLabel(value)}>{optionLabel(value)}</span>
+        <span className={isColor ? "avatar-visually-hidden" : undefined} id={valueId} title={optionLabel(value)}>{optionLabel(value)}</span>
       </button>
       {open && createPortal(
         <div
