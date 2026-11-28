@@ -5,7 +5,7 @@ import { type ChangeEvent, type FormEvent, useEffect, useId, useLayoutEffect, us
 import { logOut } from "../admin/actions";
 import { bodyTypes, defaultAvatar, getDefaultAvatar, type AvatarLook } from "../avatar-options";
 import { manageDraw, type DrawIntent } from "../draw/start/actions";
-import DrawControls, { GuestReminder, type ReminderRefresh } from "../draw/start/draw-start-form";
+import DrawControls from "../draw/start/draw-start-form";
 import {
   maxEventNameLength, maxGuestNameLength, parseGuestRoster, serializeGuests,
   type Guest, type GuestEdit, type GuestRoster, type SharedGuestRoster,
@@ -128,13 +128,28 @@ export default function Studio() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [fileNotice, setFileNotice] = useState<Notice | null>(null);
   const [drawNotice, setDrawNotice] = useState<{ text: string; failedIntent?: DrawIntent } | null>(null);
-  const [reminderRefresh, setReminderRefresh] = useState<ReminderRefresh>(null);
+  const [reminderRefresh, setReminderRefresh] = useState<"pending" | "complete" | { error: string } | null>(null);
+  const [copyResult, setCopyResult] = useState<{ message: string; copied: boolean } | null>(null);
+  const copyFallback = useRef<HTMLTextAreaElement>(null);
   const [eventNameDraft, setEventNameDraft] = useState<string | null>(null);
   const [eventNotice, setEventNotice] = useState<Notice | null>(null);
   const savedEventName = roster?.eventName ?? "";
   const eventName = eventNameDraft ?? savedEventName;
   const guests = roster?.guests ?? [];
   const disabled = busy || !roster;
+  const drawOpen = roster?.drawStatus === "open";
+  const pendingDrawIds = new Set(roster?.pendingDrawGuestIds);
+  const reminderGuests = guests.filter((guest) => drawOpen ? pendingDrawIds.has(guest.id) : !guest.wishlist?.length);
+  const reminderIds = new Set(reminderGuests.map(({ id }) => id));
+  const reminderStatus = drawOpen ? "Haven’t pulled" : "No wishlist";
+  const eventLabel = savedEventName || "Manito Manita";
+  const reminderIntro = drawOpen
+    ? `Hi! The ${eventLabel} draw is open. If your name is below, please head to the site and pull a name. Thanks!`
+    : `Hi! A quick reminder for ${eventLabel}. If your name is below, please add at least one gift idea to your wishlist so we can open the draw. Thanks!`;
+  const reminderHeading = drawOpen ? "Still need to pull" : "Still need a wishlist";
+  const reminderMessage = [`${reminderIntro}\n\n${reminderHeading}:`, ...reminderGuests.map(({ name }) => `• ${name}`)].join("\n");
+  const reminderCopied = copyResult?.message === reminderMessage ? copyResult.copied : undefined;
+  const showCopyFallback = reminderGuests.length > 0 && reminderCopied === false;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -150,6 +165,22 @@ export default function Studio() {
     });
     return () => controller.abort();
   }, [loadAttempt]);
+
+  useEffect(() => {
+    if (showCopyFallback) {
+      copyFallback.current?.focus();
+      copyFallback.current?.select();
+    }
+  }, [showCopyFallback]);
+
+  async function copyReminder() {
+    try {
+      await navigator.clipboard.writeText(reminderMessage);
+      setCopyResult({ message: reminderMessage, copied: true });
+    } catch {
+      setCopyResult({ message: reminderMessage, copied: false });
+    }
+  }
 
   function chooseGuest(guest: Guest | null) {
     setEditing(guest);
@@ -338,15 +369,38 @@ export default function Studio() {
       <DrawControls roster={roster} loading={!roster && !loadError} disabled={disabled}
         notice={drawNotice} onDismissNotice={() => setDrawNotice(null)} onChange={changeDraw} />
 
-      {roster && (
-        <GuestReminder roster={roster} disabled={disabled} refresh={reminderRefresh} onRefresh={refreshGuestProgress} />
-      )}
-
       <section className="studio-roster studio-panel" aria-labelledby="studio-roster-title">
         <div className="studio-roster-title">
-          <h2 id="studio-roster-title">Guests</h2>
-          <span aria-label={`${guests.length} guests`}>{guests.length}</span>
+          <div className="studio-roster-heading">
+            <h2 id="studio-roster-title">Guests</h2>
+            <span aria-label={`${guests.length} guests`}>{guests.length}</span>
+          </div>
+          {roster && (
+            <div className="studio-roster-actions">
+              <button className="game-button game-button--secondary" type="button" disabled={disabled} onClick={refreshGuestProgress}>
+                {reminderRefresh === "pending" ? "Refreshing…" : "Refresh"}
+              </button>
+              {reminderGuests.length > 0 && (
+                <button className="game-button" type="button" disabled={disabled} onClick={copyReminder}>
+                  Copy reminder
+                </button>
+              )}
+            </div>
+          )}
         </div>
+        <p className="studio-refresh-status" role="status">{reminderRefresh === "complete" ? "Guest progress refreshed." : ""}</p>
+        {reminderRefresh && typeof reminderRefresh === "object" && (
+          <p className="studio-notice" role="alert" data-error>{reminderRefresh.error}</p>
+        )}
+        {drawOpen && !roster?.pendingDrawGuestIds && <p className="studio-notice">Refresh to check who still needs to pull.</p>}
+        {reminderGuests.length > 0 && reminderCopied && <p className="studio-notice" role="status">Reminder copied.</p>}
+        {showCopyFallback && (
+          <label className="avatar-field">
+            Copy this reminder
+            <textarea className="studio-copy-fallback" ref={copyFallback} readOnly value={reminderMessage} rows={4}
+              onFocus={(event) => event.currentTarget.select()} />
+          </label>
+        )}
 
         {guests.length > 0 && (
           <ul className="guest-list studio-guest-list" role="list">
@@ -362,7 +416,7 @@ export default function Studio() {
                     chooseGuest(guest);
                   }}
                 >
-                  <GuestTile name={guest.name} avatar={guest.avatar} />
+                  <GuestTile name={guest.name} avatar={guest.avatar} status={reminderIds.has(guest.id) ? reminderStatus : undefined} />
                 </button>
               </li>
             ))}
