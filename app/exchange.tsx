@@ -8,6 +8,7 @@ import {
   getWishlistItems, isDrawCode, prepareWishlist,
   type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster, type WishlistItem,
 } from "./guest-roster";
+import GuestTile from "./guest-tile";
 import PixelAvatar from "./pixel-avatar";
 import ResultDownload from "./result-download";
 import ResultWishlist from "./result-wishlist";
@@ -395,12 +396,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
                         disabled={busy}
                         onChange={() => setGuestId(id)}
                       />
-                      <span className="guest-tile">
-                        <span className="guest-portrait" aria-hidden="true">
-                          {avatar ? <PixelAvatar look={avatar} /> : <span className="guest-initial">{name[0]}</span>}
-                        </span>
-                        <span className="guest-name">{name}</span>
-                      </span>
+                      <GuestTile name={name} avatar={avatar ?? null} />
                     </label>
                   );
                 })}
@@ -483,7 +479,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
               saveCustomization({ avatar: draftAvatar });
             }}>
               <fieldset className="customization-fields" disabled={busy}>
-                <AvatarFields look={draftAvatar} onChange={setDraftAvatar} tabbed />
+                <AvatarFields look={draftAvatar} onChange={setDraftAvatar} />
               </fieldset>
               <div className="guest-avatar-actions">
                 {error && <p className="customization-error" role="alert">{error}</p>}

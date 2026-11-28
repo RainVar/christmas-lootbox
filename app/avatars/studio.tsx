@@ -1,112 +1,97 @@
 "use client";
 
 import Link from "next/link";
-import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
+import { type ChangeEvent, type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { logOut } from "../admin/actions";
-import AvatarFields from "../avatar-fields";
-import { defaultAvatar, type AvatarLook } from "../avatar-options";
+import { bodyTypes, defaultAvatar, type AvatarLook } from "../avatar-options";
 import { manageDraw, type DrawIntent } from "../draw/start/actions";
 import DrawControls from "../draw/start/draw-start-form";
 import {
-  getWishlistItems, maxGuestNameLength, maxWishlistItems, parseGuestRoster, prepareWishlist, serializeGuests,
-  type Guest, type GuestEdit, type GuestRoster, type SharedGuestRoster, type WishlistItem,
+  maxGuestNameLength, parseGuestRoster, serializeGuests,
+  type Guest, type GuestEdit, type GuestRoster, type SharedGuestRoster,
 } from "../guest-roster";
-import PixelAvatar from "../pixel-avatar";
+import GuestTile from "../guest-tile";
 import { allowDrawView, clearImportedBrowserRoster, loadRoster, readBrowserRoster, updateRoster } from "../roster-client";
-import WishlistFields from "../wishlist-fields";
 
 type Notice = { text: string; error?: boolean; undo?: Guest };
 
-function AvatarEditor({ guest, notice, disabled, busy, onSave, onRemove, onUndo, onEdit, onAllowView }: {
-  guest?: Guest;
+function GuestEditor({ guest, notice, busy, onSave, onRemove, onClose, onEdit, onAllowView }: {
+  guest: Guest | null;
   notice: Notice | null;
-  disabled: boolean;
   busy: boolean;
   onSave: (guest: Guest, changes?: GuestEdit) => Promise<boolean>;
-  onRemove: (guest: Guest) => void;
-  onUndo: (guest: Guest) => void;
+  onRemove: (guest: Guest) => Promise<boolean>;
+  onClose: () => void;
   onEdit: () => void;
   onAllowView: (guest: Guest) => void;
 }) {
-  const [draftName, setDraftName] = useState<string | null>(null);
-  const [draftLook, setDraftLook] = useState<AvatarLook | null>(null);
-  const [draftWishlist, setDraftWishlist] = useState<WishlistItem[] | null>(null);
-  const [wishlistError, setWishlistError] = useState("");
-  const name = draftName ?? guest?.name ?? "";
-  const look = draftLook ?? guest?.avatar ?? defaultAvatar;
-  const wishlist = draftWishlist ?? getWishlistItems(guest);
+  const [name, setName] = useState(guest?.name ?? "");
+  const savedBody = guest?.avatar?.body ?? defaultAvatar.body;
+  const [body, setBody] = useState(savedBody);
+  const title = useId();
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useLayoutEffect(() => {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (disabled || !name.trim()) return;
-
+    const trimmedName = name.trim();
+    if (busy || !trimmedName) return;
     const id = guest?.id ?? Array.from(crypto.getRandomValues(new Uint32Array(4)), (part) => part.toString(36)).join("-");
-    setWishlistError("");
-    let savedWishlist: ReturnType<typeof prepareWishlist> | undefined;
-    try {
-      if (draftWishlist) savedWishlist = prepareWishlist(draftWishlist);
-    } catch (error) {
-      setWishlistError(error instanceof Error ? error.message : "Couldn’t save the wishlist.");
-      return;
-    }
-    const changes: GuestEdit = { ...savedWishlist };
-    if (draftName !== null) changes.name = name.trim();
-    if (draftLook !== null || guest?.avatar === null) changes.avatar = look;
-    if (await onSave({ id, name: name.trim(), avatar: look, ...savedWishlist }, guest ? changes : undefined)) {
-      setDraftName(null);
-      setDraftLook(null);
-      setDraftWishlist(null);
+    const changes: GuestEdit = {};
+    if (guest && trimmedName !== guest.name) changes.name = trimmedName;
+    if (body !== savedBody) changes.body = body;
+    if (guest && Object.keys(changes).length === 0) {
+      dialog.current?.close();
+    } else if (await onSave(guest ?? { id, name: trimmedName, avatar: { ...defaultAvatar, body } }, guest ? changes : undefined)) {
+      dialog.current?.close();
     }
   }
 
   return (
-    <form className="studio-editor studio-panel" onSubmit={submit}>
-      <figure className="studio-preview">
-        <div className="preview-window">
-          <PixelAvatar look={look} label="Pixel avatar preview" />
-        </div>
-        <figcaption>Live preview</figcaption>
-      </figure>
+    <dialog className="studio-guest-dialog studio-panel" ref={dialog} aria-labelledby={title}
+      onClose={onClose} onCancel={(event) => { if (busy) event.preventDefault(); }}>
+      <h2 id={title}>{guest ? "Edit guest" : "Add guest"}</h2>
+      <form onSubmit={submit}>
+        <fieldset className="studio-controls" disabled={busy}>
+          <label className="avatar-field">
+            Guest name
+            <input
+              type="text"
+              value={name}
+              maxLength={maxGuestNameLength}
+              autoComplete="off"
+              onChange={(event) => {
+                setName(event.target.value);
+                onEdit();
+              }}
+              required
+            />
+          </label>
 
-      <fieldset className="studio-controls" disabled={disabled}>
-        <label className="avatar-field">
-          Guest name
-          <input
-            type="text"
-            value={name}
-            maxLength={maxGuestNameLength}
-            autoComplete="off"
-            onChange={(event) => {
-              setDraftName(event.target.value);
-              onEdit();
-            }}
-            required
-          />
-        </label>
+          <fieldset className="avatar-field">
+            <legend>Gender</legend>
+            <div className="avatar-segment">
+              {(Object.keys(bodyTypes) as AvatarLook["body"][]).map((option) => (
+                <label key={option}>
+                  <input type="radio" name="gender" value={option} checked={body === option} onChange={() => {
+                    setBody(option);
+                    onEdit();
+                  }} />
+                  <span>{bodyTypes[option]}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
 
-        <AvatarFields look={look} onChange={(avatar) => {
-          setDraftLook(avatar);
-          onEdit();
-        }} />
-
-        <details className="studio-wishlist">
-          <summary className="game-button game-button--secondary">
-            Wishlist <span className="studio-wishlist-count">{wishlist.filter((item) => item.text.trim()).length}/{maxWishlistItems}</span>
-          </summary>
-          <WishlistFields
-            items={wishlist}
-            onChange={(items) => {
-              setDraftWishlist(items);
-              setWishlistError("");
-              onEdit();
-            }}
-          />
-        </details>
-
-        <div className="studio-save">
-          <button className="game-button" type="submit" disabled={!name.trim()}>{busy ? "Saving…" : "Save avatar"}</button>
+          <div className="studio-dialog-actions">
+            <button className="game-button game-button--secondary" type="button" onClick={() => dialog.current?.close()}>Cancel</button>
+            <button className="game-button" type="submit" disabled={!name.trim()}>{guest ? "Save guest" : "Add guest"}</button>
+          </div>
           {guest && (
-            <>
+            <div className="studio-dialog-actions studio-guest-actions">
               <button className="game-button game-button--secondary" type="button" onClick={() => {
                 if (window.confirm(`Allow one code-free view of ${guest.name}’s draw? They’ll receive a draw code to save.`)) {
                   onAllowView(guest);
@@ -114,26 +99,20 @@ function AvatarEditor({ guest, notice, disabled, busy, onSave, onRemove, onUndo,
               }}>
                 Allow one view
               </button>
-              <button className="game-button game-button--secondary game-button--danger" type="button" onClick={() => onRemove(guest)}>
+              <button className="game-button game-button--secondary game-button--danger" type="button" onClick={async () => {
+                if (await onRemove(guest)) dialog.current?.close();
+              }}>
                 Remove guest
               </button>
-            </>
+            </div>
           )}
-        </div>
 
-        {wishlistError && <p className="studio-notice" role="alert" data-error>{wishlistError}</p>}
-        {notice && (
-          <div className="studio-notice" data-error={notice.error}>
-            <span role={notice.error ? "alert" : "status"}>{notice.text}</span>
-            {notice.undo && (
-              <button className="game-button game-button--secondary" type="button" onClick={() => onUndo(notice.undo!)}>
-                Undo
-              </button>
-            )}
-          </div>
-        )}
-      </fieldset>
-    </form>
+          {notice && !notice.undo && (
+            <p className="studio-notice" role={notice.error ? "alert" : "status"} data-error={notice.error}>{notice.text}</p>
+          )}
+        </fieldset>
+      </form>
+    </dialog>
   );
 }
 
@@ -143,14 +122,13 @@ export default function Studio() {
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [hasBrowserRoster, setHasBrowserRoster] = useState(false);
-  const [selected, setSelected] = useState<string | null>();
-  const [editorRevision, setEditorRevision] = useState(0);
+  const [editing, setEditing] = useState<Guest | null>();
+  const addGuest = useRef<HTMLButtonElement>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [fileNotice, setFileNotice] = useState<Notice | null>(null);
   const [drawNotice, setDrawNotice] = useState<Notice | null>(null);
   const guests = roster?.guests ?? [];
   const disabled = busy || !roster;
-  const activeGuest = selected === undefined ? guests[0] : guests.find(({ id }) => id === selected);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -167,8 +145,8 @@ export default function Studio() {
     return () => controller.abort();
   }, [loadAttempt]);
 
-  function chooseGuest(id: string | null) {
-    setSelected(id);
+  function chooseGuest(guest: Guest | null) {
+    setEditing(guest);
     setNotice(null);
   }
 
@@ -193,7 +171,6 @@ export default function Studio() {
       setRoster(await updateRoster(changes
         ? { action: "edit", id: guest.id, changes }
         : { action: "add", guest }));
-      setSelected(guest.id);
       setNotice({ text: "Guest saved." });
       return true;
     } catch (error) {
@@ -209,10 +186,11 @@ export default function Studio() {
     setNotice(null);
     try {
       setRoster(await updateRoster({ action: "remove", id: guest.id }));
-      setSelected(undefined);
       setNotice({ text: `Removed ${guest.name}.`, undo: guest });
+      return true;
     } catch (error) {
       setNotice({ text: (error as Error).message, error: true });
+      return false;
     } finally {
       setBusy(false);
     }
@@ -243,8 +221,6 @@ export default function Studio() {
 
   async function saveImport(incoming: GuestRoster) {
     setRoster(await updateRoster({ action: "import", roster: incoming }));
-    setSelected(incoming.guests[0]?.id);
-    setEditorRevision((revision) => revision + 1);
     setNotice(null);
     setFileNotice({ text: `Imported ${incoming.guests.length} ${incoming.guests.length === 1 ? "guest" : "guests"}.` });
   }
@@ -305,38 +281,54 @@ export default function Studio() {
 
       <DrawControls status={roster?.drawStatus} disabled={disabled} notice={drawNotice} onChange={changeDraw} />
 
-      <div className="studio-layout">
-        <aside className="studio-roster studio-panel" aria-labelledby="studio-roster-title">
-          <div className="studio-roster-title">
-            <h2 id="studio-roster-title">Guests</h2>
-            <span aria-label={`${guests.length} guests`}>{guests.length}</span>
+      <section className="studio-roster studio-panel" aria-labelledby="studio-roster-title">
+        <div className="studio-roster-title">
+          <h2 id="studio-roster-title">Guests</h2>
+          <span aria-label={`${guests.length} guests`}>{guests.length}</span>
+        </div>
+
+        {guests.length > 0 && (
+          <ul className="guest-list studio-guest-list" role="list">
+            {guests.map((guest) => (
+              <li key={guest.id} className="guest-option">
+                <button
+                  className="studio-guest-button"
+                  type="button"
+                  aria-haspopup="dialog"
+                  disabled={busy}
+                  onClick={(event) => {
+                    event.currentTarget.focus();
+                    chooseGuest(guest);
+                  }}
+                >
+                  <GuestTile name={guest.name} avatar={guest.avatar} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <button className="game-button game-button--secondary studio-add" type="button" ref={addGuest}
+          aria-haspopup="dialog" onClick={(event) => {
+            event.currentTarget.focus();
+            chooseGuest(null);
+          }} disabled={disabled}>
+          <span aria-hidden="true">+</span> Add guest
+        </button>
+
+        {editing === undefined && notice && (
+          <div className="studio-notice" data-error={notice.error}>
+            <span role={notice.error ? "alert" : "status"}>{notice.text}</span>
+            {notice.undo && (
+              <button className="game-button game-button--secondary" type="button" disabled={disabled} onClick={() => {
+                if (notice.undo) void commitGuest(notice.undo);
+              }}>Undo</button>
+            )}
           </div>
+        )}
 
-          {guests.length > 0 && (
-            <ul className="studio-guest-list">
-              {guests.map((guest) => (
-                <li key={guest.id}>
-                  <button
-                    className="game-button game-button--secondary studio-guest-button"
-                    type="button"
-                    aria-pressed={guest.id === activeGuest?.id}
-                    disabled={busy}
-                    onClick={() => chooseGuest(guest.id)}
-                  >
-                    <span className="studio-guest-icon">
-                      {guest.avatar ? <PixelAvatar look={guest.avatar} /> : <span aria-hidden="true">{guest.name[0]}</span>}
-                    </span>
-                    <span>{guest.name}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <button className="game-button game-button--secondary studio-add" type="button" onClick={() => chooseGuest(null)} disabled={disabled}>
-            <span aria-hidden="true">+</span> Add guest
-          </button>
-
+        <details className="studio-roster-tools">
+          <summary>Roster tools</summary>
           <div className="studio-file-actions">
             <button className="game-button game-button--secondary" type="button" onClick={exportRoster} disabled={disabled || guests.length === 0}>Export JSON</button>
             <label className="game-button game-button--secondary studio-import" aria-disabled={disabled}>
@@ -354,32 +346,33 @@ export default function Studio() {
               {fileNotice.text}
             </p>
           )}
-          {loadError ? (
-            <>
-              <p className="studio-notice" role="alert" data-error>{loadError}</p>
-              <button className="game-button game-button--secondary" type="button" onClick={() => {
-                setLoadError("");
-                setLoadAttempt((attempt) => attempt + 1);
-              }}>Try again</button>
-            </>
-          ) : (
-            <p className="studio-storage" role="status">{roster ? "Roster shared across devices." : "Loading guests…"}</p>
-          )}
-        </aside>
+        </details>
+        {loadError ? (
+          <>
+            <p className="studio-notice" role="alert" data-error>{loadError}</p>
+            <button className="game-button game-button--secondary" type="button" onClick={() => {
+              setLoadError("");
+              setLoadAttempt((attempt) => attempt + 1);
+            }}>Try again</button>
+          </>
+        ) : !roster && <p className="studio-notice" role="status">Loading guests…</p>}
+      </section>
 
-        <AvatarEditor
-          key={`${editorRevision}:${activeGuest ? `guest:${activeGuest.id}` : "new"}`}
-          guest={activeGuest}
+      {editing !== undefined && (
+        <GuestEditor
+          guest={editing}
           notice={notice}
-          disabled={disabled}
           busy={busy}
           onSave={commitGuest}
           onRemove={deleteGuest}
-          onUndo={commitGuest}
+          onClose={() => {
+            setEditing(undefined);
+            if (notice?.undo) addGuest.current?.focus();
+          }}
           onEdit={() => setNotice(null)}
           onAllowView={allowGuestView}
         />
-      </div>
+      )}
     </div>
   );
 }

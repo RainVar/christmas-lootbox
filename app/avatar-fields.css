@@ -1,13 +1,11 @@
 .avatar-fields,
-.cosmetic-fields,
 .avatar-field,
 .avatar-field-pair {
   display: grid;
   min-width: 0;
 }
 
-.avatar-fields,
-.cosmetic-fields {
+.avatar-fields {
   gap: 16px;
 }
 
@@ -271,20 +269,6 @@
 .swatch-option input:focus-visible + span {
   outline: 2px solid var(--cream);
   outline-offset: 2px;
-}
-
-.cosmetic-fields {
-  padding: 9px 10px 12px;
-  margin: 0;
-  border: 1px solid #719075;
-  background: #193e33;
-}
-
-.cosmetic-fields > legend {
-  padding: 0 5px;
-  color: var(--gold);
-  font: 400 9px/1.5 var(--font-pixel);
-  text-transform: uppercase;
 }
 
 @container avatar-fields (max-width: 330px) {

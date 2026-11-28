@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useId, useState } from "react";
 import {
-  accessoryOptions, bodyTypes, eyewearOptions, faceDetails, hairColors,
+  accessoryOptions, eyewearOptions, faceDetails, hairColors,
   hairStyleGroups, hairStyles, headwearOptions, outfitColors, skinTones, type AvatarLook,
 } from "./avatar-options";
 import AvatarPicker from "./avatar-picker";
@@ -38,10 +38,9 @@ function SwatchField<Key extends string>({ label, name, options, value, onChange
   );
 }
 
-export default function AvatarFields({ look, onChange, tabbed = false }: {
+export default function AvatarFields({ look, onChange }: {
   look: AvatarLook;
   onChange: (look: AvatarLook) => void;
-  tabbed?: boolean;
 }) {
   const [openPart, setOpenPart] = useState<AvatarPickerPart | null>(null);
   const [tab, setTab] = useState<AvatarTab>("Appearance");
@@ -76,37 +75,6 @@ export default function AvatarFields({ look, onChange, tabbed = false }: {
       <SwatchField label="Hair color" name="hair-color" options={hairColors} value={look.color} onChange={(value) => update("color", value)} />
     </>
   );
-
-  if (!tabbed) {
-    return (
-      <div className="avatar-fields">
-        <fieldset className="cosmetic-fields">
-          <legend>Cosmetics</legend>
-          {glassesAndHeadwear}
-          {accessory}
-        </fieldset>
-        <fieldset className="avatar-field">
-          <legend>Body type</legend>
-          <div className="avatar-segment">
-            {(Object.keys(bodyTypes) as AvatarLook["body"][]).map((body) => (
-              <label key={body}>
-                <input
-                  type="radio"
-                  name="body"
-                  value={body}
-                  checked={look.body === body}
-                  onChange={() => update("body", body)}
-                />
-                <span>{bodyTypes[body]}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        {appearance}
-        {faceDetail}
-      </div>
-    );
-  }
 
   function selectTab(next: AvatarTab) {
     setOpenPart(null);

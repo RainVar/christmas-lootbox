@@ -103,11 +103,18 @@ async function applyChange(body: unknown) {
       }
       const organizerOnly = Object.keys(changes).some((field) => !["avatar", "wishlist", "wishlistLinks"].includes(field));
       if (organizerOnly) await requireOrganizer();
+      const bodyType = "body" in changes ? changes.body : undefined;
+      if ("body" in changes && (bodyType !== "man" && bodyType !== "woman" || "avatar" in changes)) {
+        throw new RosterError("Choose a valid gender.");
+      }
       const preserveBody = "avatar" in changes && !organizerOnly && !await hasOrganizerSession();
       return changeSharedGuests((guests) => {
         const existing = guests.find((guest) => guest.id === id);
         if (!existing) throw new RosterError("This guest is no longer on the roster. Go back and choose your name again.", 404);
         const replacement = { ...existing, ...changes, id };
+        if (bodyType === "man" || bodyType === "woman") {
+          replacement.avatar = { ...(existing.avatar ?? defaultAvatar), body: bodyType };
+        }
         if ("wishlist" in changes && !("wishlistLinks" in changes)) {
           replacement.wishlistLinks = preserveExistingLinks(existing, changes.wishlist);
         }
