@@ -29,24 +29,26 @@ function GuestEditor({ guest, notice, busy, onSave, onRemove, onClose, onEdit, o
   const [name, setName] = useState(guest?.name ?? "");
   const savedBody = guest?.avatar?.body ?? defaultAvatar.body;
   const [body, setBody] = useState(savedBody);
+  const trimmedName = name.trim();
+  const canSave = Boolean(trimmedName) && (!guest || trimmedName !== guest.name || body !== savedBody);
   const title = useId();
   const dialog = useRef<HTMLDialogElement>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
 
   useLayoutEffect(() => {
-    if (dialog.current && !dialog.current.open) dialog.current.showModal();
-  }, []);
+    if (!dialog.current || dialog.current.open) return;
+    dialog.current.showModal();
+    if (!guest) nameInput.current?.focus();
+  }, [guest]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const trimmedName = name.trim();
-    if (busy || !trimmedName) return;
+    if (busy || !canSave) return;
     const id = guest?.id ?? Array.from(crypto.getRandomValues(new Uint32Array(4)), (part) => part.toString(36)).join("-");
     const changes: GuestEdit = {};
     if (guest && trimmedName !== guest.name) changes.name = trimmedName;
     if (body !== savedBody) changes.body = body;
-    if (guest && Object.keys(changes).length === 0) {
-      dialog.current?.close();
-    } else if (await onSave(guest ?? { id, name: trimmedName, avatar: getDefaultAvatar(body, id) }, guest ? changes : undefined)) {
+    if (await onSave(guest ?? { id, name: trimmedName, avatar: getDefaultAvatar(body, id) }, guest ? changes : undefined)) {
       dialog.current?.close();
     }
   }
@@ -54,61 +56,66 @@ function GuestEditor({ guest, notice, busy, onSave, onRemove, onClose, onEdit, o
   return (
     <dialog className="studio-dialog studio-panel" ref={dialog} aria-labelledby={title}
       onClose={onClose} onCancel={(event) => { if (busy) event.preventDefault(); }}>
-      <h2 id={title}>{guest ? "Edit guest" : "Add guest"}</h2>
+      <div className="studio-guest-header">
+        <h2 id={title}>{guest ? "Edit guest" : "Add guest"}</h2>
+        <button className="studio-guest-close" type="button" aria-label="Close" disabled={busy}
+          onClick={() => dialog.current?.close()}>
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
       <form onSubmit={submit}>
         <fieldset className="studio-controls" disabled={busy}>
-          <label className="avatar-field">
-            Guest name
-            <input
-              type="text"
-              value={name}
-              maxLength={maxGuestNameLength}
-              autoComplete="off"
-              onChange={(event) => {
-                setName(event.target.value);
-                onEdit();
-              }}
-              required
-            />
-          </label>
+          <div className="studio-guest-fields">
+            <label className="avatar-field">
+              Guest name
+              <input
+                ref={nameInput}
+                type="text"
+                value={name}
+                maxLength={maxGuestNameLength}
+                autoComplete="off"
+                onChange={(event) => {
+                  setName(event.target.value);
+                  onEdit();
+                }}
+                required
+              />
+            </label>
 
-          <fieldset className="avatar-field">
-            <legend>Gender</legend>
-            <div className="avatar-segment">
-              {(Object.keys(bodyTypes) as AvatarLook["body"][]).map((option) => (
-                <label key={option}>
-                  <input type="radio" name="gender" value={option} checked={body === option} onChange={() => {
-                    setBody(option);
-                    onEdit();
-                  }} />
-                  <span>{bodyTypes[option]}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <div className="studio-dialog-actions">
-            <button className="game-button game-button--secondary" type="button" onClick={() => dialog.current?.close()}>Cancel</button>
-            <button className="game-button" type="submit" disabled={!name.trim()}>{guest ? "Save guest" : "Add guest"}</button>
+            <fieldset className="avatar-field">
+              <legend>Gender</legend>
+              <div className="avatar-segment studio-gender-picker">
+                {(Object.keys(bodyTypes) as AvatarLook["body"][]).map((option) => (
+                  <label key={option} title={bodyTypes[option]}>
+                    <input type="radio" name="gender" value={option} aria-label={bodyTypes[option]}
+                      checked={body === option} onChange={() => {
+                        setBody(option);
+                        onEdit();
+                      }} />
+                    <span className="studio-gender-mark" aria-hidden="true" />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           </div>
+          <button className="game-button studio-guest-save" type="submit" disabled={!canSave}>{guest ? "Save guest" : "Add guest"}</button>
+          {notice && !notice.undo && (
+            <p className="studio-notice" role={notice.error ? "alert" : "status"} data-error={notice.error}>{notice.text}</p>
+          )}
           {guest && (
-            <div className="studio-dialog-actions studio-guest-actions">
-              <button className="game-button game-button--secondary" type="button" aria-haspopup="dialog" onClick={(event) => {
+            <div className="studio-guest-actions">
+              <button type="button" aria-haspopup="dialog" onClick={(event) => {
                 event.currentTarget.focus();
                 onAllowView(guest);
               }}>
                 Allow one view
               </button>
-              <button className="game-button game-button--secondary game-button--danger" type="button" onClick={async () => {
+              <button className="studio-guest-remove" type="button" onClick={async () => {
                 if (await onRemove(guest)) dialog.current?.close();
               }}>
                 Remove guest
               </button>
             </div>
-          )}
-
-          {notice && !notice.undo && (
-            <p className="studio-notice" role={notice.error ? "alert" : "status"} data-error={notice.error}>{notice.text}</p>
           )}
         </fieldset>
       </form>
