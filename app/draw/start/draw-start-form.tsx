@@ -5,12 +5,12 @@ import StudioActionDialog from "../../avatars/studio-action-dialog";
 import type { SharedGuestRoster } from "../../guest-roster";
 import type { DrawIntent } from "./actions";
 
-export default function DrawControls({ roster, loading, disabled, error, onDismissError, onChange }: {
+export default function DrawControls({ roster, loading, disabled, feedback, onDismissFeedback, onChange }: {
   roster: SharedGuestRoster | null;
   loading: boolean;
   disabled: boolean;
-  error: { text: string; intent: DrawIntent } | null;
-  onDismissError: () => void;
+  feedback: { text: string; failedIntent?: DrawIntent } | null;
+  onDismissFeedback: () => void;
   onChange: (intent: DrawIntent) => void;
 }) {
   const [armedIntent, setArmedIntent] = useState<DrawIntent | null>(null);
@@ -57,10 +57,11 @@ export default function DrawControls({ roster, loading, disabled, error, onDismi
         {armedIntent === "open" && "Press again to open the draw."}
         {armedIntent === "reset" && "Press again to reset the draw and clear matches and codes."}
       </p>
-      {error && (
-        <StudioActionDialog title={error.intent === "open" ? "Couldn’t open the draw" : "Couldn’t reset the draw"}
-          message={error.text} onDismiss={() => {
-            onDismissError();
+      {feedback && !feedback.failedIntent && <p className="studio-notice" role="status">{feedback.text}</p>}
+      {feedback?.failedIntent && (
+        <StudioActionDialog title={feedback.failedIntent === "open" ? "Couldn’t open the draw" : "Couldn’t reset the draw"}
+          message={feedback.text} onDismiss={() => {
+            onDismissFeedback();
             drawTrigger.current?.focus();
           }} />
       )}

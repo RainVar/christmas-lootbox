@@ -150,7 +150,7 @@ export default function Studio() {
   const addGuest = useRef<HTMLButtonElement>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [rosterToolsNotice, setRosterToolsNotice] = useState<Notice | null>(null);
-  const [drawError, setDrawError] = useState<{ text: string; intent: DrawIntent } | null>(null);
+  const [drawFeedback, setDrawFeedback] = useState<{ text: string; failedIntent?: DrawIntent } | null>(null);
   const [reminderRefresh, setReminderRefresh] = useState<"pending" | "complete" | { error: string } | null>(null);
   const [eventNameDraft, setEventNameDraft] = useState<string | null>(null);
   const [eventNotice, setEventNotice] = useState<Notice | null>(null);
@@ -190,16 +190,17 @@ export default function Studio() {
 
   async function changeDraw(intent: DrawIntent) {
     setBusy(true);
-    setDrawError(null);
+    setDrawFeedback(null);
     try {
       const result = await manageDraw(intent);
       if (result.roster) {
         setRoster(result.roster);
+        setDrawFeedback({ text: intent === "open" ? "Guests can now pull a name." : "Previous matches and draw codes cleared." });
       } else {
-        setDrawError({ text: result.message, intent });
+        setDrawFeedback({ text: result.message, failedIntent: intent });
       }
     } catch {
-      setDrawError({ text: "Try again in a moment.", intent });
+      setDrawFeedback({ text: "Try again in a moment.", failedIntent: intent });
     } finally {
       setBusy(false);
     }
@@ -385,7 +386,7 @@ export default function Studio() {
       </form>
 
       <DrawControls roster={roster} loading={!roster && !loadError} disabled={disabled}
-        error={drawError} onDismissError={() => setDrawError(null)} onChange={changeDraw} />
+        feedback={drawFeedback} onDismissFeedback={() => setDrawFeedback(null)} onChange={changeDraw} />
 
       <section className="studio-roster studio-panel" aria-labelledby="studio-roster-title">
         <div className="studio-roster-title">
