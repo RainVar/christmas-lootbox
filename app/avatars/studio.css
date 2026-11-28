@@ -189,22 +189,6 @@
   font-size: 8px;
 }
 
-.studio-copy-fallback {
-  width: 100%;
-  min-width: 0;
-  padding: 8px;
-  border: 1px solid #719075;
-  background: var(--forest-deep);
-  color: var(--cream);
-  font: 500 16px/1.4 system-ui, sans-serif;
-  resize: vertical;
-}
-
-.studio-copy-fallback:focus-visible {
-  outline: 2px solid var(--cream);
-  outline-offset: 2px;
-}
-
 .studio-guest-list {
   margin: 0;
   padding: 0;

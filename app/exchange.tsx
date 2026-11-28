@@ -603,7 +603,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
         )}
       </section>
       {pendingGuests.length > 0 && (
-        <WelcomeGuestTicker label={drawHasStarted ? "Haven't Pulled" : "No wishlist"} guests={pendingGuests} />
+        <WelcomeGuestTicker drawOpen={drawHasStarted} eventName={welcomeRoster?.eventName} guests={pendingGuests} />
       )}
     </div>
   );

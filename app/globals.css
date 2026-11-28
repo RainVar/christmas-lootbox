@@ -357,6 +357,11 @@ body {
   border: 2px solid #547660;
   background: #173c31;
   box-shadow: inset 0 2px #335b49;
+  cursor: pointer;
+}
+
+.welcome-wishlists:hover {
+  border-color: #719075;
 }
 
 .welcome-wishlists h2 {
@@ -418,6 +423,68 @@ body {
 .welcome-wishlist-scroll:focus-visible {
   outline: 1px solid var(--mint);
   outline-offset: 2px;
+}
+
+.welcome-copy-button {
+  display: grid;
+  flex: none;
+  align-self: stretch;
+  place-items: center;
+  width: 24px;
+  min-height: 14px;
+  padding: 0 0 0 7px;
+  border: 0;
+  border-inline-start: 1px solid #547660;
+  background: transparent;
+  color: var(--mint);
+  cursor: pointer;
+}
+
+.welcome-copy-button span {
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  clip-path: path(evenodd, "M4 0H14V10H11V14H0V4H4Z M6 2V4H11V8H12V2Z M2 6H9V12H2Z");
+}
+
+.welcome-wishlists:hover .welcome-copy-button,
+.welcome-copy-button[data-copied="true"] {
+  color: var(--gold);
+}
+
+.welcome-copy-button[data-copied="true"] span {
+  clip-path: path("M0 7H2V9H4V11H6V9H8V7H10V5H12V3H14V6H12V8H10V10H8V12H6V14H4V12H2V10H0Z");
+}
+
+.welcome-copy-button:focus-visible,
+.reminder-copy-text:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 2px;
+}
+
+.welcome-copy-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.welcome-copy-fallback {
+  width: min(100%, 356px);
+  margin: 8px auto 0;
+}
+
+.reminder-copy-text {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #719075;
+  background: var(--forest-deep);
+  color: var(--cream);
+  font: 500 16px/1.4 system-ui, sans-serif;
+  resize: vertical;
 }
 
 @keyframes welcome-wishlist-scroll {

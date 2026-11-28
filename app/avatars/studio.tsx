@@ -6,6 +6,7 @@ import { logOut } from "../admin/actions";
 import { bodyTypes, defaultAvatar, getDefaultAvatar, type AvatarLook } from "../avatar-options";
 import { manageDraw, type DrawIntent } from "../draw/start/actions";
 import DrawControls from "../draw/start/draw-start-form";
+import { formatGuestReminder, useGuestReminderCopy } from "../guest-reminder";
 import {
   maxEventNameLength, maxGuestNameLength, parseGuestRoster, serializeGuests,
   type Guest, type GuestEdit, type GuestRoster, type SharedGuestRoster,
@@ -150,8 +151,6 @@ export default function Studio() {
   const [fileNotice, setFileNotice] = useState<Notice | null>(null);
   const [drawNotice, setDrawNotice] = useState<{ text: string; failedIntent?: DrawIntent } | null>(null);
   const [reminderRefresh, setReminderRefresh] = useState<"pending" | "complete" | { error: string } | null>(null);
-  const [copyResult, setCopyResult] = useState<{ message: string; copied: boolean } | null>(null);
-  const copyFallback = useRef<HTMLTextAreaElement>(null);
   const [eventNameDraft, setEventNameDraft] = useState<string | null>(null);
   const [eventNotice, setEventNotice] = useState<Notice | null>(null);
   const savedEventName = roster?.eventName ?? "";
@@ -163,13 +162,8 @@ export default function Studio() {
   const reminderGuests = guests.filter((guest) => drawOpen ? pendingDrawIds.has(guest.id) : !guest.wishlist?.length);
   const reminderIds = new Set(reminderGuests.map(({ id }) => id));
   const reminderStatus = drawOpen ? "Haven’t pulled" : "No wishlist";
-  const eventLabel = savedEventName || "Manito Manita";
-  const reminderIntro = drawOpen
-    ? `Hi! The ${eventLabel} draw is open. If your name is below, please head to the site and pull a name. Thanks!`
-    : `Hi! A quick reminder for ${eventLabel}. If your name is below, please add at least one gift idea to your wishlist so we can open the draw. Thanks!`;
-  const reminderHeading = drawOpen ? "Still need to pull" : "Still need a wishlist";
-  const reminderMessage = [`${reminderIntro}\n\n${reminderHeading}:`, ...reminderGuests.map(({ name }) => `• ${name}`)].join("\n");
-  const reminderCopied = copyResult?.message === reminderMessage ? copyResult.copied : undefined;
+  const reminderMessage = formatGuestReminder(reminderGuests, drawOpen, savedEventName);
+  const { copied: reminderCopied, copyReminder, fallback: copyFallback } = useGuestReminderCopy(reminderMessage);
   const showCopyFallback = reminderGuests.length > 0 && reminderCopied === false;
 
   useEffect(() => {
@@ -186,22 +180,6 @@ export default function Studio() {
     });
     return () => controller.abort();
   }, [loadAttempt]);
-
-  useEffect(() => {
-    if (showCopyFallback) {
-      copyFallback.current?.focus();
-      copyFallback.current?.select();
-    }
-  }, [showCopyFallback]);
-
-  async function copyReminder() {
-    try {
-      await navigator.clipboard.writeText(reminderMessage);
-      setCopyResult({ message: reminderMessage, copied: true });
-    } catch {
-      setCopyResult({ message: reminderMessage, copied: false });
-    }
-  }
 
   function chooseGuest(guest: Guest | null) {
     setEditing(guest);
@@ -418,7 +396,7 @@ export default function Studio() {
         {showCopyFallback && (
           <label className="avatar-field">
             Copy this reminder
-            <textarea className="studio-copy-fallback" ref={copyFallback} readOnly value={reminderMessage} rows={4}
+            <textarea className="reminder-copy-text" ref={copyFallback} readOnly value={reminderMessage} rows={4}
               onFocus={(event) => event.currentTarget.select()} />
           </label>
         )}
