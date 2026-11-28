@@ -19,7 +19,7 @@ export default function AvatarFields({ look, onChange }: {
   onChange: (look: AvatarLook) => void;
 }) {
   const [openPart, setOpenPart] = useState<AvatarPickerPart | null>(null);
-  const headingId = useId();
+  const cosmeticsHeadingId = useId();
 
   function update<Part extends keyof AvatarLook>(part: Part, value: AvatarLook[Part]) {
     onChange({ ...look, [part]: value });
@@ -36,8 +36,7 @@ export default function AvatarFields({ look, onChange }: {
 
   return (
     <div className="avatar-fields">
-      <div className="avatar-option-group" role="group" aria-labelledby={`${headingId}-appearance`}>
-        <h2 id={`${headingId}-appearance`} className="avatar-section-heading">Appearance</h2>
+      <div className="avatar-option-group" role="group" aria-label="Appearance">
         <div className="avatar-field-pair avatar-appearance-pair">
           {picker("outfitDesign", "Outfit design", outfitDesigns)}
           {picker("outfit", "Outfit color", outfitColorLabels)}
@@ -51,8 +50,8 @@ export default function AvatarFields({ look, onChange }: {
           {picker("color", "Hair color", hairColorLabels)}
         </div>
       </div>
-      <div className="avatar-option-group avatar-cosmetic-options" role="group" aria-labelledby={`${headingId}-cosmetics`}>
-        <h2 id={`${headingId}-cosmetics`} className="avatar-section-heading">Cosmetics</h2>
+      <div className="avatar-option-group avatar-cosmetic-options" role="group" aria-labelledby={cosmeticsHeadingId}>
+        <h2 id={cosmeticsHeadingId} className="avatar-section-heading">Cosmetics</h2>
         <div className="avatar-field-pair">
           {picker("eyewear", "Glasses", eyewearOptions)}
           {picker("headwear", "Headwear", headwearOptions)}
