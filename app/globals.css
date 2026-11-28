@@ -501,11 +501,11 @@ body {
 }
 
 .wishlist-button {
-  --button-face: #a9353a;
-  --button-hover: #b64246;
-  --button-light: #e68572;
-  --button-shade: #71252e;
-  --button-ink: var(--cream);
+  --button-face: #f6e1b4;
+  --button-hover: #fff4d6;
+  --button-light: #fff9e6;
+  --button-shade: #c79b61;
+  --button-ink: var(--paper-ink);
   margin-top: 12px;
 }
 
