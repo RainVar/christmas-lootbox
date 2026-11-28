@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { fitWishlistFont } from "./wishlist-text";
+import { fitWishlistFont, wishlistTextFitBuffer } from "./wishlist-text";
 
 let measurement: CanvasRenderingContext2D | null | undefined;
 
@@ -8,7 +8,7 @@ export function wishlistMeasurement() {
   return measurement;
 }
 
-export function useWishlistTextFit<T extends HTMLElement>(text: string, maxSize: number, maxWidth = Infinity) {
+export function useWishlistTextFit<T extends HTMLElement>(text: string, maxSize: number, minSize = 0) {
   const ref = useRef<T>(null);
   const [size, setSize] = useState(maxSize);
 
@@ -17,13 +17,14 @@ export function useWishlistTextFit<T extends HTMLElement>(text: string, maxSize:
     const context = wishlistMeasurement();
     if (!element || !context) return;
     const fit = (width: number) => {
-      if (width > 2) setSize(fitWishlistFont(context, text, Math.min(width - 2, maxWidth), maxSize));
+      const availableWidth = width - wishlistTextFitBuffer;
+      if (availableWidth > 0) setSize(Math.max(minSize, fitWishlistFont(context, text, availableWidth, maxSize)));
     };
     fit(element.clientWidth);
     const observer = new ResizeObserver(([entry]) => fit(entry.contentRect.width));
     observer.observe(element);
     return () => observer.disconnect();
-  }, [text, maxSize, maxWidth]);
+  }, [text, maxSize, minSize]);
 
   return { ref, style: { fontSize: size } };
 }

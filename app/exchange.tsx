@@ -5,14 +5,14 @@ import AvatarFields from "./avatar-fields";
 import { defaultAvatar, type AvatarLook } from "./avatar-options";
 import { createDraw, demoGuests } from "./draw";
 import {
-  getWishlistItems, isDrawCode,
+  getWishlistItems, isDrawCode, prepareWishlist,
   type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster, type WishlistItem,
 } from "./guest-roster";
 import PixelAvatar from "./pixel-avatar";
 import ResultDownload from "./result-download";
 import ResultWishlist from "./result-wishlist";
 import { drawRecipient, loadGuestRoster, loadRoster, RosterRequestError, updateRoster, viewDraw, viewDrawOnce } from "./roster-client";
-import WishlistFields, { prepareWishlistDraft } from "./wishlist-fields";
+import WishlistFields from "./wishlist-fields";
 
 type Screen = "welcome" | "guests" | "pull" | "drawing" | "avatar" | "wishlist" | "wishlist-edit" | "draw-code" | "result";
 type Direction = "forward" | "back";
@@ -513,7 +513,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
             <form className="exchange-wishlist" onSubmit={(event) => {
               event.preventDefault();
               try {
-                void saveCustomization(prepareWishlistDraft(draftWishlist, guestCustomization?.wishlist), "wishlist");
+                void saveCustomization(prepareWishlist(draftWishlist), "wishlist");
               } catch (error) {
                 setError(error instanceof Error ? error.message : "Couldn’t save your wishlist.");
               }

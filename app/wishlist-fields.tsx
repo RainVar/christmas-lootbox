@@ -1,33 +1,19 @@
 import { type FormEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  maxWishLength, maxWishLinkLength, maxWishlistItems, prepareWishlist, prepareWishlistLink, wishlistPageSize, type WishlistItem,
+  maxWishLength, maxWishLinkLength, maxWishlistItems, prepareWishlistLink, wishlistPageSize, type WishlistItem,
 } from "./guest-roster";
 import { useWishlistTextFit, WishlistLinkIcon, wishlistMeasurement, WishlistPager } from "./wishlist-controls";
-import { singleLineWishlistText, wishlistFont } from "./wishlist-text";
+import { singleLineWishlistText, wishlistFont, wishlistTextFitBuffer } from "./wishlist-text";
 
 const emptyItem: WishlistItem = { text: "", link: "" };
-// Reserve room for the row number and link button on a 320px screen.
-const minimumGiftWidth = 120;
-const minimumGiftFont = 12;
-const limitHint = "Shorten this gift idea to fit on one line.";
+const minimumInputFont = 12;
 
 function measureGiftText(text: string) {
   const context = wishlistMeasurement();
-  if (!context) return Array.from(text).length * minimumGiftFont;
-  context.font = wishlistFont(minimumGiftFont);
+  if (!context) return Array.from(text).length * minimumInputFont;
+  context.font = wishlistFont(minimumInputFont);
   return context.measureText(text).width;
-}
-
-export function prepareWishlistDraft(items: readonly WishlistItem[], savedWishlist?: readonly string[]) {
-  const result = prepareWishlist(items);
-  items.forEach(({ text }, index) => {
-    const trimmed = text.trim();
-    if (trimmed !== savedWishlist?.[index] && measureGiftText(singleLineWishlistText(trimmed)) > minimumGiftWidth) {
-      throw new Error(`Shorten gift idea ${index + 1} to fit on one line.`);
-    }
-  });
-  return result;
 }
 
 function WishlistLinkDialog({ itemNumber, link, onSave, onDismiss }: {
@@ -94,22 +80,20 @@ function WishlistRow({ item, index, onChange, onEditLink }: {
   onChange: (item: WishlistItem) => void;
   onEditLink: () => void;
 }) {
-  const [showLimit, setShowLimit] = useState(false);
   const [compositionText, setCompositionText] = useState<string | null>(null);
   const composing = useRef(false);
-  const limitId = useId();
   const itemNumber = index + 1;
   const text = compositionText ?? singleLineWishlistText(item.text);
-  const fit = useWishlistTextFit<HTMLInputElement>(text, 16, minimumGiftWidth);
+  const fit = useWishlistTextFit<HTMLInputElement>(text, 16, minimumInputFont);
   const linkLabel = `${item.link.trim() ? "Edit" : "Add"} link for gift idea ${itemNumber}`;
 
-  function changeText(value: string) {
+  function changeText(input: HTMLInputElement) {
+    const value = input.value;
     const width = measureGiftText(value);
-    const tooWide = width > minimumGiftWidth;
-    const tooLong = value.length > maxWishLength;
-    setShowLimit(tooWide || tooLong);
-    // A legacy value can be shortened in steps until it fits the current limit.
-    if (!tooLong && (!tooWide || width < measureGiftText(singleLineWishlistText(item.text)))) {
+    const availableWidth = input.clientWidth - wishlistTextFitBuffer;
+    // A saved value from a wider screen can still be shortened one character at a time.
+    if (value.length <= maxWishLength &&
+        (width <= availableWidth || width < measureGiftText(singleLineWishlistText(item.text)))) {
       onChange({ ...item, text: value });
     }
   }
@@ -122,19 +106,18 @@ function WishlistRow({ item, index, onChange, onEditLink }: {
           type="text"
           className="wishlist-text-input"
           aria-label={`Gift idea ${itemNumber}`}
-          aria-describedby={showLimit ? limitId : undefined}
           autoComplete="off"
           {...fit}
           value={text}
           onChange={(event) => {
             if (composing.current) setCompositionText(event.currentTarget.value);
-            else changeText(event.currentTarget.value);
+            else changeText(event.currentTarget);
           }}
           onCompositionStart={() => { composing.current = true; }}
           onCompositionEnd={(event) => {
             composing.current = false;
             setCompositionText(null);
-            changeText(event.currentTarget.value);
+            changeText(event.currentTarget);
           }}
         />
       </div>
@@ -152,7 +135,6 @@ function WishlistRow({ item, index, onChange, onEditLink }: {
       >
         <WishlistLinkIcon />
       </button>
-      <p id={limitId} className="wishlist-limit-feedback" role="status">{showLimit ? limitHint : null}</p>
     </div>
   );
 }

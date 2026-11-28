@@ -1,3 +1,5 @@
+export const wishlistTextFitBuffer = 2;
+
 export function singleLineWishlistText(text: string) {
   return text.replace(/[\t\n\r\f]+/g, " ");
 }
