@@ -835,7 +835,7 @@ body {
 }
 
 .wishlist-inputs {
-  padding: 7px 5px 4px;
+  padding: 7px 5px;
 }
 
 .wishlist-input,
@@ -911,6 +911,7 @@ body {
   align-items: center;
   gap: 2px;
   height: 14px;
+  padding-inline-end: 2px;
   color: var(--paper-note);
   font: 600 10px/1 system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
@@ -1080,7 +1081,7 @@ body {
 }
 
 .result-wishlist .wishlist-pager {
-  margin: 0 5px 4px;
+  margin: 0 5px 7px;
 }
 
 .wishlist-item {
