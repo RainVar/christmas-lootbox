@@ -473,7 +473,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
                 <figcaption>{guest?.name}</figcaption>
               </figure>
               <fieldset className="customization-fields" disabled={busy}>
-                <AvatarFields look={draftAvatar} onChange={setDraftAvatar} />
+                <AvatarFields look={draftAvatar} onChange={setDraftAvatar} tabbed />
               </fieldset>
               <div className="guest-avatar-actions">
                 {error && <p className="customization-error" role="alert">{error}</p>}

@@ -753,21 +753,29 @@ body {
   border: 0;
 }
 
+.stage:has(> .card-frame[data-screen="avatar"]) {
+  padding-block: 16px;
+}
+
+.card-frame[data-screen="avatar"] .card {
+  padding-block: 24px 22px;
+}
+
 .guest-avatar-form {
   display: grid;
-  gap: 16px;
+  gap: 10px;
   align-items: start;
-  margin-top: 22px;
+  margin-top: 12px;
   text-align: left;
 }
 
 .guest-avatar-preview {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
   margin: 0;
-  padding: 6px;
+  padding: 4px;
   border: 2px solid #63816a;
   background: #16382e;
   box-shadow: 0 3px 0 var(--outline);
@@ -775,14 +783,14 @@ body {
 
 .guest-avatar-window {
   flex: 0 0 auto;
-  padding: 4px;
+  padding: 2px;
   border: 2px solid #0d2c25;
   background: repeating-conic-gradient(#3e6d58 0 25%, #365e4e 0 50%) 0 0 / 24px 24px;
 }
 
 .guest-avatar-window .pixel-avatar {
-  width: 96px;
-  height: 96px;
+  width: 64px;
+  height: 64px;
   filter: drop-shadow(3px 3px #173d32);
 }
 
@@ -796,8 +804,18 @@ body {
   text-transform: uppercase;
 }
 
-.guest-avatar-actions > .game-button:first-of-type {
-  margin-top: 0;
+.guest-avatar-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.guest-avatar-actions .game-button {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding-inline: 6px;
+  font-size: 9px;
 }
 
 .exchange-wishlist {
@@ -1020,7 +1038,8 @@ input.wishlist-text-input {
 }
 
 .guest-avatar-actions .customization-error {
-  margin: 0 0 12px;
+  grid-column: 1 / -1;
+  margin: 0;
   text-align: center;
 }
 
@@ -1199,35 +1218,6 @@ input.wishlist-text-input {
 
   .guest-name {
     font-size: 10px;
-  }
-}
-
-@media (min-height: 680px) {
-  .guest-avatar-preview {
-    position: sticky;
-    top: 8px;
-    z-index: 1;
-  }
-}
-
-@media (min-width: 525px) {
-  .guest-avatar-form {
-    grid-template-columns: 124px minmax(0, 1fr);
-  }
-
-  .guest-avatar-preview {
-    display: grid;
-    justify-items: center;
-    gap: 9px;
-    text-align: center;
-  }
-
-  .guest-avatar-preview figcaption {
-    margin: 0;
-  }
-
-  .guest-avatar-actions {
-    grid-column: 1 / -1;
   }
 }
 

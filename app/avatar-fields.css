@@ -15,6 +15,60 @@
   container: avatar-fields / inline-size;
 }
 
+.avatar-fields--tabbed,
+.avatar-tab-panel {
+  gap: 9px;
+}
+
+.avatar-tabs,
+.avatar-tab-panel {
+  display: grid;
+  min-width: 0;
+}
+
+.avatar-tab-panel[hidden] {
+  display: none;
+}
+
+.avatar-tabs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.avatar-tabs button {
+  min-height: 44px;
+  padding: 5px;
+  border: 2px solid #547660;
+  background: #12352c;
+  color: var(--cream);
+  font: 650 14px/1.25 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.avatar-tabs button[aria-selected="true"] {
+  border-color: var(--gold);
+  background: #315747;
+  box-shadow: inset 0 -3px #102b24;
+}
+
+.avatar-tabs button:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 2px;
+}
+
+.avatar-tabs button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.avatar-tab-panel .avatar-field {
+  gap: 4px;
+}
+
+.avatar-tab-panel .avatar-field legend {
+  margin-bottom: 4px;
+}
+
 .avatar-field-pair {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
@@ -236,5 +290,9 @@
 @container avatar-fields (max-width: 330px) {
   .avatar-field-pair {
     grid-template-columns: 1fr;
+  }
+
+  .avatar-tab-panel .avatar-field-pair {
+    gap: 9px;
   }
 }
