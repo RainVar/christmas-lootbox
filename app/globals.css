@@ -500,6 +500,27 @@ body {
   padding-inline: 0;
 }
 
+.wishlist-button {
+  --button-face: #f6e1b4;
+  --button-hover: #fff4d6;
+  --button-light: #fff9e6;
+  --button-shade: #c79b61;
+  --button-ink: var(--paper-ink);
+  display: grid;
+  grid-template-columns: 20px auto 20px;
+  gap: 8px;
+  padding-block: 8px;
+  background-image: linear-gradient(to right, transparent 14px, var(--paper-margin) 14px 16px, transparent 16px);
+  font-size: 11px;
+}
+
+.wishlist-button-icon {
+  width: 20px;
+  height: 22px;
+  background: currentColor;
+  clip-path: path(evenodd, "M0 0H12V2H14V4H16V6H18V8H20V22H0Z M2 2V20H18V8H12V2Z M4 8H10V10H4Z M4 12H16V14H4Z M4 16H14V18H4Z");
+}
+
 .wishlist-heading {
   display: grid;
   grid-template-columns: 44px minmax(0, max-content) 44px;

@@ -456,8 +456,9 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
               </p>
             )}
             {error && <p className="customization-error" role="alert">{error}</p>}
-            <button className="game-button game-button--secondary" type="button" onClick={() => setScreen("wishlist")} disabled={busy}>
-              Wishlist
+            <button className="game-button game-button--secondary wishlist-button" type="button" onClick={() => setScreen("wishlist")} disabled={busy}>
+              <span className="wishlist-button-icon" aria-hidden="true" />
+              <span>Wishlist</span>
             </button>
             <button className="game-button game-button--secondary" onClick={returnToGuests} disabled={busy}>
               Back
