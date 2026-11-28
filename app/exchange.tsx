@@ -525,10 +525,8 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
           <>
             <h1 id="exchange-title" ref={title} tabIndex={-1}>{guestPossessive}wishlist</h1>
             <ResultWishlist items={getWishlistItems(guestCustomization)} labelledBy="exchange-title" />
-            <div className="wishlist-view-actions">
-              <button className="game-button game-button--secondary" type="button" onClick={returnToPull}>Back</button>
-              <button className="game-button" type="button" onClick={editWishlist}>Edit wishlist</button>
-            </div>
+            <button className="game-button" type="button" onClick={editWishlist}>Edit wishlist</button>
+            <button className="game-button game-button--secondary" type="button" onClick={returnToPull}>Back</button>
           </>
         )}
 

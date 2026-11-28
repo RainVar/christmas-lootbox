@@ -911,32 +911,18 @@ body {
   text-align: left;
 }
 
-.guest-avatar-actions,
-.wishlist-view-actions {
+.guest-avatar-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
-.guest-avatar-actions .game-button,
-.wishlist-view-actions .game-button {
+.guest-avatar-actions .game-button {
   width: 100%;
   min-height: 44px;
   margin: 0;
   padding-inline: 6px;
   font-size: 9px;
-}
-
-.wishlist-view-actions {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
-  width: min(100%, 248px);
-  margin: 12px auto 0;
-}
-
-.wishlist-view-actions .game-button {
-  min-height: 36px;
-  padding-block: 5px;
-  font-size: 8px;
 }
 
 .exchange-wishlist {
