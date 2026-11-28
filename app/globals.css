@@ -621,7 +621,7 @@ body {
 }
 
 .game-button:focus-visible,
-.guest-option input:focus-visible + .guest-tile {
+.guest-option:focus-visible {
   outline: 2px solid var(--cream);
   outline-offset: 3px;
 }
@@ -635,8 +635,17 @@ body {
 
 .guest-option {
   position: relative;
+  display: grid;
+  grid-template-rows: 72px 1fr;
   min-width: 0;
+  height: 100%;
+  padding: 4px 4px 1px;
+  border: 2px solid #63816a;
+  background: #15372f;
+  box-shadow: inset 0 0 0 2px #102b23, 0 3px 0 var(--outline);
+  font: inherit;
   cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease;
   --portrait-light: #477961;
   --portrait-dark: #2b5545;
 }
@@ -649,26 +658,6 @@ body {
 .guest-option:nth-child(3n) {
   --portrait-light: #765663;
   --portrait-dark: #4b3848;
-}
-
-.guest-option input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  opacity: 0;
-}
-
-.guest-tile {
-  position: relative;
-  display: grid;
-  grid-template-rows: 72px 1fr;
-  height: 100%;
-  padding: 4px 4px 1px;
-  border: 2px solid #63816a;
-  background: #15372f;
-  box-shadow: inset 0 0 0 2px #102b23, 0 3px 0 var(--outline);
-  transition: transform 160ms ease, border-color 160ms ease;
 }
 
 .guest-portrait {
@@ -714,18 +703,22 @@ body {
   overflow-wrap: anywhere;
 }
 
-.guest-option:hover .guest-tile {
+.guest-option:not([aria-disabled="true"]):hover {
   border-color: var(--mint);
   transform: translateY(-2px);
 }
 
-.guest-option input:checked + .guest-tile {
+.guest-option[aria-disabled="true"] {
+  cursor: wait;
+}
+
+.guest-option[data-loading="true"] {
   border-color: var(--gold);
   background: #3b4a32;
   box-shadow: inset 0 0 0 2px #243826, 0 3px 0 #9b733f;
 }
 
-.guest-option input:checked + .guest-tile .guest-portrait::after {
+.guest-option[data-loading="true"] .guest-portrait::after {
   position: absolute;
   top: 5px;
   right: 5px;
@@ -736,7 +729,7 @@ body {
   content: "";
 }
 
-.guest-option input:checked + .guest-tile .guest-name {
+.guest-option[data-loading="true"] .guest-name {
   color: var(--gold);
 }
 
@@ -1262,12 +1255,12 @@ input.wishlist-text-input {
   }
 
   .game-button,
-  .guest-tile {
+  .guest-option {
     transition: none;
   }
 
   .game-button:not(:disabled):active,
-  .guest-option:hover .guest-tile {
+  .guest-option:not([aria-disabled="true"]):hover {
     transform: none;
   }
 }

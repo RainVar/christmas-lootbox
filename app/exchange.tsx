@@ -72,6 +72,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const [draftWishlist, setDraftWishlist] = useState<WishlistItem[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const choosingGuest = useRef(false);
   const title = useRef<HTMLHeadingElement>(null);
   const previousScreen = useRef<Screen>("welcome");
   const guest = guests.find(({ id }) => id === guestId);
@@ -173,23 +174,26 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     }
   }
 
-  async function confirmGuest(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!guest || busy) return;
+  async function chooseGuest(id: string) {
+    if (busy || choosingGuest.current) return;
+    setError("");
+    setGuestId(id);
     if (isDemo) {
       setScreen("pull");
       return;
     }
 
-    setError("");
+    choosingGuest.current = true;
     setBusy(true);
     try {
-      const roster = await loadGuestRoster(guest.id);
+      const roster = await loadGuestRoster(id);
       if (!roster) throw new Error("The shared roster is unavailable. Try again.");
-      if (applyGuestRoster(roster, guest.id)) setScreen("pull");
+      if (applyGuestRoster(roster, id)) setScreen("pull");
     } catch (error) {
+      setGuestId(null);
       setError(error instanceof Error ? error.message : "Couldn’t check the draw status.");
     } finally {
+      choosingGuest.current = false;
       setBusy(false);
     }
   }
@@ -370,44 +374,31 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
           <>
             <h1 id="exchange-title" ref={title} tabIndex={-1}>Who are you?</h1>
             {guestCaption && <p className="screen-caption" id="guest-caption">{guestCaption}</p>}
-            <form className="guest-form" onSubmit={confirmGuest}>
-              <div
-                className="guest-list"
-                role="radiogroup"
-                aria-labelledby="exchange-title"
-                aria-describedby={guestCaption ? "guest-caption" : undefined}
-              >
-                {guests.map((entry) => {
-                  const { id, name } = entry;
-                  const { avatar } = customizationFor(entry);
-                  return (
-                    <label className="guest-option" key={id}>
-                      <input
-                        type="radio"
-                        name="guest"
-                        value={id}
-                        checked={guestId === id}
-                        disabled={busy}
-                        onChange={() => setGuestId(id)}
-                      />
-                      <span className="guest-tile">
-                        <span className="guest-portrait" aria-hidden="true">
-                          {avatar ? <PixelAvatar look={avatar} /> : <span className="guest-initial">{name[0]}</span>}
-                        </span>
-                        <span className="guest-name">{name}</span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-              {error && <p className="customization-error" role="alert">{error}</p>}
-              <button className="game-button" type="submit" disabled={!guest || busy}>
-                {busy ? "Checking draw…" : "Continue"}<span className="button-arrow" aria-hidden="true" />
-              </button>
-              <button className="game-button game-button--secondary" type="button" onClick={() => setScreen("welcome", "back")} disabled={busy}>
-                Back
-              </button>
-            </form>
+            <div
+              className="guest-list"
+              role="group"
+              aria-labelledby="exchange-title"
+              aria-describedby={guestCaption ? "guest-caption" : undefined}
+            >
+              {guests.map((entry) => {
+                const { id, name } = entry;
+                const { avatar } = customizationFor(entry);
+                return (
+                  <button className="guest-option" key={id} type="button" onClick={() => void chooseGuest(id)}
+                    aria-disabled={busy} data-loading={busy && guestId === id}>
+                    <span className="guest-portrait" aria-hidden="true">
+                      {avatar ? <PixelAvatar look={avatar} /> : <span className="guest-initial">{name[0]}</span>}
+                    </span>
+                    <span className="guest-name">{name}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {busy && <p className="screen-caption" role="status">Checking draw…</p>}
+            {error && <p className="customization-error" role="alert">{error}</p>}
+            <button className="game-button game-button--secondary" type="button" onClick={() => setScreen("welcome", "back")} disabled={busy}>
+              Back
+            </button>
           </>
         )}
 
