@@ -308,6 +308,24 @@ body {
   text-shadow: 0 4px 0 var(--outline);
 }
 
+.welcome-event {
+  width: fit-content;
+  max-width: min(100%, 356px);
+  margin: 0 auto 16px;
+  padding: 11px 22px;
+  background: #74383d;
+  box-shadow: inset 0 2px var(--gold), inset 0 -2px var(--gold), inset 0 -5px #51282d;
+  clip-path: polygon(
+    0 0, 100% 0, 100% 25%, calc(100% - 4px) 25%, calc(100% - 4px) 41%, calc(100% - 8px) 41%,
+    calc(100% - 8px) 59%, calc(100% - 4px) 59%, calc(100% - 4px) 75%, 100% 75%, 100% 100%,
+    0 100%, 0 75%, 4px 75%, 4px 59%, 8px 59%, 8px 41%, 4px 41%, 4px 25%, 0 25%
+  );
+  color: var(--cream);
+  font: 400 clamp(9px, 2.8vw, 13px)/1.6 var(--font-pixel);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 .welcome-title span {
   display: block;
 }

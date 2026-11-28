@@ -1,6 +1,7 @@
 import { parseAvatarLook, type AvatarLook } from "./avatar-options";
 
 export const maxGuestNameLength = 40;
+export const maxEventNameLength = 60;
 export const wishlistPageSize = 5;
 export const maxWishlistItems = 15;
 const maxStoredWishlistItems = 20;
@@ -28,7 +29,7 @@ export type GuestRoster = {
 };
 
 export type DrawStatus = "closed" | "needs-guests" | "needs-wishlists" | "open";
-export type SharedGuestRoster = GuestRoster & { drawStatus: DrawStatus; hasPulled?: boolean; canViewOnce?: boolean };
+export type SharedGuestRoster = GuestRoster & { eventName?: string; drawStatus: DrawStatus; hasPulled?: boolean; canViewOnce?: boolean };
 export type DrawReveal = Guest & { revealCode: string };
 
 export type GuestEdit = Partial<Omit<Guest, "id">> & { body?: AvatarLook["body"] };
@@ -37,7 +38,12 @@ export type RosterChange =
   | { action: "add"; guest: Guest }
   | { action: "edit"; id: string; changes: GuestEdit }
   | { action: "remove"; id: string }
-  | { action: "import"; roster: GuestRoster };
+  | { action: "import"; roster: GuestRoster }
+  | { action: "set-event-name"; eventName: string };
+
+export function normalizeEventName(value: string) {
+  return value.trim().replace(/\s+/gu, " ");
+}
 
 export function guestNameKey(name: string) {
   return name.normalize("NFKC").toLowerCase();

@@ -7,7 +7,7 @@ import { bodyTypes, defaultAvatar, type AvatarLook } from "../avatar-options";
 import { manageDraw, type DrawIntent } from "../draw/start/actions";
 import DrawControls from "../draw/start/draw-start-form";
 import {
-  maxGuestNameLength, parseGuestRoster, serializeGuests,
+  maxEventNameLength, maxGuestNameLength, parseGuestRoster, serializeGuests,
   type Guest, type GuestEdit, type GuestRoster, type SharedGuestRoster,
 } from "../guest-roster";
 import GuestTile from "../guest-tile";
@@ -127,6 +127,10 @@ export default function Studio() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [fileNotice, setFileNotice] = useState<Notice | null>(null);
   const [drawNotice, setDrawNotice] = useState<Notice | null>(null);
+  const [eventNameDraft, setEventNameDraft] = useState<string | null>(null);
+  const [eventNotice, setEventNotice] = useState<Notice | null>(null);
+  const savedEventName = roster?.eventName ?? "";
+  const eventName = eventNameDraft ?? savedEventName;
   const guests = roster?.guests ?? [];
   const disabled = busy || !roster;
 
@@ -159,6 +163,23 @@ export default function Studio() {
       setDrawNotice({ text: result.message, error: !result.roster });
     } catch {
       setDrawNotice({ text: "Couldn’t update the draw. Try again.", error: true });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveEventName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (disabled || eventName === savedEventName) return;
+    setBusy(true);
+    setEventNotice(null);
+    try {
+      const updated = await updateRoster({ action: "set-event-name", eventName });
+      setRoster(updated);
+      setEventNameDraft(null);
+      setEventNotice({ text: updated.eventName ? "Event name saved." : "Event name cleared." });
+    } catch (error) {
+      setEventNotice({ text: error instanceof Error ? error.message : "Couldn’t save the event name.", error: true });
     } finally {
       setBusy(false);
     }
@@ -357,6 +378,23 @@ export default function Studio() {
           </>
         ) : !roster && <p className="studio-notice" role="status">Loading guests…</p>}
       </section>
+
+      <form className="studio-panel studio-event" onSubmit={saveEventName}>
+        <label className="avatar-field">
+          Event name
+          <input type="text" value={eventName} maxLength={maxEventNameLength} autoComplete="off" disabled={disabled}
+            onChange={(event) => {
+              setEventNameDraft(event.currentTarget.value);
+              setEventNotice(null);
+            }} />
+        </label>
+        <button className="game-button" type="submit" disabled={disabled || eventName === savedEventName}>Save</button>
+        {eventNotice && (
+          <p className="studio-notice" role={eventNotice.error ? "alert" : "status"} data-error={eventNotice.error}>
+            {eventNotice.text}
+          </p>
+        )}
+      </form>
 
       {editing !== undefined && (
         <GuestEditor

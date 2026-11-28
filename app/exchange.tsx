@@ -73,6 +73,8 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const [draftWishlist, setDraftWishlist] = useState<WishlistItem[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [eventName, setEventName] = useState("");
+  const welcomeRosterRequest = useRef<ReturnType<typeof loadRoster> | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const previousScreen = useRef<Screen>("welcome");
   const guest = guests.find(({ id }) => id === guestId);
@@ -116,6 +118,18 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     setSharedCanViewOnce(roster.canViewOnce ?? false);
     return true;
   }, [returnToGuests]);
+
+  useEffect(() => {
+    if (screen !== "welcome") return;
+    let active = true;
+    const request = welcomeRosterRequest.current ??= loadRoster();
+    request.then((roster) => {
+      if (active) setEventName(roster?.eventName ?? "");
+    }, () => {
+      if (welcomeRosterRequest.current === request) welcomeRosterRequest.current = null;
+    });
+    return () => { active = false; };
+  }, [screen]);
 
   useEffect(() => {
     if (screen !== "pull" || isDemo || !guestId || drawStatus === "open" || busy) return;
@@ -163,7 +177,8 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     setError("");
     setBusy(true);
     try {
-      const roster = await loadRoster();
+      const roster = await (welcomeRosterRequest.current ??= loadRoster());
+      setEventName(roster?.eventName ?? "");
       setGuests(roster?.guests.length ? roster.guests : demoGuests);
       setSharedDrawStatus(roster?.drawStatus ?? "closed");
       setGuestId(null);
@@ -171,6 +186,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     } catch (error) {
       setError(error instanceof Error ? error.message : "Couldn’t load the guest roster.");
     } finally {
+      welcomeRosterRequest.current = null;
       setBusy(false);
     }
   }
@@ -344,6 +360,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const showGuestProfile = screen === "pull" || screen === "wishlist" || screen === "wishlist-edit" || screen === "avatar";
   const card = (
     <div key={screen} className="card-frame" data-screen={screen} data-direction={direction}>
+      {screen === "welcome" && eventName && <p className="welcome-event">{eventName}</p>}
       {showGuestProfile && guest && (
         <div className="guest-profile">
           <PixelAvatar look={screen === "avatar" ? draftAvatar : guestAvatar ?? defaultAvatar}

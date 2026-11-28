@@ -3,7 +3,7 @@ import { defaultAvatar } from "../../avatar-options";
 import { getWishlistItems, guestNameKey, parseGuestRoster, validateWishlistSize, type Guest, type GuestRoster } from "../../guest-roster";
 import {
   allowSharedDrawView, changeSharedGuests, pullSharedRecipient, readSharedRoster, RosterError,
-  viewSharedRecipient, viewSharedRecipientOnce,
+  setSharedEventName, viewSharedRecipient, viewSharedRecipientOnce,
 } from "../../roster-storage";
 
 function respond(body: unknown, status = 200) {
@@ -71,6 +71,10 @@ async function requireOrganizer() {
 async function applyChange(body: unknown) {
   if (!body || typeof body !== "object" || !("action" in body)) {
     throw new RosterError("Invalid roster request.");
+  }
+  if (body.action === "set-event-name") {
+    await requireOrganizer();
+    return setSharedEventName("eventName" in body ? body.eventName : undefined);
   }
   if (body.action === "add" || body.action === "import" || body.action === "remove" || body.action === "allow-draw-view") {
     await requireOrganizer();

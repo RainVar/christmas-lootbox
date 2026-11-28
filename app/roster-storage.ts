@@ -5,9 +5,13 @@ import { createDraw } from "./draw";
 import { createDrawCode, matchesDrawCode, parseDrawCodes, type StoredDrawCodes } from "./draw-codes";
 import { isDrawOpen } from "./draw-config";
 import presets from "./guest-presets.json";
-import { isDrawCode, parseGuestRoster, type DrawReveal, type DrawStatus, type Guest, type GuestRoster, type SharedGuestRoster } from "./guest-roster";
+import {
+  isDrawCode, maxEventNameLength, normalizeEventName, parseGuestRoster,
+  type DrawReveal, type DrawStatus, type Guest, type GuestRoster, type SharedGuestRoster,
+} from "./guest-roster";
 
 type StoredRoster = GuestRoster & {
+  eventName?: string;
   drawOpen?: boolean;
   draw?: [string, string][];
   pulled?: string[];
@@ -69,6 +73,10 @@ function decodeRoster(raw: string | null): StoredRoster {
   const stored: unknown = JSON.parse(raw);
   const roster: StoredRoster = parseGuestRoster(stored);
   if (!stored || typeof stored !== "object") return roster;
+  if ("eventName" in stored && typeof stored.eventName === "string") {
+    const name = normalizeEventName(stored.eventName);
+    if (name && name.length <= maxEventNameLength) roster.eventName = name;
+  }
   if ("drawOpen" in stored && typeof stored.drawOpen === "boolean") roster.drawOpen = stored.drawOpen;
   if (!("draw" in stored)) return roster;
 
@@ -122,8 +130,8 @@ function getDrawStatus(roster: StoredRoster): DrawStatus {
 }
 
 function publicRoster(roster: StoredRoster): SharedGuestRoster {
-  const { version, guests } = roster;
-  return { version, guests, drawStatus: getDrawStatus(roster) };
+  const { version, guests, eventName } = roster;
+  return { version, guests, eventName, drawStatus: getDrawStatus(roster) };
 }
 
 async function readStoredRoster() {
@@ -174,6 +182,14 @@ export async function changeSharedGuests(change: (guests: Guest[]) => Guest[]) {
   return publicRoster(result);
 }
 
+export async function setSharedEventName(value: unknown) {
+  if (typeof value !== "string") throw new RosterError("Enter an event name.");
+  const eventName = normalizeEventName(value);
+  if (eventName.length > maxEventNameLength) throw new RosterError(`Use up to ${maxEventNameLength} characters for the event name.`);
+  const result = await updateSharedRoster((current) => ({ ...current, eventName: eventName || undefined }));
+  return publicRoster(result);
+}
+
 export async function openSharedDraw() {
   const result = await updateSharedRoster((current) => {
     if (current.drawOpen) return current;
@@ -191,7 +207,7 @@ export async function openSharedDraw() {
 }
 
 export async function resetSharedDraw() {
-  const result = await updateSharedRoster(({ version, guests }) => ({ version, guests, drawOpen: false }));
+  const result = await updateSharedRoster(({ version, guests, eventName }) => ({ version, guests, eventName, drawOpen: false }));
   return publicRoster(result);
 }
 
