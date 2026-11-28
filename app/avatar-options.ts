@@ -71,9 +71,30 @@ export const hairStyleGroups = [
 
 type Hairstyle = (typeof hairStyleGroups)[number]["keys"][number];
 
-export const hairStyles = Object.fromEntries(
-  hairStyleGroups.flatMap(({ keys }) => keys.map((key, index) => [key, `Hair ${index + 1}`])),
-) as Record<Hairstyle, string>;
+export const hairStyles = {
+  crop: "Textured crop",
+  lowFade: "Low fade",
+  side: "Side part",
+  middle: "Middle part",
+  quiff: "Quiff",
+  pixie: "Pixie cut",
+  curls: "Short curls",
+  curlyFade: "Curly fade",
+  messy: "Tousled curls",
+  afro: "Afro",
+  puffs: "Double puffs",
+  bob: "Bob",
+  lob: "Long bob",
+  long: "Long straight hair",
+  waves: "Long waves",
+  curtain: "Curtain bangs",
+  ponytail: "Ponytail",
+  bun: "High bun",
+  braid: "Side braid",
+  twinBraids: "Twin braids",
+  buzz: "Buzz cut",
+  bald: "Bald",
+} satisfies Record<Hairstyle, string>;
 
 export const hairColors = {
   ink: { label: "Black", base: "#302a33", light: "#59505b", shade: "#211d29" },

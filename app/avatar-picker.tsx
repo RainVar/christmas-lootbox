@@ -84,7 +84,7 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
   const isColor = isColorPart(part);
   const keys = groups?.flatMap(({ keys }) => keys) ?? Object.keys(options) as AvatarLook[Part][];
   const selectedGroup = groups?.find(({ keys }) => keys.includes(value))?.label;
-  const optionLabel = (key: AvatarLook[Part]) => key === "bald" ? "Bald" : options[key];
+  const selectedLabel = options[value];
 
   useLayoutEffect(() => {
     const button = trigger.current;
@@ -192,7 +192,7 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
           onClick={() => select(option)}
         >
           <AvatarThumbnail look={look} part={part} option={option} />
-          <span>{optionLabel(option)}</span>
+          <span>{options[option]}</span>
         </div>
       );
     });
@@ -215,7 +215,7 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         aria-activedescendant={open ? `${listId}-${activeIndex}` : undefined}
-        title={isColor ? `${label} · ${optionLabel(value)}` : undefined}
+        title={isColor ? `${label} · ${selectedLabel}` : undefined}
         onClick={(event) => {
           if (open) onOpenChange(null);
           else {
@@ -227,7 +227,7 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
         onBlur={() => { if (open) onOpenChange(null); }}
       >
         <AvatarThumbnail look={look} part={part} option={value} />
-        <span className={isColor ? "avatar-visually-hidden" : undefined} id={valueId} title={optionLabel(value)}>{optionLabel(value)}</span>
+        <span className={isColor ? "avatar-visually-hidden" : undefined} id={valueId} title={selectedLabel}>{selectedLabel}</span>
       </button>
       {open && createPortal(
         <div
