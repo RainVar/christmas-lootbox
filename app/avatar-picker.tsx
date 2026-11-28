@@ -59,7 +59,7 @@ function AvatarThumbnail({ look, part, option }: {
     );
   }, [look, option, part]);
 
-  if (option === "none" || option === "bald") return null;
+  if (option === "none") return null;
   return <canvas className="avatar-thumbnail" data-color={isColorPart(part) || undefined}
     ref={canvas} width={spriteSize} height={spriteSize} aria-hidden="true" />;
 }

@@ -236,6 +236,11 @@ function paintFaceShape(ctx: CanvasRenderingContext2D, look: AvatarLook, { outli
   ctx.restore();
 }
 
+function paintEyes({ layer }: Painter) {
+  layer("#fff0db", [[11, 15, 3, 2], [19, 15, 3, 2]]);
+  layer(edge, [[12, 15, 2, 2], [19, 15, 2, 2]]);
+}
+
 function paintFaceDetail(look: AvatarLook, { block, layer }: Painter) {
   const skin = skinTones[look.skin];
   const color = hairColors[look.color];
@@ -359,6 +364,11 @@ export function paintAvatarItem(ctx: CanvasRenderingContext2D, look: AvatarLook,
       paintPalette(hairColors[look.color], painter);
       break;
     case "hair": {
+      if (look.hair === "bald") {
+        paintFaceShape(ctx, look, painter);
+        paintEyes(painter);
+        break;
+      }
       const hair = hairShapes[look.hair];
       const color = hairColors[look.color];
       if (hair.back) painter.outline(color.shade, hair.back);
@@ -417,8 +427,7 @@ export function paintAvatar(ctx: CanvasRenderingContext2D, look: AvatarLook) {
   block(skin.base, 14, 25, 2, 2);
 
   layer(color.shade, [[11, 13, 3], [19, 13, 3]]);
-  layer("#fff0db", [[11, 15, 3, 2], [19, 15, 3, 2]]);
-  layer(edge, [[12, 15, 2, 2], [19, 15, 2, 2]]);
+  paintEyes(painter);
   block(edge, 14, look.detail === "mustache" ? 22 : 21, 4);
 
   paintFaceDetail(look, painter);
