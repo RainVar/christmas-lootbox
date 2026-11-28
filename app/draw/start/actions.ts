@@ -2,11 +2,10 @@
 
 import { hasOrganizerSession } from "../../admin/auth";
 import type { SharedGuestRoster } from "../../guest-roster";
-import { openSharedDraw, readSharedDrawMatches, resetSharedDraw, RosterError } from "../../roster-storage";
+import { checkSharedDraw, openSharedDraw, resetSharedDraw, RosterError, StoredDrawError } from "../../roster-storage";
 
 export type DrawIntent = "open" | "reset";
 type DrawResult = { roster: SharedGuestRoster } | { roster: null; message: string };
-export type DrawMatchesResult = { matches: Awaited<ReturnType<typeof readSharedDrawMatches>> } | { matches: null; message: string };
 
 export async function manageDraw(intent: DrawIntent): Promise<DrawResult> {
   if (!await hasOrganizerSession()) {
@@ -27,15 +26,16 @@ export async function manageDraw(intent: DrawIntent): Promise<DrawResult> {
   }
 }
 
-export async function loadDrawMatches(): Promise<DrawMatchesResult> {
+export async function checkDrawAssignments(): Promise<{ ok: boolean; message: string }> {
   if (!await hasOrganizerSession()) {
-    return { matches: null, message: "Sign in at /admin to view draw matches." };
+    return { ok: false, message: "Sign in at /admin to check the draw." };
   }
   try {
-    return { matches: await readSharedDrawMatches() };
+    const count = await checkSharedDraw();
+    return { ok: true, message: `Draw check passed. All ${count} guests have unique recipients. No self-matches.` };
   } catch (error) {
-    if (error instanceof RosterError) return { matches: null, message: error.message };
-    console.error("Couldn’t load draw matches.", error instanceof Error ? error.name : "Unknown error");
-    return { matches: null, message: "Couldn’t load draw matches. Try again." };
+    if (error instanceof RosterError || error instanceof StoredDrawError) return { ok: false, message: error.message };
+    console.error("Couldn’t check the draw.", error instanceof Error ? error.name : "Unknown error");
+    return { ok: false, message: "Couldn’t verify the saved draw. Try again." };
   }
 }

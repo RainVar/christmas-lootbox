@@ -37,6 +37,8 @@ export class RosterError extends Error {
   }
 }
 
+export class StoredDrawError extends Error {}
+
 export function getRedis() {
   if (redis) return redis;
 
@@ -86,16 +88,17 @@ function decodeRoster(raw: string | null): StoredRoster {
   const assignments: [string, string][] = [];
   const draw = stored.draw;
   if (!Array.isArray(draw) || draw.length !== ids.size || draw.length < 2) {
-    throw new Error("Invalid stored draw.");
+    throw new StoredDrawError("The saved draw needs one assignment per guest.");
   }
   for (const pair of draw) {
-    if (!Array.isArray(pair) || pair.length !== 2) throw new Error("Invalid stored draw.");
+    if (!Array.isArray(pair) || pair.length !== 2) throw new StoredDrawError("The saved draw has a malformed assignment.");
     const [giver, recipient] = pair;
-    if (typeof giver !== "string" || typeof recipient !== "string" ||
-        giver === recipient || !ids.has(giver) || !ids.has(recipient) ||
-        givers.has(giver) || recipients.has(recipient)) {
-      throw new Error("Invalid stored draw.");
+    if (typeof giver !== "string" || typeof recipient !== "string" || !ids.has(giver) || !ids.has(recipient)) {
+      throw new StoredDrawError("The saved draw references a guest outside the roster.");
     }
+    if (giver === recipient) throw new StoredDrawError("The saved draw contains a self-match.");
+    if (givers.has(giver)) throw new StoredDrawError("The saved draw assigns a guest more than once.");
+    if (recipients.has(recipient)) throw new StoredDrawError("The saved draw has a duplicate recipient.");
     givers.add(giver);
     recipients.add(recipient);
     assignments.push([giver, recipient]);
@@ -213,17 +216,14 @@ function assignedRecipient(roster: StoredRoster, id: string) {
   return recipient;
 }
 
-export async function readSharedDrawMatches() {
+export async function checkSharedDraw() {
   const roster = await readStoredRoster();
   if (!roster) throw new RosterError("Shared roster storage hasn’t been configured.", 503);
-  if (!roster.draw) return [];
-
-  const pulled = new Set(roster.pulled);
-  return roster.guests.map(({ id, name }) => ({
-    giver: name,
-    recipient: assignedRecipient(roster, id).name,
-    pulled: pulled.has(id),
-  }));
+  const status = getDrawStatus(roster);
+  if (status === "closed") throw new RosterError("Open the draw before checking assignments.", 409);
+  if (status === "needs-guests") throw new RosterError("The draw needs at least two guests.", 409);
+  if (!roster.draw) throw new RosterError("This open draw has no saved assignments yet.", 409);
+  return roster.draw.length;
 }
 
 export async function pullSharedRecipient(id: string): Promise<DrawReveal> {
