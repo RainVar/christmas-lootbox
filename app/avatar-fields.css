@@ -1,4 +1,5 @@
 .avatar-fields,
+.avatar-option-group,
 .avatar-field,
 .avatar-field-pair {
   display: grid;
@@ -7,60 +8,31 @@
 
 .avatar-fields {
   --avatar-picker-size: 46px;
-  gap: 16px;
-}
-
-.avatar-fields {
   container: avatar-fields / inline-size;
+  gap: 8px;
 }
 
-.avatar-fields--tabbed,
-.avatar-tab-panel {
-  gap: 9px;
+.avatar-option-group {
+  gap: 7px;
 }
 
-.avatar-tabs,
-.avatar-tab-panel {
-  display: grid;
-  min-width: 0;
+.avatar-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--gold);
+  font: 650 14px/1.5 system-ui, sans-serif;
 }
 
-.avatar-tab-panel[hidden] {
-  display: none;
+.avatar-section-heading::after {
+  flex: 1;
+  height: 1px;
+  background: #547660;
+  content: "";
 }
 
-.avatar-tabs {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.avatar-tabs button {
-  min-height: 44px;
-  padding: 5px;
-  border: 2px solid #547660;
-  background: #12352c;
-  color: var(--cream);
-  font: 650 14px/1.25 system-ui, sans-serif;
-  cursor: pointer;
-}
-
-.avatar-tabs button[aria-selected="true"] {
-  border-color: var(--gold);
-  background: #315747;
-  box-shadow: inset 0 -3px #102b24;
-}
-
-.avatar-tabs button:focus-visible {
-  outline: 2px solid var(--cream);
-  outline-offset: 2px;
-}
-
-.avatar-tabs button:disabled {
-  cursor: not-allowed;
-  opacity: 0.65;
-}
-
-.avatar-tab-panel .avatar-field {
+.avatar-fields .avatar-field {
   gap: 4px;
 }
 
@@ -320,15 +292,32 @@
 }
 
 @container avatar-fields (max-width: 330px) {
-  .avatar-field-pair:not(.avatar-appearance-pair) {
-    grid-template-columns: 1fr;
+  .avatar-option-group {
+    gap: 3px;
   }
 
-  .avatar-tab-panel .avatar-field-pair {
-    gap: 9px;
+  .avatar-fields .avatar-field {
+    gap: 2px;
   }
 
   .avatar-appearance-pair .field-value {
     display: none;
+  }
+
+  .avatar-cosmetic-options .avatar-picker-trigger {
+    gap: 5px;
+    padding-inline: 6px 20px;
+    font-size: 13px;
+  }
+
+  .avatar-cosmetic-options .avatar-picker-trigger::after {
+    right: 6px;
+    width: 9px;
+  }
+
+  .avatar-cosmetic-options .avatar-picker-trigger .avatar-thumbnail {
+    flex-basis: 22px;
+    width: 22px;
+    height: 22px;
   }
 }
