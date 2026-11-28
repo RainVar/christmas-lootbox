@@ -1,5 +1,5 @@
 import { hasOrganizerSession } from "../../admin/auth";
-import { defaultAvatar } from "../../avatar-options";
+import { changeAvatarBody, defaultAvatar } from "../../avatar-options";
 import { getWishlistItems, guestNameKey, parseGuestRoster, validateWishlistSize, type Guest, type GuestRoster } from "../../guest-roster";
 import {
   allowSharedDrawView, changeSharedGuests, pullSharedRecipient, readSharedRoster, RosterError,
@@ -117,7 +117,7 @@ async function applyChange(body: unknown) {
         if (!existing) throw new RosterError("This guest is no longer on the roster. Go back and choose your name again.", 404);
         const replacement = { ...existing, ...changes, id };
         if (bodyType === "man" || bodyType === "woman") {
-          replacement.avatar = { ...(existing.avatar ?? defaultAvatar), body: bodyType };
+          replacement.avatar = changeAvatarBody(existing.avatar, bodyType);
         }
         if ("wishlist" in changes && !("wishlistLinks" in changes)) {
           replacement.wishlistLinks = preserveExistingLinks(existing, changes.wishlist);

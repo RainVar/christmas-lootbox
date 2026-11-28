@@ -134,6 +134,26 @@ export const defaultAvatar: AvatarLook = {
   detail: "none",
 };
 
+const defaultWomanAvatar: AvatarLook = {
+  ...defaultAvatar,
+  body: "woman",
+  outfit: "teal",
+  hair: "waves",
+};
+
+export function getDefaultAvatar(body: AvatarLook["body"]): AvatarLook {
+  return { ...(body === "woman" ? defaultWomanAvatar : defaultAvatar) };
+}
+
+export function changeAvatarBody(avatar: AvatarLook | null, body: AvatarLook["body"]): AvatarLook {
+  if (!avatar) return getDefaultAvatar(body);
+
+  const previousDefault = getDefaultAvatar(avatar.body);
+  const parts = Object.keys(previousDefault) as (keyof AvatarLook)[];
+  const usesDefault = parts.every((part) => avatar[part] === previousDefault[part]);
+  return usesDefault ? getDefaultAvatar(body) : { ...avatar, body };
+}
+
 const choices = {
   body: bodyTypes,
   outfit: outfitColors,
@@ -150,7 +170,7 @@ export function parseAvatarLook(value: unknown): AvatarLook | null {
   if (typeof value !== "object" || value === null) return null;
   const { headwear, accessory } = defaultAvatar;
   const look: Record<string, unknown> = { headwear, accessory, ...value };
-  if (look.outfit === undefined) look.outfit = look.body === "woman" ? "teal" : defaultAvatar.outfit;
+  if (look.outfit === undefined) look.outfit = look.body === "woman" ? defaultWomanAvatar.outfit : defaultAvatar.outfit;
   if (look.hair === "highFade") look.hair = "lowFade";
 
   const fields = Object.entries(choices);
