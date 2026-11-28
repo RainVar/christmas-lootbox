@@ -75,6 +75,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const title = useRef<HTMLHeadingElement>(null);
   const previousScreen = useRef<Screen>("welcome");
   const guest = guests.find(({ id }) => id === guestId);
+  const guestPossessive = guest ? `${guest.name}’s ` : "";
   const isDemo = guests === demoGuests;
   const drawStatus = isDemo ? (demoDrawOpen ? "open" : "closed") : sharedDrawStatus;
   const alreadyPulled = isDemo ? guest !== undefined && demoCodes.has(guest.id) : sharedHasPulled;
@@ -343,7 +344,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const card = (
     <div key={screen} className="card-frame" data-screen={screen} data-direction={direction}>
       {showGuestProfile && guest && (
-        <figure className="guest-profile">
+        <div className="guest-profile">
           <PixelAvatar look={screen === "avatar" ? draftAvatar : guestAvatar ?? defaultAvatar}
             label={screen === "avatar" ? "Live avatar preview" : undefined} />
           {screen === "pull" && (
@@ -352,8 +353,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
               <span className="button-pencil" aria-hidden="true" />
             </button>
           )}
-          <figcaption>{guest.name}</figcaption>
-        </figure>
+        </div>
       )}
       <section className="card" aria-labelledby="exchange-title">
         {screen === "welcome" && (
@@ -477,7 +477,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
 
         {screen === "avatar" && (
           <>
-            <h1 id="exchange-title" ref={title} tabIndex={-1}>My avatar</h1>
+            <h1 id="exchange-title" ref={title} tabIndex={-1}>{guestPossessive}avatar</h1>
             <form className="guest-avatar-form" onSubmit={(event) => {
               event.preventDefault();
               saveCustomization({ avatar: draftAvatar });
@@ -497,7 +497,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
         {screen === "wishlist" && (
           <>
             <div className="wishlist-heading">
-              <h1 id="exchange-title" ref={title} tabIndex={-1}>Wishlist</h1>
+              <h1 id="exchange-title" ref={title} tabIndex={-1}>{guestPossessive}wishlist</h1>
               <button className="pencil-button" type="button" aria-label="Edit wishlist" title="Edit wishlist" onClick={editWishlist}>
                 <span className="button-pencil" aria-hidden="true" />
               </button>
@@ -509,7 +509,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
 
         {screen === "wishlist-edit" && (
           <>
-            <h1 id="exchange-title" ref={title} tabIndex={-1}>Edit wishlist</h1>
+            <h1 id="exchange-title" ref={title} tabIndex={-1}>Edit {guestPossessive}wishlist</h1>
             <form className="exchange-wishlist" onSubmit={(event) => {
               event.preventDefault();
               try {
