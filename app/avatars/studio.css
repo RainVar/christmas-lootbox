@@ -1,4 +1,5 @@
 .studio-stage {
+  grid-template-columns: minmax(0, 1fr);
   place-items: start center;
   padding-block: 18px 40px;
 }
@@ -10,6 +11,7 @@
 }
 
 .studio-header,
+.studio-event,
 .studio-draw {
   margin-bottom: 20px;
 }
@@ -71,7 +73,6 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 10px;
-  margin-top: 20px;
 }
 
 .studio-event .game-button {
@@ -97,6 +98,136 @@
   margin: 0;
   color: var(--cream);
   font-size: 11px;
+}
+
+.studio-draw-title {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.studio-draw-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.studio-draw-meta .game-button {
+  width: auto;
+  margin: 0;
+  padding-inline: 8px;
+  font-size: 8px;
+}
+
+.studio-draw-actions .game-button {
+  padding-inline: 8px;
+}
+
+.studio-draw-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 1px solid #719075;
+  background: #15372f;
+  color: var(--mint);
+  font: 700 13px/1.35 system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.studio-draw-status::before {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  content: "";
+}
+
+.studio-draw-status[data-state="open"] {
+  border-color: #83b58b;
+  background: #285443;
+  color: #d8eabe;
+}
+
+.studio-draw-status[data-state="closed"] {
+  border-color: #a87a70;
+  background: #52373a;
+  color: #ffd3b4;
+}
+
+.studio-reminder {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #547660;
+  background: #15372f;
+}
+
+.studio-reminder-header,
+.studio-reminder-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.studio-reminder-header {
+  justify-content: space-between;
+}
+
+.studio-reminder-heading h3 {
+  margin: 0;
+  color: var(--gold);
+  font: 400 9px/1.5 var(--font-pixel);
+  text-transform: uppercase;
+}
+
+.studio-reminder-count {
+  color: var(--mint);
+  font-size: 12px;
+}
+
+.studio-reminder-header .game-button {
+  width: auto;
+  margin: 0;
+  font-size: 9px;
+}
+
+.studio-reminder-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-reminder-list li {
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid #456856;
+  background: #204737;
+  overflow-wrap: anywhere;
+}
+
+.studio-copy-fallback {
+  display: grid;
+  gap: 4px;
+  color: var(--mint);
+}
+
+.studio-copy-fallback textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid #719075;
+  background: #102e26;
+  color: var(--cream);
+  font: 500 16px/1.4 system-ui, sans-serif;
+  resize: vertical;
 }
 
 .studio-guest-list {

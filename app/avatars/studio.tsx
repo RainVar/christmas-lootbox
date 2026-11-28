@@ -182,6 +182,22 @@ export default function Studio() {
     }
   }
 
+  async function refreshDraw() {
+    if (disabled) return;
+    setBusy(true);
+    setDrawNotice({ text: "Refreshing draw status…" });
+    try {
+      const latest = await loadRoster();
+      if (!latest) throw new Error("The shared roster is unavailable.");
+      setRoster(latest);
+      setDrawNotice({ text: "Draw status refreshed." });
+    } catch (error) {
+      setDrawNotice({ text: error instanceof Error ? error.message : "Couldn’t refresh the draw status.", error: true });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function saveEventName(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (disabled || eventName === savedEventName) return;
@@ -314,7 +330,25 @@ export default function Studio() {
         <h1>Organizer</h1>
       </header>
 
-      <DrawControls status={roster?.drawStatus} disabled={disabled} notice={drawNotice} onChange={changeDraw} />
+      <form className="studio-panel studio-event" onSubmit={saveEventName}>
+        <label className="avatar-field">
+          Event name
+          <input type="text" value={eventName} maxLength={maxEventNameLength} autoComplete="off" disabled={disabled}
+            onChange={(event) => {
+              setEventNameDraft(event.currentTarget.value);
+              setEventNotice(null);
+            }} />
+        </label>
+        <button className="game-button" type="submit" disabled={disabled || eventName === savedEventName}>Save</button>
+        {eventNotice && (
+          <p className="studio-notice" role={eventNotice.error ? "alert" : "status"} data-error={eventNotice.error}>
+            {eventNotice.text}
+          </p>
+        )}
+      </form>
+
+      <DrawControls roster={roster} loading={!roster && !loadError} disabled={disabled}
+        notice={drawNotice} onChange={changeDraw} onRefresh={refreshDraw} />
 
       <section className="studio-roster studio-panel" aria-labelledby="studio-roster-title">
         <div className="studio-roster-title">
@@ -392,23 +426,6 @@ export default function Studio() {
           </>
         ) : !roster && <p className="studio-notice" role="status">Loading guests…</p>}
       </section>
-
-      <form className="studio-panel studio-event" onSubmit={saveEventName}>
-        <label className="avatar-field">
-          Event name
-          <input type="text" value={eventName} maxLength={maxEventNameLength} autoComplete="off" disabled={disabled}
-            onChange={(event) => {
-              setEventNameDraft(event.currentTarget.value);
-              setEventNotice(null);
-            }} />
-        </label>
-        <button className="game-button" type="submit" disabled={disabled || eventName === savedEventName}>Save</button>
-        {eventNotice && (
-          <p className="studio-notice" role={eventNotice.error ? "alert" : "status"} data-error={eventNotice.error}>
-            {eventNotice.text}
-          </p>
-        )}
-      </form>
 
       {editing !== undefined && (
         <GuestEditor
