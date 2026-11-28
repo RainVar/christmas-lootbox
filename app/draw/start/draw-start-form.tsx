@@ -4,13 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import type { SharedGuestRoster } from "../../guest-roster";
 import type { DrawIntent } from "./actions";
 
-function GuestReminder({ roster, disabled, isOpen }: {
+export type ReminderRefresh = "pending" | "complete" | { error: string } | null;
+
+export function GuestReminder({ roster, disabled, refresh, onRefresh }: {
   roster: SharedGuestRoster;
   disabled: boolean;
-  isOpen: boolean;
+  refresh: ReminderRefresh;
+  onRefresh: () => void;
 }) {
   const [copyResult, setCopyResult] = useState<{ message: string; copied: boolean } | null>(null);
   const fallback = useRef<HTMLTextAreaElement>(null);
+  const isOpen = roster.drawStatus === "open";
   const pending = new Set(roster.pendingDrawGuestIds);
   const guests = roster.guests.filter((guest) => isOpen ? pending.has(guest.id) : !guest.wishlist?.length);
   const eventName = roster.eventName || "Manito Manita";
@@ -41,23 +45,30 @@ function GuestReminder({ roster, disabled, isOpen }: {
   else if (isOpen && !roster.pendingDrawGuestIds) emptyMessage = "Refresh to check who still needs to pull.";
 
   return (
-    <section className="studio-reminder" aria-labelledby="studio-reminder-title">
+    <section className="studio-panel studio-reminder" aria-labelledby="studio-reminder-title">
       <div className="studio-reminder-header">
         <div className="studio-reminder-heading">
-          <h3 id="studio-reminder-title">{isOpen ? "Haven’t Pulled" : "No Wishlist"}</h3>
+          <h2 id="studio-reminder-title">{isOpen ? "Haven’t Pulled" : "No Wishlist"}</h2>
           <span className="studio-reminder-count">{guests.length} {guests.length === 1 ? "guest" : "guests"}</span>
         </div>
-        {guests.length > 0 && (
-          <button className="game-button game-button--secondary" type="button" disabled={disabled} onClick={copyReminder}>
-            Copy text
+        <div className="studio-reminder-actions">
+          <button className="studio-reminder-button" type="button" disabled={disabled} onClick={onRefresh}>
+            {refresh === "pending" ? "Refreshing…" : "Refresh"}
           </button>
-        )}
+          {guests.length > 0 && (
+            <button className="studio-reminder-button studio-reminder-copy" type="button" disabled={disabled} onClick={copyReminder}>
+              Copy text
+            </button>
+          )}
+        </div>
       </div>
       {guests.length > 0 ? (
         <ul className="studio-reminder-list" role="list">
           {guests.map(({ id, name }) => <li key={id}>{name}</li>)}
         </ul>
       ) : <p className="studio-notice">{emptyMessage}</p>}
+      <p className="studio-refresh-status" role="status">{refresh === "complete" ? "Guest progress refreshed." : ""}</p>
+      {refresh && typeof refresh === "object" && <p className="studio-reminder-error" role="alert">{refresh.error}</p>}
       {guests.length > 0 && copied && <p className="studio-notice" role="status">Reminder copied.</p>}
       {showManualCopy && (
         <label className="studio-copy-fallback">
@@ -69,13 +80,12 @@ function GuestReminder({ roster, disabled, isOpen }: {
   );
 }
 
-export default function DrawControls({ roster, loading, disabled, notice, onChange, onRefresh }: {
+export default function DrawControls({ roster, loading, disabled, notice, onChange }: {
   roster: SharedGuestRoster | null;
   loading: boolean;
   disabled: boolean;
   notice: { text: string; error?: boolean } | null;
   onChange: (intent: DrawIntent) => void;
-  onRefresh: () => void;
 }) {
   const isOpen = roster?.drawStatus === "open";
   const enoughGuests = (roster?.guests.length ?? 0) >= 2;
@@ -86,14 +96,9 @@ export default function DrawControls({ roster, loading, disabled, notice, onChan
     <section className="studio-panel studio-draw" aria-labelledby="studio-draw-title">
       <div className="studio-draw-title">
         <h2 id="studio-draw-title">Draw</h2>
-        <div className="studio-draw-meta">
-          <span className="studio-draw-status" data-state={roster ? (isOpen ? "open" : "closed") : "unknown"} aria-live="polite">
-            {badge}
-          </span>
-          <button className="game-button game-button--secondary" type="button" disabled={disabled} onClick={onRefresh}>
-            Refresh
-          </button>
-        </div>
+        <span className="studio-draw-status" data-state={roster ? (isOpen ? "open" : "closed") : "unknown"} aria-live="polite">
+          {badge}
+        </span>
       </div>
       {roster && !isOpen && (
         <p>{enoughGuests ? (canOpen ? "Ready to open the draw." : "Every guest needs at least one wishlist item.") : "Add at least two guests before opening the draw."}</p>
@@ -115,7 +120,6 @@ export default function DrawControls({ roster, loading, disabled, notice, onChan
           {notice.text}
         </p>
       )}
-      {roster && <GuestReminder key={isOpen ? "draw" : "wishlist"} roster={roster} disabled={disabled} isOpen={isOpen} />}
     </section>
   );
 }

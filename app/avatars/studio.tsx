@@ -5,7 +5,7 @@ import { type ChangeEvent, type FormEvent, useEffect, useId, useLayoutEffect, us
 import { logOut } from "../admin/actions";
 import { bodyTypes, defaultAvatar, getDefaultAvatar, type AvatarLook } from "../avatar-options";
 import { manageDraw, type DrawIntent } from "../draw/start/actions";
-import DrawControls from "../draw/start/draw-start-form";
+import DrawControls, { GuestReminder, type ReminderRefresh } from "../draw/start/draw-start-form";
 import {
   maxEventNameLength, maxGuestNameLength, parseGuestRoster, serializeGuests,
   type Guest, type GuestEdit, type GuestRoster, type SharedGuestRoster,
@@ -127,6 +127,7 @@ export default function Studio() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [fileNotice, setFileNotice] = useState<Notice | null>(null);
   const [drawNotice, setDrawNotice] = useState<Notice | null>(null);
+  const [reminderRefresh, setReminderRefresh] = useState<ReminderRefresh>(null);
   const [eventNameDraft, setEventNameDraft] = useState<string | null>(null);
   const [eventNotice, setEventNotice] = useState<Notice | null>(null);
   const savedEventName = roster?.eventName ?? "";
@@ -168,17 +169,17 @@ export default function Studio() {
     }
   }
 
-  async function refreshDraw() {
+  async function refreshGuestProgress() {
     if (disabled) return;
     setBusy(true);
-    setDrawNotice({ text: "Refreshing draw status…" });
+    setReminderRefresh("pending");
     try {
       const latest = await loadRoster();
       if (!latest) throw new Error("The shared roster is unavailable.");
       setRoster(latest);
-      setDrawNotice({ text: "Draw status refreshed." });
+      setReminderRefresh("complete");
     } catch (error) {
-      setDrawNotice({ text: error instanceof Error ? error.message : "Couldn’t refresh the draw status.", error: true });
+      setReminderRefresh({ error: error instanceof Error ? error.message : "Couldn’t refresh guest progress." });
     } finally {
       setBusy(false);
     }
@@ -334,7 +335,11 @@ export default function Studio() {
       </form>
 
       <DrawControls roster={roster} loading={!roster && !loadError} disabled={disabled}
-        notice={drawNotice} onChange={changeDraw} onRefresh={refreshDraw} />
+        notice={drawNotice} onChange={changeDraw} />
+
+      {roster && (
+        <GuestReminder roster={roster} disabled={disabled} refresh={reminderRefresh} onRefresh={refreshGuestProgress} />
+      )}
 
       <section className="studio-roster studio-panel" aria-labelledby="studio-roster-title">
         <div className="studio-roster-title">
