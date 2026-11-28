@@ -48,7 +48,7 @@ Open [localhost:3000](http://localhost:3000) and click **Enter**. The demo comes
    ```
 
 3. **Make the guest list.** Sign in at `/admin` to add guests or import a roster JSON file. Guests visit `/`, pick their name, and can add gift ideas to their wishlist. You can export a roster backup with names, avatars, and wishlists from the organizer page.
-4. **Open the draw.** Select **Open draw** at `/admin` when the roster has at least two guests. Wishlists are optional. **Reset draw** closes the draw and clears assignments, pull history, and draw codes. The roster, avatars, and wishlists stay available for the next draw.
+4. **Open the draw.** Press **Open draw** twice at `/admin` when the roster has at least two guests. Wishlists are optional. Press **Reset draw** twice to close the draw and clear assignments, pull history, and draw codes. The roster, avatars, and wishlists stay available for the next draw.
 
 | Environment variable | Used for |
 | --- | --- |

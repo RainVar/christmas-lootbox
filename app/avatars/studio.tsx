@@ -191,8 +191,12 @@ export default function Studio() {
     setDrawNotice(null);
     try {
       const result = await manageDraw(intent);
-      if (result.roster) setRoster(result.roster);
-      setDrawNotice({ text: result.message, failedIntent: result.roster ? undefined : intent });
+      if (result.roster) {
+        setRoster(result.roster);
+        if (intent === "open") setDrawNotice({ text: result.message });
+      } else {
+        setDrawNotice({ text: result.message, failedIntent: intent });
+      }
     } catch {
       setDrawNotice({ text: "Try again in a moment.", failedIntent: intent });
     } finally {
@@ -387,7 +391,7 @@ export default function Studio() {
             </div>
           )}
         </div>
-        <p className="studio-refresh-status" role="status">{reminderRefresh === "complete" ? "Guest progress refreshed." : ""}</p>
+        <p className="studio-live-status" role="status">{reminderRefresh === "complete" ? "Guest progress refreshed." : ""}</p>
         {reminderRefresh && typeof reminderRefresh === "object" && (
           <p className="studio-notice" role="alert" data-error>{reminderRefresh.error}</p>
         )}
