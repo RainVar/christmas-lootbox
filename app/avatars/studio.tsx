@@ -45,7 +45,7 @@ function GuestEditor({ guest, notice, busy, onSave, onRemove, onClose, onEdit, o
     if (body !== savedBody) changes.body = body;
     if (guest && Object.keys(changes).length === 0) {
       dialog.current?.close();
-    } else if (await onSave(guest ?? { id, name: trimmedName, avatar: getDefaultAvatar(body) }, guest ? changes : undefined)) {
+    } else if (await onSave(guest ?? { id, name: trimmedName, avatar: getDefaultAvatar(body, id) }, guest ? changes : undefined)) {
       dialog.current?.close();
     }
   }

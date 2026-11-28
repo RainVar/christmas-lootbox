@@ -117,7 +117,7 @@ async function applyChange(body: unknown) {
         if (!existing) throw new RosterError("This guest is no longer on the roster. Go back and choose your name again.", 404);
         const replacement = { ...existing, ...changes, id };
         if (bodyType === "man" || bodyType === "woman") {
-          replacement.avatar = changeAvatarBody(existing.avatar, bodyType);
+          replacement.avatar = changeAvatarBody(existing.avatar, bodyType, id);
         }
         if ("wishlist" in changes && !("wishlistLinks" in changes)) {
           replacement.wishlistLinks = preserveExistingLinks(existing, changes.wishlist);

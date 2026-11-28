@@ -210,17 +210,50 @@ const defaultWomanAvatar: AvatarLook = {
   hair: "waves",
 };
 
-export function getDefaultAvatar(body: AvatarLook["body"]): AvatarLook {
-  return { ...(body === "woman" ? defaultWomanAvatar : defaultAvatar) };
+type AvatarAppearance = Pick<AvatarLook, "outfit" | "skin" | "faceShape" | "hair" | "color">;
+
+const defaultAvatarVariations = {
+  man: [
+    {},
+    { hair: "crop", faceShape: "square", outfit: "evergreen" },
+    { hair: "quiff", skin: "sand", color: "chestnut", outfit: "navy" },
+    { hair: "curlyFade", skin: "cocoa", color: "ink", outfit: "cranberry" },
+    { hair: "middle", color: "espresso", faceShape: "oval", outfit: "teal" },
+    { hair: "lowFade", skin: "olive", color: "ink", outfit: "plum" },
+  ],
+  woman: [
+    {},
+    { hair: "bob", skin: "sand", color: "chestnut", outfit: "plum" },
+    { hair: "twinBraids", skin: "copper", color: "espresso", outfit: "cranberry" },
+    { hair: "ponytail", faceShape: "heart", color: "ink", outfit: "navy" },
+    { hair: "puffs", skin: "cocoa", color: "ink", outfit: "evergreen" },
+    { hair: "lob", skin: "olive", faceShape: "oval", outfit: "teal" },
+  ],
+} as const satisfies Record<AvatarLook["body"], readonly Partial<AvatarAppearance>[]>;
+
+function baseAvatar(body: AvatarLook["body"]): AvatarLook {
+  return body === "woman" ? defaultWomanAvatar : defaultAvatar;
 }
 
-export function changeAvatarBody(avatar: AvatarLook | null, body: AvatarLook["body"]): AvatarLook {
-  if (!avatar) return getDefaultAvatar(body);
+export function getDefaultAvatar(body: AvatarLook["body"], guestId: string): AvatarLook {
+  const variations = defaultAvatarVariations[body];
+  let hash = 0;
+  for (let index = 0; index < guestId.length; index++) {
+    hash = (Math.imul(hash, 31) + guestId.charCodeAt(index)) >>> 0;
+  }
+  return { ...baseAvatar(body), ...variations[hash % variations.length] };
+}
 
-  const previousDefault = getDefaultAvatar(avatar.body);
-  const parts = Object.keys(previousDefault) as (keyof AvatarLook)[];
-  const usesDefault = parts.every((part) => avatar[part] === previousDefault[part]);
-  return usesDefault ? getDefaultAvatar(body) : { ...avatar, body };
+export function changeAvatarBody(avatar: AvatarLook | null, body: AvatarLook["body"], guestId: string): AvatarLook {
+  if (!avatar) return getDefaultAvatar(body, guestId);
+  if (avatar.body === body) return avatar;
+
+  const original = baseAvatar(avatar.body);
+  const assigned = getDefaultAvatar(avatar.body, guestId);
+  const parts = Object.keys(original) as (keyof AvatarLook)[];
+  const usesDefault = parts.every((part) => avatar[part] === assigned[part]) ||
+    parts.every((part) => avatar[part] === original[part]);
+  return usesDefault ? getDefaultAvatar(body, guestId) : { ...avatar, body };
 }
 
 const choices = {
