@@ -515,10 +515,10 @@ export default function Studio() {
               {drawMatches?.matches ? "Hide draw matches" : "Show draw matches"}
             </button>
             {drawMatches?.matches === null && <p className="studio-notice" role="alert" data-error>{drawMatches.message}</p>}
-            {drawMatches?.matches?.length === 0 && <p className="studio-notice">No guests have pulled a name yet.</p>}
+            {drawMatches?.matches?.length === 0 && <p className="studio-notice">No matches have been assigned yet.</p>}
             {!!drawMatches?.matches?.length && (
-              <pre className="studio-debug-matches" tabIndex={0} aria-label="Completed pulls">
-                {drawMatches.matches.map(({ giver, recipient }) => `${giver} → ${recipient}`).join("\n")}
+              <pre className="studio-debug-matches" tabIndex={0} aria-label="Draw assignments">
+                {drawMatches.matches.map(({ giver, recipient, pulled }) => `${giver} → ${recipient} (${pulled ? "pulled" : "pending"})`).join("\n")}
               </pre>
             )}
           </section>

@@ -216,11 +216,13 @@ function assignedRecipient(roster: StoredRoster, id: string) {
 export async function readSharedDrawMatches() {
   const roster = await readStoredRoster();
   if (!roster) throw new RosterError("Shared roster storage hasn’t been configured.", 503);
+  if (!roster.draw) return [];
 
   const pulled = new Set(roster.pulled);
-  return roster.guests.filter(({ id }) => pulled.has(id)).map(({ id, name }) => ({
+  return roster.guests.map(({ id, name }) => ({
     giver: name,
     recipient: assignedRecipient(roster, id).name,
+    pulled: pulled.has(id),
   }));
 }
 
