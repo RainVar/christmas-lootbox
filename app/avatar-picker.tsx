@@ -4,7 +4,7 @@ import type { AvatarLook } from "./avatar-options";
 import { paintAvatarItem, type AvatarPickerPart } from "./pixel-art";
 
 const spriteSize = 32;
-const menuHeight = 240;
+const maxMenuHeight = 420;
 const viewportInset = 8;
 const menuGap = 4;
 
@@ -102,11 +102,11 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
       const left = Math.max(viewportLeft + viewportInset, Math.min(bounds.left, viewportLeft + viewportWidth - viewportInset - width));
       const below = viewportBottom - bounds.bottom - menuGap - viewportInset;
       const above = bounds.top - viewportTop - menuGap - viewportInset;
-      const preferredHeight = Math.min(menuHeight, list.scrollHeight + list.offsetHeight - list.clientHeight);
+      const preferredHeight = Math.min(maxMenuHeight, list.scrollHeight + list.offsetHeight - list.clientHeight);
       const opensBelow = below >= preferredHeight || below >= above;
       list.style.width = `${width}px`;
       list.style.left = `${left}px`;
-      list.style.maxHeight = `${Math.max(0, Math.min(menuHeight, opensBelow ? below : above))}px`;
+      list.style.maxHeight = `${Math.max(0, Math.min(maxMenuHeight, opensBelow ? below : above))}px`;
       list.style.top = `${opensBelow ? bounds.bottom + menuGap : bounds.top - menuGap - list.offsetHeight}px`;
     }
 
