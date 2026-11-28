@@ -555,12 +555,11 @@ body {
   cursor: pointer;
 }
 
-.pencil-button:hover,
-.pencil-button:focus-visible {
+:is(.pencil-button, .avatar-reset-button):is(:hover, :focus-visible) {
   color: var(--cream);
 }
 
-.pencil-button:focus-visible {
+:is(.pencil-button, .avatar-reset-button):focus-visible {
   outline: 2px solid var(--cream);
   outline-offset: 2px;
 }
@@ -783,9 +782,32 @@ body {
   height: auto;
 }
 
-.guest-profile .pencil-button:disabled {
+.guest-profile :is(.pencil-button, .avatar-reset-button):disabled {
   opacity: 0.65;
   cursor: not-allowed;
+}
+
+.avatar-reset-button {
+  display: grid;
+  grid-column: 3;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mint);
+  font: 400 7px/1.5 var(--font-pixel);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.avatar-reset-icon {
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  clip-path: path("M5 1H7V3H5V5H3V7H5V9H7V11H5V9H3V7H1V5H3V3H5Z M3 5H11V6H13V8H15V12H13V14H11V15H6V13H11V12H13V9H11V7H3Z");
 }
 
 .customization-fields {

@@ -28,6 +28,7 @@ function GuestEditor({ guest, notice, busy, onSave, onRemove, onClose, onEdit, o
   const [name, setName] = useState(guest?.name ?? "");
   const savedBody = guest?.avatar?.body ?? defaultAvatar.body;
   const [body, setBody] = useState(savedBody);
+  const [resetAvatar, setResetAvatar] = useState(false);
   const title = useId();
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -43,6 +44,7 @@ function GuestEditor({ guest, notice, busy, onSave, onRemove, onClose, onEdit, o
     const changes: GuestEdit = {};
     if (guest && trimmedName !== guest.name) changes.name = trimmedName;
     if (body !== savedBody) changes.body = body;
+    if (resetAvatar) changes.resetAvatar = true;
     if (guest && Object.keys(changes).length === 0) {
       dialog.current?.close();
     } else if (await onSave(guest ?? { id, name: trimmedName, avatar: getDefaultAvatar(body, id) }, guest ? changes : undefined)) {
@@ -85,6 +87,18 @@ function GuestEditor({ guest, notice, busy, onSave, onRemove, onClose, onEdit, o
               ))}
             </div>
           </fieldset>
+
+          {guest && (
+            <div className="studio-avatar-reset">
+              <button className="game-button game-button--secondary" type="button" onClick={() => {
+                setResetAvatar((pending) => !pending);
+                onEdit();
+              }}>
+                {resetAvatar ? "Undo reset" : "Reset avatar"}
+              </button>
+              {resetAvatar && <p className="studio-notice" role="status">Avatar will reset when you save.</p>}
+            </div>
+          )}
 
           <div className="studio-dialog-actions">
             <button className="game-button game-button--secondary" type="button" onClick={() => dialog.current?.close()}>Cancel</button>
