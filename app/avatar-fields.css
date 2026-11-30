@@ -162,14 +162,15 @@
   grid-template-columns: repeat(8, minmax(0, 1fr));
 }
 
-.background-drawing-palette button {
+.color-swatch {
+  box-sizing: border-box;
   min-height: 30px;
   padding: 0;
   border: 2px solid var(--outline);
   cursor: pointer;
 }
 
-.background-drawing-palette button[aria-pressed="true"] {
+.color-swatch:is([aria-pressed="true"], [aria-selected="true"]) {
   border-color: var(--cream);
   box-shadow: inset 0 0 0 2px var(--outline);
 }
@@ -365,6 +366,30 @@
   box-shadow: 0 4px 0 var(--outline), 0 10px 24px #0a231da6;
   color: var(--cream);
   font: 500 14px/1.25 system-ui, sans-serif;
+}
+
+.avatar-picker-menu--swatches {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 8px;
+}
+
+.avatar-color-name {
+  grid-column: 1 / -1;
+  margin: 0 1px 2px;
+  color: var(--cream);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.avatar-color-option {
+  min-height: 32px;
+}
+
+.avatar-color-option:not([aria-selected="true"]):is(:hover, [data-active="true"]) {
+  outline: 1px solid var(--cream);
+  outline-offset: -4px;
 }
 
 .avatar-picker-group {

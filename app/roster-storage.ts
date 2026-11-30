@@ -3,6 +3,7 @@ import { Redis } from "@upstash/redis";
 import { randomUUID } from "node:crypto";
 import { countWindowedAttempt } from "./access-attempts";
 import { packBackgroundDrawing } from "./avatar-drawing";
+import { packAppearanceColors } from "./avatar-options";
 import { createDraw } from "./draw";
 import { createDrawCode, matchesDrawCode, parseDrawCodes, type StoredDrawCodes } from "./draw-codes";
 import { isDrawOpen } from "./draw-config";
@@ -183,9 +184,10 @@ async function updateSharedRoster(change: (current: StoredRoster) => StoredRoste
       ...next,
       guests: next.guests.map((guest) => {
         const avatar = guest.avatar;
-        if (!avatar?.backgroundPixels) return guest;
-        const packed = packBackgroundDrawing(avatar.backgroundPixels);
-        return packed ? { ...guest, avatar: { ...avatar, ...packed } } : guest;
+        if (!avatar) return guest;
+        const drawing = avatar.backgroundPixels ? packBackgroundDrawing(avatar.backgroundPixels) : null;
+        const colors = packAppearanceColors(avatar);
+        return drawing || colors ? { ...guest, avatar: { ...avatar, ...drawing, ...colors } } : guest;
       }),
     });
     const keys = [rosterKey];

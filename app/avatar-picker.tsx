@@ -1,12 +1,13 @@
 import { type KeyboardEvent, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { AvatarLook } from "./avatar-options";
+import type { AvatarLook, AvatarPaletteColor } from "./avatar-options";
 import { avatarThumbnail, avatarThumbnailKey, copyAvatarSprite, paintAvatarWhenNear, spriteSize } from "./avatar-sprites";
 import type { AvatarPickerPart } from "./pixel-art";
 
 const maxMenuHeight = 420;
 const viewportInset = 8;
 const menuGap = 4;
+const colorColumns = 6;
 
 function isColorPart(part: AvatarPickerPart) {
   return part === "outfit" || part === "skin" || part === "color";
@@ -47,7 +48,7 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
   label: string;
   part: Part;
   look: AvatarLook;
-  options: Record<AvatarLook[Part], string>;
+  options: Record<AvatarLook[Part], string | AvatarPaletteColor>;
   groups?: readonly { label: string; keys: readonly AvatarLook[Part][] }[];
   preview: RefObject<HTMLDivElement | null>;
   open: boolean;
@@ -61,11 +62,12 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
   const menu = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const value = look[part];
-  const isColor = isColorPart(part);
+  const selectedOption = options[value];
+  const isColor = typeof selectedOption !== "string";
   const keys = groups?.flatMap(({ keys }) => keys) ?? (Object.keys(options) as AvatarLook[Part][])
     .filter((key) => part !== "background" || key !== "custom" || look.backgroundPixels !== undefined);
   const selectedGroup = part === "hair" ? groups?.find(({ keys }) => keys.includes(value))?.label : undefined;
-  const selectedLabel = options[value];
+  const selectedLabel = isColor ? selectedOption.label : selectedOption;
 
   useLayoutEffect(() => {
     const button = trigger.current;
@@ -89,7 +91,7 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
         return;
       }
 
-      const width = Math.min(Math.max(bounds.width, 208), viewportWidth - 2 * viewportInset);
+      const width = Math.min(Math.max(bounds.width, isColor ? 254 : 208), viewportWidth - 2 * viewportInset);
       const anchor = isColor ? bounds.right - width : bounds.left;
       const left = Math.max(viewportLeft + viewportInset, Math.min(anchor, viewportLeft + viewportWidth - viewportInset - width));
       const below = viewportBottom - bounds.bottom - menuGap - viewportInset;
@@ -158,9 +160,12 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
 
   function keyDown(event: KeyboardEvent<HTMLButtonElement>) {
     const { key } = event;
-    if (key === "ArrowDown" || key === "ArrowUp") {
+    const vertical = key === "ArrowDown" || key === "ArrowUp";
+    if (vertical || (isColor && (key === "ArrowLeft" || key === "ArrowRight"))) {
       event.preventDefault();
-      if (open) setActiveIndex((index) => Math.max(0, Math.min(keys.length - 1, index + (key === "ArrowDown" ? 1 : -1))));
+      const direction = key === "ArrowDown" || key === "ArrowRight" ? 1 : -1;
+      const step = isColor && vertical ? colorColumns : 1;
+      if (open) setActiveIndex((index) => Math.max(0, Math.min(keys.length - 1, index + direction * step)));
       else openList();
     } else if (open && (key === "Home" || key === "End")) {
       event.preventDefault();
@@ -178,18 +183,27 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
   function renderOptions(groupKeys: readonly AvatarLook[Part][]) {
     return groupKeys.map((option) => {
       const index = keys.indexOf(option);
+      const choice: string | AvatarPaletteColor = options[option];
+      const swatch = typeof choice === "string" ? undefined : choice;
       return (
         <div
-          className="avatar-picker-option"
+          className={swatch ? "color-swatch avatar-color-option" : "avatar-picker-option"}
           id={`${listId}-${index}`}
           key={option}
           role="option"
           aria-selected={option === value}
+          aria-label={swatch?.label}
+          title={swatch?.label}
+          style={swatch && { backgroundColor: swatch.base }}
           data-active={index === activeIndex}
           onClick={() => select(index)}
         >
-          <AvatarThumbnail look={look} part={part} option={option} menu={menu} />
-          <span>{options[option]}</span>
+          {typeof choice === "string" && (
+            <>
+              <AvatarThumbnail look={look} part={part} option={option} menu={menu} />
+              <span>{choice}</span>
+            </>
+          )}
         </div>
       );
     });
@@ -228,13 +242,15 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
       </button>
       {open && createPortal(
         <div
-          className="avatar-picker-menu"
+          className={isColor ? "avatar-picker-menu avatar-picker-menu--swatches" : "avatar-picker-menu"}
+          style={isColor ? { gridTemplateColumns: `repeat(${colorColumns}, minmax(0, 1fr))` } : undefined}
           role="listbox"
           id={listId}
           aria-labelledby={fieldId}
           ref={menu}
           onMouseDown={(event) => event.preventDefault()}
         >
+          {isColor && <div className="avatar-color-name" aria-hidden="true">{selectedLabel}</div>}
           {groups ? groups.map((group) => (
             <div key={group.label} role="group" aria-label={group.label}>
               <div className="avatar-picker-group" aria-hidden="true">{group.label}</div>

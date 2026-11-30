@@ -2,19 +2,12 @@ import { type RefObject, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   accessoryOptions, avatarBackgrounds, eyewearGroups, eyewearOptions, faceDetailGroups, faceDetails, faceShapes, hairColors,
-  hairStyleGroups, hairStyles, headwearOptions, outfitColors, outfitDesigns, skinTones, type AvatarLook,
+  hairStyleGroups, hairStyles, headwearOptions, outfitColors, outfitDesigns, skinTones,
+  type AvatarLook, type AvatarPaletteColor,
 } from "./avatar-options";
 import AvatarPicker from "./avatar-picker";
 import AvatarDrawingDialog from "./avatar-drawing-dialog";
 import type { AvatarPickerPart } from "./pixel-art";
-
-function paletteLabels<Key extends string>(colors: Record<Key, { label: string }>) {
-  return Object.fromEntries((Object.keys(colors) as Key[]).map((key) => [key, colors[key].label])) as Record<Key, string>;
-}
-
-const outfitColorLabels = paletteLabels(outfitColors);
-const skinToneLabels = paletteLabels(skinTones);
-const hairColorLabels = paletteLabels(hairColors);
 
 export default function AvatarFields({ look, preview, onChange }: {
   look: AvatarLook;
@@ -29,7 +22,8 @@ export default function AvatarFields({ look, preview, onChange }: {
     onChange({ ...look, [part]: value });
   }
 
-  function picker<Part extends AvatarPickerPart>(part: Part, label: string, options: Record<AvatarLook[Part], string>,
+  function picker<Part extends AvatarPickerPart>(part: Part, label: string,
+    options: Record<AvatarLook[Part], string | AvatarPaletteColor>,
     groups?: readonly { label: string; keys: readonly AvatarLook[Part][] }[],
   ) {
     return (
@@ -43,15 +37,15 @@ export default function AvatarFields({ look, preview, onChange }: {
       <div className="avatar-option-group" role="group" aria-label="Appearance">
         <div className="avatar-field-pair avatar-appearance-pair">
           {picker("outfitDesign", "Outfit design", outfitDesigns)}
-          {picker("outfit", "Outfit color", outfitColorLabels)}
+          {picker("outfit", "Outfit color", outfitColors)}
         </div>
         <div className="avatar-field-pair avatar-appearance-pair">
           {picker("faceShape", "Face shape", faceShapes)}
-          {picker("skin", "Skin tone", skinToneLabels)}
+          {picker("skin", "Skin tone", skinTones)}
         </div>
         <div className="avatar-field-pair avatar-appearance-pair">
           {picker("hair", "Hairstyle", hairStyles, hairStyleGroups)}
-          {picker("color", "Hair color", hairColorLabels)}
+          {picker("color", "Hair color", hairColors)}
         </div>
         <div className="avatar-background-field">
           {picker("background", "Background", avatarBackgrounds)}

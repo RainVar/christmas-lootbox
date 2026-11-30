@@ -41,6 +41,13 @@ export const drawingPalette = [
   { name: "Sand", color: "#c29b73" },
 ] as const;
 
+export const drawingPaletteOrder = [
+  1, 17, 19, 3, 2, 18, 15, 31,
+  4, 20, 5, 21, 6, 22, 7, 23,
+  16, 0, 24, 8, 25, 9, 10, 26,
+  28, 12, 11, 27, 29, 13, 30, 14,
+] as const;
+
 export const blankBackgroundDrawing = "0".repeat(drawingSize);
 
 export function readBackgroundDrawing(pixels: unknown, mask: unknown) {

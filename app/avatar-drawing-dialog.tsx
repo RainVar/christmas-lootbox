@@ -1,7 +1,7 @@
 import { type KeyboardEvent, type PointerEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   avatarBackgroundHeight as height, avatarBackgroundWidth as width,
-  blankBackgroundDrawing, drawingColorRadix, drawingPalette, paintBackgroundPixels,
+  blankBackgroundDrawing, drawingColorRadix, drawingPalette, drawingPaletteOrder, paintBackgroundPixels,
 } from "./avatar-drawing";
 
 type Point = { x: number; y: number };
@@ -236,14 +236,17 @@ export default function AvatarDrawingDialog({ initialDrawing, onApply, onClose }
       </div>
       <span id={tipsId} className="avatar-visually-hidden">Use arrow keys to move and Space to paint.</span>
       <div className="background-drawing-palette" role="group" aria-label="Colors">
-        {drawingPalette.map(({ name, color: swatch }, index) => (
-          <button key={name} type="button" aria-label={name} title={name} aria-pressed={tool !== "Eraser" && color === index}
-            style={{ backgroundColor: swatch }} onClick={() => {
-              setColor(index);
-              if (tool === "Eraser") setTool("Pencil");
-              setPan(false);
-            }} />
-        ))}
+        {drawingPaletteOrder.map((index) => {
+          const { name, color: swatch } = drawingPalette[index];
+          return (
+            <button key={name} className="color-swatch" type="button" aria-label={name} title={name}
+              aria-pressed={tool !== "Eraser" && color === index} style={{ backgroundColor: swatch }} onClick={() => {
+                setColor(index);
+                if (tool === "Eraser") setTool("Pencil");
+                setPan(false);
+              }} />
+          );
+        })}
       </div>
       <div className="background-drawing-tools" role="group" aria-label="Drawing tools">
         {drawingTools.map((name) => (
