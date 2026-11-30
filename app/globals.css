@@ -1329,7 +1329,7 @@ body {
 }
 
 .wishlist-input,
-.result-wishlist li {
+.wishlist-row {
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr);
 }
@@ -1338,8 +1338,19 @@ body {
   grid-template-columns: 34px minmax(0, 1fr) 44px;
 }
 
-.result-wishlist li[data-linked="true"] {
+a.wishlist-row {
   grid-template-columns: 34px minmax(0, 1fr) 44px;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.wishlist-row:is(:hover, :focus-visible) {
+  background: #fff9e680;
+}
+
+a.wishlist-row:focus-visible {
+  outline: 2px solid var(--paper-note);
+  outline-offset: -2px;
 }
 
 .wishlist-input + .wishlist-input,

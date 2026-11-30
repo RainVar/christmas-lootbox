@@ -53,6 +53,10 @@
 }
 
 .avatar-drawing-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   height: var(--avatar-picker-size);
   padding: 0 10px;
   border: 2px solid #729079;
@@ -201,6 +205,7 @@
   --button-ink: var(--outline);
 }
 
+.avatar-drawing-trigger::before,
 .background-drawing-tools .game-button::before {
   flex: none;
   width: 16px;
@@ -210,6 +215,7 @@
   content: "";
 }
 
+.avatar-drawing-trigger,
 .background-drawing-tools [data-tool="pencil"] {
   --drawing-tool-shape: path(evenodd, "M0 12H2V10H4V8H6V6H8V4H10V2H12V0H14V2H16V4H14V6H12V8H10V10H8V12H6V14H4V16H0Z M11 3H13V5H11Z");
 }

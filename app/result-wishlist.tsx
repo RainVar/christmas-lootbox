@@ -23,18 +23,26 @@ export default function ResultWishlist({ items, labelledBy }: { items: readonly 
         <ol role="list" aria-label="Gift ideas" start={startIndex + 1}>
           {pageItems.map(({ text, link }, index) => {
             const number = startIndex + index + 1;
-            return (
-              <li key={number} data-linked={Boolean(link)}>
+            const content = (
+              <>
                 <span className="wishlist-slot" aria-hidden="true">{number}</span>
-                <div className="wishlist-item">
+                <span className="wishlist-item">
                   <GiftText text={text} />
-                </div>
+                </span>
                 {link && (
-                  <a className="wishlist-link-control" href={link} target="_blank" rel="noopener noreferrer"
-                    aria-label={`Open link for gift idea ${number}`} title="Open gift link">
+                  <span className="wishlist-link-control" aria-hidden="true">
                     <WishlistLinkIcon />
-                  </a>
+                  </span>
                 )}
+              </>
+            );
+            return (
+              <li key={number}>
+                {link ? (
+                  <a className="wishlist-row" href={link} target="_blank" rel="noopener noreferrer" title="Open gift link in a new tab">
+                    {content}
+                  </a>
+                ) : <div className="wishlist-row">{content}</div>}
               </li>
             );
           })}
