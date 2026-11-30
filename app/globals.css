@@ -1205,7 +1205,7 @@ body {
   border: 0;
   background: transparent;
   color: var(--mint);
-  font: 400 7px/1.35 var(--font-pixel);
+  font: 400 6px/1.35 var(--font-pixel);
   text-transform: uppercase;
   cursor: pointer;
 }
@@ -1233,6 +1233,7 @@ body {
 .avatar-reset-icon {
   width: 16px;
   height: 16px;
+  scale: 0.75;
   background: currentColor;
   clip-path: path("M5 1H7V3H5V5H3V7H5V9H7V11H5V9H3V7H1V5H3V3H5Z M3 5H11V6H13V8H15V12H13V14H11V15H6V13H11V12H13V9H11V7H3Z");
 }
