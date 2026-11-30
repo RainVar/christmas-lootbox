@@ -97,7 +97,7 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster, kind: 
   const titleFont = `16px ${font}`;
   const subtitleFont = `10px ${font}`;
   const nameFont = `10px ${font}`;
-  const statusFont = "700 8px system-ui, sans-serif";
+  const statusFont = "700 9px system-ui, sans-serif";
   const outline = color("--outline");
   const cream = color("--cream");
   const mint = color("--mint");
@@ -169,11 +169,11 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster, kind: 
 
       context.font = nameFont;
       context.fillStyle = complete ? "#d1d6cd" : cream;
-      const nameY = row.y + nameTop - (complete ? 0 : 3);
+      const nameY = row.y + nameTop;
       lines.forEach((line, index) => context.fillText(line, center, nameY + nameLineHeight * (index + 0.5)));
       if (!complete) {
         const badgeX = Math.round(center - badgeWidth / 2);
-        const badgeY = row.y + row.height - badgeHeight - 1;
+        const badgeY = row.y;
         context.fillStyle = "#937249";
         context.fillRect(badgeX, badgeY, badgeWidth, badgeHeight);
         context.fillStyle = "#453827";
