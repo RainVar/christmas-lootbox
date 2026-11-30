@@ -203,11 +203,13 @@
 
 .studio-roster-title {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) 160px;
+  min-height: 44px;
 }
 
-.studio-roster-title .guest-progress-toggle {
+.studio-roster-title .guest-progress-toolbar {
   grid-column: 3;
+  justify-self: end;
 }
 
 .studio-roster-heading {
@@ -226,14 +228,24 @@
   font-size: 8px;
 }
 
+@media (max-width: 560px) {
+  .studio-roster-title {
+    position: relative;
+    grid-template-columns: auto minmax(0, 1fr) 44px;
+  }
+
+  .studio-roster-title .guest-progress-toolbar {
+    position: absolute;
+    inset-block-start: -24px;
+    inset-inline-end: 0;
+    grid-column: auto;
+  }
+}
+
 .studio-guest-list {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.studio-roster .guest-progress-actions {
-  margin-bottom: 12px;
 }
 
 .studio-guest-button {

@@ -6,7 +6,7 @@ import { defaultAvatar, getRandomAvatarPreset, type AvatarLook } from "./avatar-
 import CardSurface from "./card-surface";
 import { createDraw, demoGuests } from "./draw";
 import { formatGiftBudget, type GiftBudget } from "./gift-budget";
-import { GuestProgressActions, GuestProgressToggle, useGuestProgress } from "./guest-progress-controls";
+import { GuestProgressFeedback, GuestProgressToolbar, useGuestProgress } from "./guest-progress-controls";
 import {
   getWishlistItems, guestsWithPendingProgress, isDrawCode, prepareWishlist,
   type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster, type WishlistItem,
@@ -458,9 +458,9 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
           <>
             <div className="guest-selection-heading" data-progress-toggle={!isDemo || undefined}>
               <h1 id="exchange-title" ref={title} tabIndex={-1}>Who are you?</h1>
-              {!isDemo && <GuestProgressToggle progress={guestProgress} disabled={busy} />}
+              {!isDemo && <GuestProgressToolbar progress={guestProgress} disabled={busy} />}
             </div>
-            <GuestProgressActions progress={guestProgress} disabled={busy} />
+            <GuestProgressFeedback progress={guestProgress} disabled={busy} />
             {guestCaption && <p className="screen-caption" id="guest-caption">{guestCaption}</p>}
             <form className="guest-form" onSubmit={confirmGuest}>
               <div

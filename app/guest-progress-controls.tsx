@@ -80,33 +80,50 @@ export function useGuestProgress(roster: SharedGuestRoster | null, onRoster: (ro
 }
 
 type GuestProgress = ReturnType<typeof useGuestProgress>;
+type ProgressControlsProps = { progress: GuestProgress; disabled?: boolean };
 
-export function GuestProgressToggle({ progress, disabled }: { progress: GuestProgress; disabled?: boolean }) {
+function DownloadGlyph() {
   return (
-    <button className="game-button game-button--secondary guest-progress-toggle" type="button" disabled={disabled}
-      aria-label="Guest progress" aria-pressed={progress.visible} title="Guest progress" onClick={progress.toggle}>
-      ?
-    </button>
+    <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" shapeRendering="crispEdges" aria-hidden="true">
+      <path d="M4 0h2v4h2v1H7v1H6v1H4V6H3V5H2V4h2ZM1 7h1v2h6V7h1v3H1Z" />
+    </svg>
   );
 }
 
-export function GuestProgressActions({ progress, disabled }: { progress: GuestProgress; disabled?: boolean }) {
-  if (!progress.visible) return null;
+export function GuestProgressToolbar({ progress, disabled }: ProgressControlsProps) {
+  return (
+    <div className="guest-progress-toolbar" aria-busy={progress.busy !== null}>
+      {progress.visible && (
+        <>
+          <button className="game-button game-button--secondary" type="button"
+            aria-label="Download full list" title="Download full list PNG"
+            disabled={disabled || Boolean(progress.busy) || !progress.current?.guests.length}
+            onClick={() => void progress.loadProgress("full")}>
+            <DownloadGlyph /> All
+          </button>
+          <button className="game-button game-button--secondary" type="button"
+            aria-label="Download pending only" title="Download pending guests PNG"
+            disabled={disabled || Boolean(progress.busy) || !progress.pending?.size}
+            onClick={() => void progress.loadProgress("pending")}>
+            <DownloadGlyph /> Pending
+          </button>
+        </>
+      )}
+      <button className="game-button game-button--secondary guest-progress-toggle" type="button" disabled={disabled}
+        aria-label="Guest progress" aria-pressed={progress.visible} title="Guest progress" onClick={progress.toggle}>
+        ?
+      </button>
+    </div>
+  );
+}
+
+export function GuestProgressFeedback({ progress, disabled }: ProgressControlsProps) {
+  if (!progress.visible || !progress.error) return null;
 
   return (
-    <div className="guest-progress-actions" aria-busy={progress.busy !== null}>
-      <button className="game-button game-button--secondary" type="button"
-        disabled={disabled || Boolean(progress.busy) || !progress.current?.guests.length}
-        onClick={() => void progress.loadProgress("full")}>
-        {progress.busy === "full" ? "Preparing PNG…" : "Download full list"}
-      </button>
-      <button className="game-button game-button--secondary" type="button"
-        disabled={disabled || Boolean(progress.busy) || !progress.pending?.size}
-        onClick={() => void progress.loadProgress("pending")}>
-        {progress.busy === "pending" ? "Preparing PNG…" : "Download pending only"}
-      </button>
-      {progress.error && <p className="guest-progress-error" role="alert">{progress.error}</p>}
-      {progress.error && !progress.current && (
+    <div className="guest-progress-feedback">
+      <p role="alert">{progress.error}</p>
+      {!progress.current && (
         <button className="game-button game-button--secondary guest-progress-retry" type="button"
           disabled={disabled || Boolean(progress.busy)} onClick={() => void progress.loadProgress()}>Retry</button>
       )}

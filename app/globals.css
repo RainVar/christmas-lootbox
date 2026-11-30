@@ -704,8 +704,10 @@ body {
 }
 
 .guest-selection-heading[data-progress-toggle] {
+  position: relative;
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
+  min-height: 44px;
   align-items: center;
   gap: 4px;
 }
@@ -714,12 +716,35 @@ body {
   grid-column: 2;
 }
 
-.guest-progress-toggle {
-  width: 44px;
-  min-height: 44px;
+.guest-selection-heading .guest-progress-toolbar {
+  position: absolute;
+  inset-block-start: -29px;
+  inset-inline-end: 0;
+}
+
+.guest-progress-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  width: max-content;
+}
+
+.guest-progress-toolbar .game-button {
+  flex: 0 0 auto;
+  gap: 3px;
+  width: auto;
+  min-height: 26px;
   margin: 0;
+  padding: 3px 5px;
+  font-size: 7px;
+  white-space: nowrap;
+}
+
+.guest-progress-toolbar .guest-progress-toggle {
+  width: 26px;
   padding: 0;
-  font-size: 16px;
+  font-size: 12px;
 }
 
 .guest-progress-toggle[aria-pressed="true"]:not(:disabled) {
@@ -730,32 +755,27 @@ body {
   --button-ink: var(--outline);
 }
 
-.guest-progress-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.guest-progress-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
   gap: 8px;
-  width: min(100%, 356px);
-  margin: 12px auto 0;
+  margin: 8px 0;
 }
 
-.guest-progress-actions .game-button {
-  width: 100%;
-  margin: 0;
-  padding-inline: 6px;
-  font-size: 8px;
-}
-
-.guest-progress-error {
-  grid-column: 1 / -1;
+.guest-progress-feedback p {
   margin: 0;
   color: #ffcfbc;
   font: 600 13px/1.4 system-ui, sans-serif;
 }
 
-.guest-progress-actions .guest-progress-retry {
-  grid-column: 1 / -1;
+.guest-progress-feedback .guest-progress-retry {
   width: auto;
-  justify-self: center;
+  min-height: 26px;
+  margin: 0;
+  padding: 3px 6px;
+  font-size: 8px;
 }
 
 .draw-actions .draw-button {
@@ -994,16 +1014,22 @@ body {
   overflow-wrap: anywhere;
 }
 
+.guest-tile:has(> .guest-tile-status) .guest-name {
+  padding-block: 1px 11px;
+}
+
 .guest-tile-status {
   position: absolute;
   z-index: 1;
-  inset: 6px auto auto 6px;
+  inset: auto auto 0 50%;
+  translate: -50% 0;
   max-width: calc(100% - 12px);
-  padding: 1px 4px;
+  padding: 0 4px;
   border: 1px solid #937249;
   background: #453827;
   color: #ffe0a3;
-  font: 700 10px/1.2 system-ui, sans-serif;
+  font: 700 9px/10px system-ui, sans-serif;
+  white-space: nowrap;
   pointer-events: none;
 }
 

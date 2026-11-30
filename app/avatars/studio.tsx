@@ -7,7 +7,7 @@ import { bodyTypes, defaultAvatar, getDefaultAvatar, type AvatarLook } from "../
 import { checkDrawAssignments, manageDraw, type DrawIntent } from "../draw/start/actions";
 import DrawControls from "../draw/start/draw-start-form";
 import { parseGiftBudgetInputs } from "../gift-budget";
-import { GuestProgressActions, GuestProgressToggle, useGuestProgress } from "../guest-progress-controls";
+import { GuestProgressFeedback, GuestProgressToolbar, useGuestProgress } from "../guest-progress-controls";
 import { formatGuestReminder, useGuestReminderCopy } from "../guest-reminder";
 import {
   guestsWithPendingProgress, maxEventNameLength, maxGuestNameLength, parseGuestRoster, serializeGuests,
@@ -439,9 +439,9 @@ export default function Studio() {
               )}
             </div>
           )}
-          <GuestProgressToggle progress={guestProgress} disabled={disabled} />
+          <GuestProgressToolbar progress={guestProgress} disabled={disabled} />
         </div>
-        <GuestProgressActions progress={guestProgress} disabled={disabled} />
+        <GuestProgressFeedback progress={guestProgress} disabled={disabled} />
         <p className="studio-live-status" role="status">{reminderRefresh === "complete" ? "Guest progress refreshed." : ""}</p>
         {reminderRefresh && typeof reminderRefresh === "object" && (
           <p className="studio-notice" role="alert" data-error>{reminderRefresh.error}</p>

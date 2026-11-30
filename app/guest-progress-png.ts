@@ -10,7 +10,7 @@ const tileWidth = (width - 2 * padding - (columns - 1) * gap) / columns;
 const portraitHeight = 72;
 const nameTop = 79;
 const nameLineHeight = 16;
-const badgeHeight = 16;
+const badgeHeight = 11;
 const portraitColors = [
   ["#477961", "#2b5545"],
   ["#506f79", "#314d55"],
@@ -97,7 +97,7 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster, kind: 
   const titleFont = `16px ${font}`;
   const subtitleFont = `10px ${font}`;
   const nameFont = `10px ${font}`;
-  const statusFont = "700 10px system-ui, sans-serif";
+  const statusFont = "700 8px system-ui, sans-serif";
   const outline = color("--outline");
   const cream = color("--cream");
   const mint = color("--mint");
@@ -169,17 +169,18 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster, kind: 
 
       context.font = nameFont;
       context.fillStyle = complete ? "#d1d6cd" : cream;
-      lines.forEach((line, index) => context.fillText(line, center, row.y + nameTop + nameLineHeight * (index + 0.5)));
+      const nameY = row.y + nameTop - (complete ? 0 : 3);
+      lines.forEach((line, index) => context.fillText(line, center, nameY + nameLineHeight * (index + 0.5)));
       if (!complete) {
-        const badgeX = x + 8;
-        const badgeY = row.y + 8;
+        const badgeX = Math.round(center - badgeWidth / 2);
+        const badgeY = row.y + row.height - badgeHeight - 1;
         context.fillStyle = "#937249";
         context.fillRect(badgeX, badgeY, badgeWidth, badgeHeight);
         context.fillStyle = "#453827";
         context.fillRect(badgeX + 1, badgeY + 1, badgeWidth - 2, badgeHeight - 2);
         context.fillStyle = "#ffe0a3";
         context.font = statusFont;
-        context.fillText(status, badgeX + badgeWidth / 2, badgeY + badgeHeight / 2);
+        context.fillText(status, center, badgeY + badgeHeight / 2);
       }
     });
   }
