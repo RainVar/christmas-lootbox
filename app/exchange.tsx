@@ -456,7 +456,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
 
         {screen === "guests" && (
           <>
-            <div className="guest-selection-heading" data-progress-toggle={!isDemo || undefined}>
+            <div className="guest-selection-heading">
               <h1 id="exchange-title" ref={title} tabIndex={-1}>Who are you?</h1>
               {!isDemo && <GuestProgressToolbar progress={guestProgress} disabled={busy} />}
             </div>

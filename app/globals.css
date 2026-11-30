@@ -703,17 +703,8 @@ body {
   margin: 0;
 }
 
-.guest-selection-heading[data-progress-toggle] {
+.guest-selection-heading {
   position: relative;
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  min-height: 44px;
-  align-items: center;
-  gap: 4px;
-}
-
-.guest-selection-heading[data-progress-toggle] h1 {
-  grid-column: 2;
 }
 
 .guest-selection-heading .guest-progress-toolbar {
