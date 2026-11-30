@@ -66,25 +66,28 @@ export const hairStyleGroups = [
     label: "Short",
     keys: [
       "crop", "lowFade", "side", "middle", "quiff", "pixie", "slickBack", "fauxHawk", "flatTop", "spiky", "sideSweep",
-      "crewCut", "pompadour", "shavedSide",
+      "crewCut", "pompadour", "shavedSide", "caesar", "mohawk", "undercut", "ducktail",
     ],
   },
   {
     label: "Curls",
-    keys: ["curls", "curlyFade", "messy", "afro", "puffs", "fingerCoils", "curlyBob", "highPuff", "ringlets", "curlFringe", "fingerWaves"],
+    keys: [
+      "curls", "curlyFade", "messy", "afro", "puffs", "fingerCoils", "curlyBob", "highPuff", "ringlets", "curlFringe",
+      "fingerWaves", "coiledFro", "sidePuff", "taperedTwists", "curlShag",
+    ],
   },
   {
     label: "Bobs & long hair",
     keys: [
       "bob", "lob", "long", "waves", "curtain", "bluntBangs", "asymmetricBob", "locs", "himeCut", "wolfCut", "flippedBob",
-      "aLineBob", "longSidePart",
+      "aLineBob", "longSidePart", "butterflyCut", "pageboy", "jellyfish", "longFeathered",
     ],
   },
   {
     label: "Ponytails & braids",
     keys: [
       "ponytail", "bun", "braid", "twinBraids", "spaceBuns", "lowSidePonytail", "lowBun", "pigtails", "cornrows",
-      "halfUp", "crownBraid", "bubblePonytail",
+      "halfUp", "crownBraid", "bubblePonytail", "braidedBun", "highPigtails", "fishtail", "lowTwinBuns",
     ],
   },
   { label: "Shaved", keys: ["buzz", "bald"] },
@@ -107,6 +110,10 @@ export const hairStyles = {
   crewCut: "Crew cut",
   pompadour: "Pompadour",
   shavedSide: "Side shave",
+  caesar: "Caesar crop",
+  mohawk: "Mohawk",
+  undercut: "Disconnected undercut",
+  ducktail: "Ducktail",
   curls: "Short curls",
   curlyFade: "Curly fade",
   messy: "Tousled curls",
@@ -118,6 +125,10 @@ export const hairStyles = {
   ringlets: "Long ringlets",
   curlFringe: "Curly fringe",
   fingerWaves: "Finger waves",
+  coiledFro: "Coiled afro",
+  sidePuff: "Side puff",
+  taperedTwists: "Tapered twists",
+  curlShag: "Curly shag",
   bob: "Bob",
   lob: "Long bob",
   long: "Long straight hair",
@@ -131,6 +142,10 @@ export const hairStyles = {
   flippedBob: "Flipped bob",
   aLineBob: "A-line bob",
   longSidePart: "Long side part",
+  butterflyCut: "Butterfly cut",
+  pageboy: "Pageboy",
+  jellyfish: "Jellyfish cut",
+  longFeathered: "Long feathered layers",
   ponytail: "Ponytail",
   bun: "High bun",
   braid: "Side braid",
@@ -143,6 +158,10 @@ export const hairStyles = {
   halfUp: "Half-up knot",
   crownBraid: "Crown braid",
   bubblePonytail: "Bubble ponytail",
+  braidedBun: "Braided bun",
+  highPigtails: "High pigtails",
+  fishtail: "Fishtail braid",
+  lowTwinBuns: "Low twin buns",
   buzz: "Buzz cut",
   bald: "Bald",
 } satisfies Record<Hairstyle, string>;
@@ -166,6 +185,29 @@ export const hairColors = {
   green: { label: "Forest", base: "#3e7452", light: "#7caa6a", shade: "#284c39" },
 } as const;
 
+export const extraEyewearOptions = {
+  thinRectangle: "Thin rectangle frames",
+  roundedRectangle: "Rounded rectangles",
+  wireOval: "Oval wire frames",
+  hexagon: "Hexagon frames",
+  octagon: "Octagon frames",
+  halfRim: "Silver half-rims",
+  rimless: "Rimless glasses",
+  browline: "Browline glasses",
+  catEye: "Cat-eye glasses",
+  oversizedRound: "Oversized rounds",
+  bookish: "Bookish frames",
+  halfMoon: "Half-moon readers",
+  tortoiseshell: "Tortoiseshell glasses",
+  clearFrames: "Clear frames",
+  navySport: "Navy sports glasses",
+  amberDriving: "Amber driving glasses",
+  glacier: "Glacier goggles",
+  roseTint: "Rose-tinted glasses",
+  rainbowVisor: "Rainbow visor",
+  pixelShades: "Stair-step shades",
+} as const;
+
 export const eyewearOptions = {
   none: "None",
   round: "Round glasses",
@@ -177,7 +219,16 @@ export const eyewearOptions = {
   aviators: "Amber aviators",
   monocle: "Gold monocle",
   visor: "Neon visor",
+  ...extraEyewearOptions,
 } as const;
+
+export const eyewearGroups = [
+  { label: "Glasses", keys: ["none", "round", "square", "thinRectangle", "roundedRectangle", "wireOval", "hexagon",
+    "octagon", "halfRim", "rimless", "browline", "catEye", "oversizedRound", "bookish", "halfMoon",
+    "tortoiseshell", "clearFrames", "monocle"] },
+  { label: "Tinted & sport", keys: ["shades", "aviators", "navySport", "amberDriving", "roseTint", "ski", "glacier", "visor"] },
+  { label: "Novelty", keys: ["stars", "hearts", "rainbowVisor", "pixelShades"] },
+] as const satisfies readonly { label: string; keys: readonly (keyof typeof eyewearOptions)[] }[];
 
 export const headwearOptions = {
   none: "None",
@@ -194,6 +245,12 @@ export const headwearOptions = {
   partyHat: "Confetti party hat",
   catEars: "Cat ears",
   flowerCrown: "Daisy crown",
+  bucketHat: "Bucket hat",
+  cowboyHat: "Cowboy hat",
+  bunnyEars: "Bunny ears",
+  ushanka: "Fur trapper hat",
+  wizardHat: "Wizard hat",
+  knitHeadband: "Knit headband",
 } as const;
 
 export const accessoryOptions = {
@@ -240,6 +297,43 @@ export const accessoryOptions = {
   headsetMic: "Headset mic",
   eyePatch: "Eye patch",
   furStole: "Faux fur stole",
+  silverStuds: "Silver stud earrings",
+  bellEarrings: "Bell earrings",
+  starPendant: "Star pendant",
+  ruffleCollar: "Ruffle collar",
+  festiveRibbon: "Festive ribbon",
+  sprigClip: "Evergreen hair clip",
+} as const;
+
+export const extraFaceDetails = {
+  noseFreckles: "Nose freckles",
+  heavyFreckles: "Heavy freckles",
+  peachBlush: "Peach blush",
+  underEyeBlush: "Under-eye blush",
+  sunKissed: "Sun-kissed cheeks",
+  cheekDimples: "Dimples",
+  doubleMoles: "Double beauty marks",
+  pinkLipTint: "Pink lip tint",
+  berryLipstick: "Berry lipstick",
+  wingedLiner: "Winged eyeliner",
+  silverEyeshadow: "Silver eyeshadow",
+  goldEyeshadow: "Gold eyeshadow",
+  faceGlitter: "Face glitter",
+  starSticker: "Star cheek sticker",
+  heartSticker: "Heart cheek sticker",
+  snowflakeSticker: "Snowflake cheek sticker",
+  cheekBandage: "Cheek bandage",
+  smallScar: "Small cheek scar",
+  stubble: "Stubble",
+  chinstrap: "Chinstrap beard",
+  handlebar: "Handlebar mustache",
+  pencilMustache: "Pencil mustache",
+  sideburns: "Sideburns",
+  soulPatch: "Soul patch",
+  septumRing: "Septum ring",
+  lipRing: "Lip ring",
+  eyebrowStud: "Eyebrow stud",
+  browNotch: "Eyebrow notch",
 } as const;
 
 export const faceDetails = {
@@ -252,7 +346,17 @@ export const faceDetails = {
   mole: "Beauty mark",
   stud: "Nose stud",
   goatee: "Goatee",
+  ...extraFaceDetails,
 } as const;
+
+export const faceDetailGroups = [
+  { label: "Cheeks & marks", keys: ["none", "freckles", "noseFreckles", "heavyFreckles", "blush", "peachBlush", "underEyeBlush",
+    "sunKissed", "cheekDimples", "mole", "doubleMoles", "browNotch", "smallScar", "bandage", "cheekBandage"] },
+  { label: "Makeup & stickers", keys: ["pinkLipTint", "berryLipstick", "wingedLiner", "silverEyeshadow", "goldEyeshadow", "faceGlitter",
+    "starSticker", "heartSticker", "snowflakeSticker"] },
+  { label: "Piercings", keys: ["stud", "septumRing", "lipRing", "eyebrowStud"] },
+  { label: "Facial hair", keys: ["mustache", "pencilMustache", "handlebar", "beard", "stubble", "chinstrap", "goatee", "sideburns", "soulPatch"] },
+] as const satisfies readonly { label: string; keys: readonly (keyof typeof faceDetails)[] }[];
 
 export type AvatarLook = {
   body: keyof typeof bodyTypes;

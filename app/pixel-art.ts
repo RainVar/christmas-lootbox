@@ -1,15 +1,8 @@
 import { hairColors, outfitColors, skinTones, type AvatarLook } from "./avatar-options";
 import { accessoryArt, headwearArt, type Block, type Cosmetic } from "./avatar-cosmetics";
-
-type Hair = {
-  front: readonly Block[];
-  back?: readonly Block[];
-  light?: readonly Block[];
-  shade?: readonly Block[];
-  fade?: readonly Block[];
-  fadeEdge?: readonly Block[];
-  ties?: readonly Block[];
-};
+import { additionalEyewearArt } from "./avatar-eyewear";
+import { additionalFaceDetailArt, type DetailColor } from "./avatar-face-details";
+import { additionalHairArt, type Hair } from "./avatar-hairstyles";
 
 const edge = "#28212e";
 
@@ -454,6 +447,7 @@ const hairShapes: Record<AvatarLook["hair"], Hair> = {
     ties: [[24, 7, 2, 2], [25, 16, 4], [25, 22, 4], [25, 27, 3]],
   },
   bald: { front: [] },
+  ...additionalHairArt,
 };
 
 function createPainter(ctx: CanvasRenderingContext2D) {
@@ -532,6 +526,20 @@ function paintEyes({ layer }: Painter) {
 function paintFaceDetail(look: AvatarLook, { block, layer }: Painter) {
   const skin = skinTones[look.skin];
   const color = hairColors[look.color];
+  const art = additionalFaceDetailArt[look.detail];
+
+  if (art) {
+    const palette: Partial<Record<DetailColor, string>> = {
+      skinBase: skin.base,
+      skinLight: skin.light,
+      skinShade: skin.shade,
+      hairBase: color.base,
+      hairLight: color.light,
+      hairShade: color.shade,
+    };
+    for (const [fill, blocks] of art) layer(palette[fill] ?? fill, blocks);
+    return;
+  }
 
   switch (look.detail) {
     case "freckles":
@@ -584,6 +592,12 @@ function paintHairFront(ctx: CanvasRenderingContext2D, hair: Hair, color: HairCo
 }
 
 function paintEyewear(eyewear: AvatarLook["eyewear"], { layer }: Painter) {
+  const art = additionalEyewearArt[eyewear];
+  if (art) {
+    for (const [fill, blocks] of art) layer(fill, blocks);
+    return;
+  }
+
   switch (eyewear) {
     case "round":
       layer("#f5ce77", [[11, 13, 3], [19, 13, 3], [10, 14, 1, 4], [14, 14, 1, 4], [18, 14, 1, 4], [22, 14, 1, 4], [11, 18, 3], [19, 18, 3], [15, 15, 3]]);
