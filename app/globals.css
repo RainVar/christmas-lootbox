@@ -383,6 +383,26 @@ body {
   text-transform: uppercase;
 }
 
+.welcome-caption a {
+  color: inherit;
+  text-decoration: none;
+  cursor: inherit;
+}
+
+.welcome-caption a:focus-visible {
+  color: var(--cream);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.welcome-roster-placeholder {
+  visibility: hidden;
+}
+
+.welcome-wishlists.welcome-roster-placeholder {
+  min-height: 30px;
+}
+
 .welcome-wishlists {
   display: flex;
   align-items: center;

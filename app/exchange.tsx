@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import AvatarFields from "./avatar-fields";
 import { defaultAvatar, getRandomAvatarPreset, type AvatarLook } from "./avatar-options";
 import CardSurface from "./card-surface";
@@ -56,7 +57,11 @@ function GiftScene({ opened = false, animateOpening = false, shake }: {
   );
 }
 
-export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
+export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }: {
+  demoDrawOpen: boolean;
+  initialRoster?: SharedGuestRoster | null;
+  pendingRoster?: Promise<SharedGuestRoster | null | undefined>;
+}) {
   const [{ screen, direction }, setNavigation] = useState<{ screen: Screen; direction: Direction }>({
     screen: "welcome",
     direction: "forward",
@@ -75,6 +80,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const [recipient, setRecipient] = useState<Guest | null>(null);
   const [revealCode, setRevealCode] = useState<string | null>(null);
   const [pullStep, setPullStep] = useState(0);
+  const [pullAnimationDone, setPullAnimationDone] = useState(false);
   const [demoCustomizations, setDemoCustomizations] = useState<Record<string, GuestCustomization>>({});
   const [draftAvatar, setDraftAvatar] = useState<AvatarLook>(defaultAvatar);
   const [draftWishlist, setDraftWishlist] = useState<WishlistItem[]>([]);
@@ -82,15 +88,18 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const [unanswered, setUnanswered] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [welcomeRoster, setWelcomeRoster] = useState<SharedGuestRoster | null>(null);
-  const [guestListRoster, setGuestListRoster] = useState<SharedGuestRoster | null>(null);
-  const guestProgress = useGuestProgress(guestListRoster, (roster) => {
+  const [welcomeRoster, setWelcomeRoster] = useState(initialRoster);
+  const [welcomeLoading, setWelcomeLoading] = useState(Boolean(pendingRoster));
+  const [guestListRoster, setGuestListRoster] = useState<SharedGuestRoster | null>(initialRoster ?? null);
+  const applyRoster = useCallback((roster: SharedGuestRoster) => {
+    setWelcomeRoster(roster);
     setGuestListRoster(roster);
     setGuests(roster.guests);
     setSharedDrawStatus(roster.drawStatus);
     setGiftBudget(roster.giftBudget);
-  }, screen === "guests");
-  const welcomeRosterRequest = useRef<ReturnType<typeof loadRoster> | null>(null);
+  }, []);
+  const guestProgress = useGuestProgress(guestListRoster, applyRoster, screen === "guests");
+  const welcomeRosterRequest = useRef(pendingRoster);
   const title = useRef<HTMLHeadingElement>(null);
   const previousScreen = useRef<Screen>("welcome");
   const guest = guests.find(({ id }) => id === guestId);
@@ -124,9 +133,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   }, [setScreen]);
 
   const applyGuestRoster = useCallback((roster: SharedGuestRoster, id: string) => {
-    setGuests(roster.guests);
-    setSharedDrawStatus(roster.drawStatus);
-    setGiftBudget(roster.giftBudget);
+    applyRoster(roster);
     if (!roster.guests.some((entry) => entry.id === id)) {
       returnToGuests();
       setError("This guest is no longer on the roster. Choose your name again.");
@@ -135,17 +142,23 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     setSharedHasPulled(roster.hasPulled ?? false);
     setSharedCanViewOnce(roster.canViewOnce ?? false);
     return true;
-  }, [returnToGuests]);
+  }, [applyRoster, returnToGuests]);
 
   useEffect(() => {
     if (screen !== "welcome") return;
+    const request = welcomeRosterRequest.current;
+    if (!request) return;
     let active = true;
-    const request = welcomeRosterRequest.current ??= loadRoster();
-    request.then((roster) => {
-      if (active) setWelcomeRoster(roster);
-    }, () => {
-      if (welcomeRosterRequest.current === request) welcomeRosterRequest.current = null;
-    });
+    function finish(roster?: SharedGuestRoster | null) {
+      if (!active) return;
+      if (roster !== undefined) {
+        setWelcomeRoster(roster);
+        setGuestListRoster(roster);
+      }
+      welcomeRosterRequest.current = undefined;
+      setWelcomeLoading(false);
+    }
+    void request.then(finish, () => finish());
     return () => { active = false; };
   }, [screen]);
 
@@ -207,34 +220,41 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   }, [screen, isDemo, drawStatus, guestId, messageView]);
 
   useEffect(() => {
-    if (screen !== "drawing") return;
+    if (screen !== "drawing" || pullAnimationDone) return;
 
     const timer = window.setTimeout(() => {
       if (pullStep === lastPullStep) {
-        setScreen("result");
+        setPullAnimationDone(true);
       } else {
         setPullStep(pullStep + 1);
       }
     }, pullMessages[pullStep].duration);
 
     return () => window.clearTimeout(timer);
-  }, [screen, pullStep, setScreen]);
+  }, [screen, pullStep, pullAnimationDone]);
+
+  useEffect(() => {
+    if (screen === "drawing" && pullAnimationDone && recipient && revealCode) setScreen("result");
+  }, [screen, pullAnimationDone, recipient, revealCode, setScreen]);
 
   async function enterExchange() {
     setError("");
     setBusy(true);
     try {
-      const roster = await (welcomeRosterRequest.current ??= loadRoster());
-      setGuestListRoster(roster);
-      setGuests(roster?.guests.length ? roster.guests : demoGuests);
-      setSharedDrawStatus(roster?.drawStatus ?? "closed");
-      setGiftBudget(roster?.giftBudget);
+      const roster = welcomeRoster === undefined ? await welcomeRosterRequest.current : welcomeRoster;
+      const latest = roster === undefined ? await loadRoster() : roster;
+      setWelcomeRoster(latest);
+      setGuestListRoster(latest);
+      setGuests(latest?.guests.length ? latest.guests : demoGuests);
+      setSharedDrawStatus(latest?.drawStatus ?? "closed");
+      setGiftBudget(latest?.giftBudget);
       setGuestId(null);
       setScreen("guests");
     } catch (error) {
       setError(error instanceof Error ? error.message : "Couldn’t load the guest roster.");
     } finally {
-      welcomeRosterRequest.current = null;
+      welcomeRosterRequest.current = undefined;
+      setWelcomeLoading(false);
       setBusy(false);
     }
   }
@@ -264,6 +284,14 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
     if (!guest || busy || !canPull) return;
     setError("");
     setBusy(true);
+    const animate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setRecipient(null);
+    setRevealCode(null);
+    if (animate) {
+      setPullStep(0);
+      setPullAnimationDone(false);
+      setScreen("drawing");
+    }
     try {
       if (isDemo) {
         const draw = demoDraw ?? createDraw(demoGuests);
@@ -277,14 +305,13 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
         setRecipient(match);
         setRevealCode(code);
         setSharedHasPulled(true);
+        if (guestListRoster?.pendingDrawGuestIds?.includes(guest.id)) {
+          applyRoster({ ...guestListRoster, pendingDrawGuestIds: guestListRoster.pendingDrawGuestIds.filter((id) => id !== guest.id) });
+        }
       }
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        setScreen("result");
-      } else {
-        setPullStep(0);
-        setScreen("drawing");
-      }
+      if (!animate) setScreen("result");
     } catch (error) {
+      if (animate) setScreen("pull", "back");
       if (error instanceof RosterRequestError && error.code === "already-pulled") {
         setSharedHasPulled(true);
         return;
@@ -384,9 +411,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
         }));
       } else {
         const roster = await updateRoster({ action: "edit", id: guest.id, changes: customization });
-        setGuests(roster.guests);
-        setSharedDrawStatus(roster.drawStatus);
-        setGiftBudget(roster.giftBudget);
+        applyRoster(roster);
       }
       setScreen(returnScreen);
     } catch (error) {
@@ -417,6 +442,11 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
       {screen === "welcome" && welcomeRoster?.eventName && (
         <div className="welcome-event-shadow"><p className="welcome-event">{welcomeRoster.eventName}</p></div>
       )}
+      {screen === "welcome" && welcomeLoading && (
+        <div className="welcome-event-shadow welcome-roster-placeholder" aria-hidden="true">
+          <p className="welcome-event">&nbsp;</p>
+        </div>
+      )}
       {showGuestProfile && guest && (
         <div className="guest-profile">
           <PixelAvatar look={screen === "avatar" ? draftAvatar : guestAvatar ?? defaultAvatar}
@@ -446,7 +476,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
               <span>Manito</span>{" "}
               <span>Manita</span>
             </h1>
-            <p className="welcome-caption">Secret Santa</p>
+            <p className="welcome-caption"><Link href="/admin" prefetch={false}>Secret Santa</Link></p>
             <button className="game-button" onClick={enterExchange} disabled={busy}>
               {busy ? "Loading guests…" : "Enter"}<span className="button-arrow" aria-hidden="true" />
             </button>
@@ -677,6 +707,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
       {pendingGuests.length > 0 && (
         <WelcomeGuestTicker drawOpen={drawHasStarted} eventName={welcomeRoster?.eventName} guests={pendingGuests} />
       )}
+      {screen === "welcome" && welcomeLoading && <div className="welcome-wishlists welcome-roster-placeholder" aria-hidden="true" />}
     </div>
   );
 
