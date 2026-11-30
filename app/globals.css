@@ -846,32 +846,17 @@ body {
   margin-top: 12px;
 }
 
-.wishlist-actions {
-  width: min(100%, 248px);
-  margin: 12px auto 0;
-}
-
-.wishlist-actions[data-messages] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 48px;
-  gap: 8px;
-}
-
-.wishlist-actions .game-button {
-  width: 100%;
-  min-height: 48px;
-  margin: 0;
-}
-
 .message-button {
   position: relative;
-  padding: 0;
+  gap: 8px;
+  padding-inline: 30px;
 }
 
 .message-badge {
   position: absolute;
-  top: -2px;
-  right: -2px;
+  top: 50%;
+  right: 8px;
+  translate: 0 -50%;
   display: grid;
   place-items: center;
   width: 16px;
