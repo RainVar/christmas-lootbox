@@ -51,7 +51,7 @@ export function guestPortrait(look: AvatarLook, key: string) {
     const output = portrait.getContext("2d");
     if (!sourceContext || !output) return null;
 
-    paintAvatar(sourceContext, look);
+    paintAvatar(sourceContext, look, false);
     output.imageSmoothingEnabled = false;
     output.shadowColor = "#0a231d94";
     output.shadowOffsetX = 2;

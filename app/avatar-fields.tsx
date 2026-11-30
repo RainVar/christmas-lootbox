@@ -1,6 +1,6 @@
 import { type RefObject, useId, useState } from "react";
 import {
-  accessoryOptions, eyewearGroups, eyewearOptions, faceDetailGroups, faceDetails, faceShapes, hairColors,
+  accessoryOptions, avatarBackgrounds, eyewearGroups, eyewearOptions, faceDetailGroups, faceDetails, faceShapes, hairColors,
   hairStyleGroups, hairStyles, headwearOptions, outfitColors, outfitDesigns, skinTones, type AvatarLook,
 } from "./avatar-options";
 import AvatarPicker from "./avatar-picker";
@@ -50,6 +50,7 @@ export default function AvatarFields({ look, preview, onChange }: {
           {picker("hair", "Hairstyle", hairStyles, hairStyleGroups)}
           {picker("color", "Hair color", hairColorLabels)}
         </div>
+        {picker("background", "Background", avatarBackgrounds)}
       </div>
       <div className="avatar-option-group avatar-cosmetic-options" role="group" aria-labelledby={cosmeticsHeadingId}>
         <h2 id={cosmeticsHeadingId} className="avatar-section-heading">Cosmetics</h2>

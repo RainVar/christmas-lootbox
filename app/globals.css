@@ -1032,8 +1032,19 @@ body {
 }
 
 .guest-portrait .pixel-avatar {
+  position: relative;
   width: 64px;
   height: 64px;
+}
+
+.guest-avatar-background {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+  pointer-events: none;
 }
 
 .guest-name {
@@ -1093,6 +1104,10 @@ body {
 .guest-tile[data-progress-complete] :is(.pixel-avatar, .guest-initial) {
   filter: grayscale(1);
   opacity: 0.72;
+}
+
+.guest-tile[data-progress-complete] .guest-avatar-background {
+  filter: grayscale(1);
 }
 
 .guest-option:hover .guest-tile {

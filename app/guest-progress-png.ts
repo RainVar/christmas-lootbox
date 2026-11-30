@@ -1,4 +1,5 @@
 import { avatarPortraitKey, guestPortrait, guestPortraitSize } from "./avatar-sprites";
+import { paintAvatarBackground } from "./avatar-backgrounds";
 import { guestProgressLabel, guestsWithPendingProgress, type Guest, type SharedGuestRoster } from "./guest-roster";
 import { downloadCanvasPng, fillStepped, wrapText } from "./png-canvas";
 
@@ -45,18 +46,23 @@ function paintPortrait(
   const boxWidth = tileWidth - 2 * portraitInset;
   const center = x + tileWidth / 2;
   const artHeight = portraitHeight - portraitBorder;
-  const [light, dark] = grayscale ? ["#535b56", "#373f3a"] : portraitColors[column];
-  const background = context.createRadialGradient(center, top + 24, 0, center, top + 24, boxWidth * 0.7);
-  background.addColorStop(0, light);
-  background.addColorStop(1, dark);
-  context.fillStyle = background;
-  context.fillRect(left, top, boxWidth, portraitHeight);
+  const background = guest.avatar?.background ?? "default";
+  if (background === "default") {
+    const [light, dark] = grayscale ? ["#535b56", "#373f3a"] : portraitColors[column];
+    const gradient = context.createRadialGradient(center, top + 24, 0, center, top + 24, boxWidth * 0.7);
+    gradient.addColorStop(0, light);
+    gradient.addColorStop(1, dark);
+    context.fillStyle = gradient;
+    context.fillRect(left, top, boxWidth, portraitHeight);
 
-  context.save();
-  context.translate(left, top);
-  context.fillStyle = pattern;
-  context.fillRect(0, 0, boxWidth, portraitHeight);
-  context.restore();
+    context.save();
+    context.translate(left, top);
+    context.fillStyle = pattern;
+    context.fillRect(0, 0, boxWidth, portraitHeight);
+    context.restore();
+  } else {
+    paintAvatarBackground(context, background, left, top, boxWidth, artHeight, Boolean(grayscale));
+  }
   context.fillStyle = "#0a231d90";
   context.fillRect(left, top + artHeight, boxWidth, portraitBorder);
 

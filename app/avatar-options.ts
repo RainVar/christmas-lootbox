@@ -358,6 +358,30 @@ export const faceDetailGroups = [
   { label: "Facial hair", keys: ["mustache", "pencilMustache", "handlebar", "beard", "stubble", "chinstrap", "goatee", "sideburns", "soulPatch"] },
 ] as const satisfies readonly { label: string; keys: readonly (keyof typeof faceDetails)[] }[];
 
+export const avatarBackgrounds = {
+  default: "Default",
+  pineCheck: "Pine checker",
+  cocoaPlaid: "Cocoa plaid",
+  candyStripe: "Candy cane",
+  wrappingPaper: "Gift wrap",
+  fallingSnow: "Falling snow",
+  snowyPines: "Snowy pines",
+  aurora: "Northern lights",
+  starryNight: "Starry night",
+  moonrise: "Moonrise",
+  sunrise: "Sunrise",
+  sundown: "Desert sundown",
+  blueSky: "Blue sky",
+  springHills: "Spring hills",
+  ocean: "Ocean waves",
+  aquarium: "Aquarium",
+  sakura: "Cherry blossoms",
+  lavender: "Lavender field",
+  neonGrid: "Arcade grid",
+  confetti: "Confetti",
+  goldSparkle: "Gold sparkles",
+} as const;
+
 export type AvatarLook = {
   body: keyof typeof bodyTypes;
   outfit: keyof typeof outfitColors;
@@ -370,6 +394,7 @@ export type AvatarLook = {
   headwear: keyof typeof headwearOptions;
   accessory: keyof typeof accessoryOptions;
   detail: keyof typeof faceDetails;
+  background: keyof typeof avatarBackgrounds;
 };
 
 export const defaultAvatar: AvatarLook = {
@@ -384,6 +409,7 @@ export const defaultAvatar: AvatarLook = {
   headwear: "none",
   accessory: "none",
   detail: "none",
+  background: "default",
 };
 
 const defaultWomanAvatar: AvatarLook = {
@@ -458,12 +484,13 @@ const choices = {
   headwear: headwearOptions,
   accessory: accessoryOptions,
   detail: faceDetails,
+  background: avatarBackgrounds,
 } satisfies Record<keyof AvatarLook, object>;
 
 export function parseAvatarLook(value: unknown): AvatarLook | null {
   if (typeof value !== "object" || value === null) return null;
-  const { headwear, accessory, outfitDesign, faceShape } = defaultAvatar;
-  const look: Record<string, unknown> = { headwear, accessory, outfitDesign, faceShape, ...value };
+  const { headwear, accessory, outfitDesign, faceShape, background } = defaultAvatar;
+  const look: Record<string, unknown> = { headwear, accessory, outfitDesign, faceShape, background, ...value };
   if (look.outfit === undefined) look.outfit = look.body === "woman" ? defaultWomanAvatar.outfit : defaultAvatar.outfit;
   if (look.hair === "highFade") look.hair = "lowFade";
 

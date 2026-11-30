@@ -1,4 +1,5 @@
 import { hairColors, outfitColors, skinTones, type AvatarLook } from "./avatar-options";
+import { paintAvatarBackground } from "./avatar-backgrounds";
 import { accessoryArt, headwearArt, type Block, type Cosmetic } from "./avatar-cosmetics";
 import { additionalEyewearArt } from "./avatar-eyewear";
 import { additionalFaceDetailArt, type DetailColor } from "./avatar-face-details";
@@ -479,7 +480,7 @@ function createPainter(ctx: CanvasRenderingContext2D) {
 type Painter = ReturnType<typeof createPainter>;
 type HairColor = (typeof hairColors)[AvatarLook["color"]];
 export type AvatarPickerPart = "eyewear" | "headwear" | "accessory" | "hair" | "detail" |
-  "outfitDesign" | "outfit" | "faceShape" | "skin" | "color";
+  "outfitDesign" | "outfit" | "faceShape" | "skin" | "color" | "background";
 
 function paintPalette({ base, light, shade }: { base: string; light: string; shade: string }, { outline, layer }: Painter) {
   outline(base, [[8, 9, 16, 14]]);
@@ -650,6 +651,9 @@ export function paintAvatarItem(ctx: CanvasRenderingContext2D, look: AvatarLook,
   const painter = createPainter(ctx);
 
   switch (part) {
+    case "background":
+      paintAvatarBackground(ctx, look.background, 0, 0, 32, 32);
+      break;
     case "outfitDesign":
       paintOutfit(look, painter);
       break;
@@ -692,7 +696,7 @@ export function paintAvatarItem(ctx: CanvasRenderingContext2D, look: AvatarLook,
   }
 }
 
-export function paintAvatar(ctx: CanvasRenderingContext2D, look: AvatarLook) {
+export function paintAvatar(ctx: CanvasRenderingContext2D, look: AvatarLook, showBackground = true) {
   const skin = skinTones[look.skin];
   const color = hairColors[look.color];
   const hair = hairShapes[look.hair];
@@ -719,6 +723,7 @@ export function paintAvatar(ctx: CanvasRenderingContext2D, look: AvatarLook) {
   }
 
   ctx.clearRect(0, 0, 32, 32);
+  if (showBackground) paintAvatarBackground(ctx, look.background, 0, 0, 32, 32);
 
   const backHair = hair.back;
   if (backHair) paintHair(() => outline(color.shade, backHair));
