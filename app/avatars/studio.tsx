@@ -6,6 +6,7 @@ import { logOut } from "../admin/actions";
 import { bodyTypes, defaultAvatar, getDefaultAvatar, type AvatarLook } from "../avatar-options";
 import { checkDrawAssignments, manageDraw, type DrawIntent } from "../draw/start/actions";
 import DrawControls from "../draw/start/draw-start-form";
+import { parseGiftBudgetInputs } from "../gift-budget";
 import { formatGuestReminder, useGuestReminderCopy } from "../guest-reminder";
 import {
   maxEventNameLength, maxGuestNameLength, parseGuestRoster, serializeGuests,
@@ -16,6 +17,7 @@ import { allowDrawView, clearImportedBrowserRoster, loadRoster, readBrowserRoste
 import StudioActionDialog from "./studio-action-dialog";
 
 type Notice = { text: string; error?: boolean; undo?: Guest };
+type EventDraft = { eventName: string; min: string; max: string };
 
 function GuestEditor({ guest, notice, busy, onSave, onRemove, onClose, onEdit, onAllowView }: {
   guest: Guest | null;
@@ -152,10 +154,13 @@ export default function Studio() {
   const [rosterToolsNotice, setRosterToolsNotice] = useState<Notice | null>(null);
   const [drawFeedback, setDrawFeedback] = useState<{ text: string; failedIntent?: DrawIntent } | null>(null);
   const [reminderRefresh, setReminderRefresh] = useState<"pending" | "complete" | { error: string } | null>(null);
-  const [eventNameDraft, setEventNameDraft] = useState<string | null>(null);
+  const [eventDraft, setEventDraft] = useState<EventDraft | null>(null);
   const [eventNotice, setEventNotice] = useState<Notice | null>(null);
   const savedEventName = roster?.eventName ?? "";
-  const eventName = eventNameDraft ?? savedEventName;
+  const savedMin = roster?.giftBudget ? String(roster.giftBudget.min) : "";
+  const savedMax = roster?.giftBudget ? String(roster.giftBudget.max) : "";
+  const eventSettings = eventDraft ?? { eventName: savedEventName, min: savedMin, max: savedMax };
+  const eventChanged = eventSettings.eventName !== savedEventName || eventSettings.min !== savedMin || eventSettings.max !== savedMax;
   const guests = roster?.guests ?? [];
   const hasWishlists = guests.some(({ wishlist }) => wishlist?.length);
   const disabled = busy || !roster;
@@ -224,18 +229,24 @@ export default function Studio() {
     }
   }
 
-  async function saveEventName(event: FormEvent<HTMLFormElement>) {
+  function updateEventDraft(field: keyof EventDraft, value: string) {
+    setEventDraft({ ...eventSettings, [field]: value });
+    setEventNotice(null);
+  }
+
+  async function saveEventSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (disabled || eventName === savedEventName) return;
+    if (disabled || !eventChanged) return;
     setBusy(true);
     setEventNotice(null);
     try {
-      const updated = await updateRoster({ action: "set-event-name", eventName });
+      const giftBudget = parseGiftBudgetInputs(eventSettings.min, eventSettings.max);
+      const updated = await updateRoster({ action: "set-event-settings", eventName: eventSettings.eventName, giftBudget });
       setRoster(updated);
-      setEventNameDraft(null);
-      setEventNotice({ text: updated.eventName ? "Event name saved." : "Event name cleared." });
+      setEventDraft(null);
+      setEventNotice({ text: "Event settings saved." });
     } catch (error) {
-      setEventNotice({ text: error instanceof Error ? error.message : "Couldn’t save the event name.", error: true });
+      setEventNotice({ text: error instanceof Error ? error.message : "Couldn’t save the event settings.", error: true });
     } finally {
       setBusy(false);
     }
@@ -384,16 +395,23 @@ export default function Studio() {
         <h1>Organizer</h1>
       </header>
 
-      <form className="studio-panel studio-event" onSubmit={saveEventName}>
-        <label className="avatar-field">
+      <form className="studio-panel studio-event" onSubmit={saveEventSettings}>
+        <label className="avatar-field studio-event-name">
           Event name
-          <input type="text" value={eventName} maxLength={maxEventNameLength} autoComplete="off" disabled={disabled}
-            onChange={(event) => {
-              setEventNameDraft(event.currentTarget.value);
-              setEventNotice(null);
-            }} />
+          <input type="text" value={eventSettings.eventName} maxLength={maxEventNameLength} autoComplete="off" disabled={disabled}
+            onChange={(event) => updateEventDraft("eventName", event.currentTarget.value)} />
         </label>
-        <button className="game-button" type="submit" disabled={disabled || eventName === savedEventName}>Save</button>
+        <label className="avatar-field">
+          Min (₱)
+          <input type="text" inputMode="numeric" value={eventSettings.min} autoComplete="off" disabled={disabled}
+            onChange={(event) => updateEventDraft("min", event.currentTarget.value)} />
+        </label>
+        <label className="avatar-field">
+          Max (₱)
+          <input type="text" inputMode="numeric" value={eventSettings.max} autoComplete="off" disabled={disabled}
+            onChange={(event) => updateEventDraft("max", event.currentTarget.value)} />
+        </label>
+        <button className="game-button" type="submit" disabled={disabled || !eventChanged}>Save</button>
         {eventNotice && (
           <p className="studio-notice" role={eventNotice.error ? "alert" : "status"} data-error={eventNotice.error}>
             {eventNotice.text}

@@ -1066,6 +1066,26 @@ body {
   margin-top: 22px;
 }
 
+.wishlist-budget {
+  margin: 1px 0 0;
+  color: var(--mint);
+  font: 500 12px/14px system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.wishlist-budget strong {
+  color: var(--cream);
+  font-weight: 700;
+}
+
+.wishlist-budget + .exchange-wishlist {
+  margin-top: 7px;
+}
+
+.wishlist-budget + .result-wishlist {
+  margin-top: 1px;
+}
+
 .wishlist-paper {
   width: min(100%, 356px);
   margin-inline: auto;

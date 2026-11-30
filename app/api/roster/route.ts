@@ -1,9 +1,10 @@
 import { hasOrganizerSession } from "../../admin/auth";
 import { changeAvatarBody, defaultAvatar } from "../../avatar-options";
+import { isGiftBudget } from "../../gift-budget";
 import { getWishlistItems, guestNameKey, parseGuestRoster, validateWishlistSize, type Guest, type GuestRoster } from "../../guest-roster";
 import {
   allowSharedDrawView, changeSharedGuests, pullSharedRecipient, readSharedRoster, RosterError,
-  setSharedEventName, viewSharedRecipient, viewSharedRecipientOnce,
+  setSharedEventSettings, viewSharedRecipient, viewSharedRecipientOnce,
 } from "../../roster-storage";
 
 function respond(body: unknown, status = 200) {
@@ -72,9 +73,17 @@ async function applyChange(body: unknown) {
   if (!body || typeof body !== "object" || !("action" in body)) {
     throw new RosterError("Invalid roster request.");
   }
-  if (body.action === "set-event-name") {
+  if (body.action === "set-event-name" || body.action === "set-event-settings") {
     await requireOrganizer();
-    return setSharedEventName("eventName" in body ? body.eventName : undefined);
+    const eventName = "eventName" in body ? body.eventName : undefined;
+    if (body.action === "set-event-name") return setSharedEventSettings(eventName);
+
+    const budget = "giftBudget" in body ? body.giftBudget : undefined;
+    if (budget === null) return setSharedEventSettings(eventName, null);
+    if (!isGiftBudget(budget)) {
+      throw new RosterError("Enter a valid range of positive whole pesos.");
+    }
+    return setSharedEventSettings(eventName, { min: budget.min, max: budget.max });
   }
   if (body.action === "reset-wishlists") {
     await requireOrganizer();

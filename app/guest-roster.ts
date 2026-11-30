@@ -1,4 +1,5 @@
 import { parseAvatarLook, type AvatarLook } from "./avatar-options";
+import type { GiftBudget } from "./gift-budget";
 
 export const maxGuestNameLength = 40;
 export const maxEventNameLength = 60;
@@ -28,9 +29,13 @@ export type GuestRoster = {
   guests: Guest[];
 };
 
-export type DrawStatus = "closed" | "needs-guests" | "open";
-export type SharedGuestRoster = GuestRoster & {
+export type EventSettings = {
   eventName?: string;
+  giftBudget?: GiftBudget;
+};
+
+export type DrawStatus = "closed" | "needs-guests" | "open";
+export type SharedGuestRoster = GuestRoster & EventSettings & {
   drawStatus: DrawStatus;
   pendingDrawGuestIds?: string[];
   hasPulled?: boolean;
@@ -46,7 +51,8 @@ export type RosterChange =
   | { action: "remove"; id: string }
   | { action: "import"; roster: GuestRoster }
   | { action: "reset-wishlists" }
-  | { action: "set-event-name"; eventName: string };
+  | { action: "set-event-name"; eventName: string }
+  | { action: "set-event-settings"; eventName: string; giftBudget: GiftBudget | null };
 
 export function normalizeEventName(value: string) {
   return value.trim().replace(/\s+/gu, " ");

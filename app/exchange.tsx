@@ -5,6 +5,7 @@ import AvatarFields from "./avatar-fields";
 import { defaultAvatar, getRandomAvatarPreset, type AvatarLook } from "./avatar-options";
 import CardSurface from "./card-surface";
 import { createDraw, demoGuests } from "./draw";
+import { formatGiftBudget, type GiftBudget } from "./gift-budget";
 import {
   getWishlistItems, isDrawCode, prepareWishlist,
   type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster, type WishlistItem,
@@ -64,6 +65,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   }, []);
   const [guests, setGuests] = useState<readonly Guest[]>(demoGuests);
   const [sharedDrawStatus, setSharedDrawStatus] = useState<DrawStatus>("closed");
+  const [giftBudget, setGiftBudget] = useState<GiftBudget>();
   const [guestId, setGuestId] = useState<string | null>(null);
   const [sharedHasPulled, setSharedHasPulled] = useState(false);
   const [sharedCanViewOnce, setSharedCanViewOnce] = useState(false);
@@ -116,6 +118,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const applyGuestRoster = useCallback((roster: SharedGuestRoster, id: string) => {
     setGuests(roster.guests);
     setSharedDrawStatus(roster.drawStatus);
+    setGiftBudget(roster.giftBudget);
     if (!roster.guests.some((entry) => entry.id === id)) {
       returnToGuests();
       setError("This guest is no longer on the roster. Choose your name again.");
@@ -216,6 +219,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
       const roster = await (welcomeRosterRequest.current ??= loadRoster());
       setGuests(roster?.guests.length ? roster.guests : demoGuests);
       setSharedDrawStatus(roster?.drawStatus ?? "closed");
+      setGiftBudget(roster?.giftBudget);
       setGuestId(null);
       setScreen("guests");
     } catch (error) {
@@ -373,6 +377,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
         const roster = await updateRoster({ action: "edit", id: guest.id, changes: customization });
         setGuests(roster.guests);
         setSharedDrawStatus(roster.drawStatus);
+        setGiftBudget(roster.giftBudget);
       }
       setScreen(returnScreen);
     } catch (error) {
@@ -398,6 +403,9 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
   const pendingGuests = screen === "welcome"
     ? welcomeRoster?.guests.filter((entry) => pendingPulls ? pendingPulls.has(entry.id) : !entry.wishlist?.length) ?? []
     : [];
+  const wishlistBudget = !isDemo && giftBudget && (
+    <p className="wishlist-budget">Gift budget <strong>{formatGiftBudget(giftBudget)}</strong></p>
+  );
   const card = (
     <div key={screen} className="card-frame" data-screen={screen} data-direction={direction}>
       {screen === "welcome" && welcomeRoster?.eventName && (
@@ -574,6 +582,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
         {screen === "wishlist" && (
           <>
             <h1 id="exchange-title" ref={title} tabIndex={-1}>{guestPossessive}wishlist</h1>
+            {wishlistBudget}
             <ResultWishlist items={getWishlistItems(guestCustomization)} labelledBy="exchange-title" />
             <button className="game-button" type="button" onClick={editWishlist}>Edit wishlist</button>
             <button className="game-button game-button--secondary" type="button" onClick={returnToPull}>Back</button>
@@ -583,6 +592,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
         {screen === "wishlist-edit" && (
           <>
             <h1 id="exchange-title" ref={title} tabIndex={-1}>Edit {guestPossessive}wishlist</h1>
+            {wishlistBudget}
             <form className="exchange-wishlist" onSubmit={(event) => {
               event.preventDefault();
               try {
