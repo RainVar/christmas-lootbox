@@ -6,8 +6,9 @@ import { defaultAvatar, getRandomAvatarPreset, type AvatarLook } from "./avatar-
 import CardSurface from "./card-surface";
 import { createDraw, demoGuests } from "./draw";
 import { formatGiftBudget, type GiftBudget } from "./gift-budget";
+import GuestProgressDownload from "./guest-progress-download";
 import {
-  getWishlistItems, isDrawCode, prepareWishlist,
+  getWishlistItems, guestsWithPendingProgress, isDrawCode, prepareWishlist,
   type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster, type WishlistItem,
 } from "./guest-roster";
 import GuestTile from "./guest-tile";
@@ -399,10 +400,7 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
 
   const showGuestProfile = screen === "pull" || screen === "wishlist" || screen === "wishlist-edit" || screen === "avatar";
   const drawHasStarted = welcomeRoster?.drawStatus === "open";
-  const pendingPulls = screen === "welcome" && drawHasStarted ? new Set(welcomeRoster.pendingDrawGuestIds) : null;
-  const pendingGuests = screen === "welcome"
-    ? welcomeRoster?.guests.filter((entry) => pendingPulls ? pendingPulls.has(entry.id) : !entry.wishlist?.length) ?? []
-    : [];
+  const pendingGuests = screen === "welcome" && welcomeRoster ? guestsWithPendingProgress(welcomeRoster) : [];
   const wishlistBudget = !isDemo && giftBudget && (
     <p className="wishlist-budget">Gift budget <strong>{formatGiftBudget(giftBudget)}</strong></p>
   );
@@ -478,9 +476,12 @@ export default function Exchange({ demoDrawOpen }: { demoDrawOpen: boolean }) {
                 })}
               </div>
               {error && <p className="customization-error" role="alert">{error}</p>}
-              <button className="game-button" type="submit" disabled={!guest || busy}>
-                {busy ? "Checking draw…" : "Continue"}<span className="button-arrow" aria-hidden="true" />
-              </button>
+              <div className="guest-selection-actions" data-download={!isDemo || undefined}>
+                {!isDemo && <GuestProgressDownload disabled={busy} iconOnly />}
+                <button className="game-button" type="submit" disabled={!guest || busy}>
+                  {busy ? "Checking draw…" : "Continue"}<span className="button-arrow" aria-hidden="true" />
+                </button>
+              </div>
               <button className="game-button game-button--secondary" type="button" onClick={() => setScreen("welcome", "back")} disabled={busy}>
                 Back
               </button>

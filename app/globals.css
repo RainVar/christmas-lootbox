@@ -690,17 +690,40 @@ body {
   color: #dfe3db;
 }
 
-.draw-actions {
+.draw-actions,
+.guest-selection-actions[data-download] {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 48px;
   gap: 8px;
   width: min(100%, 248px);
   margin: 24px auto 0;
 }
 
-.draw-actions .game-button {
+.draw-actions {
+  grid-template-columns: minmax(0, 1fr) 48px;
+}
+
+.guest-selection-actions[data-download] {
+  grid-template-columns: 48px minmax(0, 1fr);
+}
+
+.draw-actions .game-button,
+.guest-selection-actions[data-download] .game-button {
   width: 100%;
   margin: 0;
+}
+
+.guest-selection-actions .guest-progress-icon {
+  min-height: 48px;
+  padding-inline: 0;
+}
+
+.guest-progress-error {
+  order: 1;
+  grid-column: 1 / -1;
+  flex-basis: 100%;
+  margin: 4px 0 0;
+  color: #ffcfbc;
+  font: 600 13px/1.4 system-ui, sans-serif;
 }
 
 .draw-actions .draw-button {

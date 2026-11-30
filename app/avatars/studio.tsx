@@ -7,9 +7,10 @@ import { bodyTypes, defaultAvatar, getDefaultAvatar, type AvatarLook } from "../
 import { checkDrawAssignments, manageDraw, type DrawIntent } from "../draw/start/actions";
 import DrawControls from "../draw/start/draw-start-form";
 import { parseGiftBudgetInputs } from "../gift-budget";
+import GuestProgressDownload from "../guest-progress-download";
 import { formatGuestReminder, useGuestReminderCopy } from "../guest-reminder";
 import {
-  maxEventNameLength, maxGuestNameLength, parseGuestRoster, serializeGuests,
+  guestsWithPendingProgress, maxEventNameLength, maxGuestNameLength, parseGuestRoster, serializeGuests,
   type Guest, type GuestEdit, type GuestRoster, type SharedGuestRoster,
 } from "../guest-roster";
 import GuestTile from "../guest-tile";
@@ -165,8 +166,7 @@ export default function Studio() {
   const hasWishlists = guests.some(({ wishlist }) => wishlist?.length);
   const disabled = busy || !roster;
   const drawOpen = roster?.drawStatus === "open";
-  const pendingDrawIds = new Set(roster?.pendingDrawGuestIds);
-  const reminderGuests = guests.filter((guest) => drawOpen ? pendingDrawIds.has(guest.id) : !guest.wishlist?.length);
+  const reminderGuests = roster ? guestsWithPendingProgress(roster) : [];
   const reminderIds = new Set(reminderGuests.map(({ id }) => id));
   const reminderStatus = drawOpen ? "Haven’t pulled" : "No wishlist";
   const reminderMessage = formatGuestReminder(reminderGuests, drawOpen, savedEventName);
@@ -438,6 +438,7 @@ export default function Studio() {
                   Copy reminder
                 </button>
               )}
+              <GuestProgressDownload disabled={disabled || guests.length === 0} />
             </div>
           )}
         </div>

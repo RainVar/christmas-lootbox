@@ -43,6 +43,12 @@ export type SharedGuestRoster = GuestRoster & EventSettings & {
 };
 export type DrawReveal = Guest & { revealCode: string };
 
+export function guestsWithPendingProgress(roster: SharedGuestRoster) {
+  if (roster.drawStatus !== "open") return roster.guests.filter(({ wishlist }) => !wishlist?.length);
+  const pendingIds = new Set(roster.pendingDrawGuestIds);
+  return roster.guests.filter(({ id }) => pendingIds.has(id));
+}
+
 export type GuestEdit = Partial<Omit<Guest, "id">> & { body?: AvatarLook["body"] };
 
 export type RosterChange =
