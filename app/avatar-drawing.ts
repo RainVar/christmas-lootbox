@@ -1,6 +1,9 @@
 export const avatarBackgroundWidth = 64;
 export const avatarBackgroundHeight = 32;
+export const drawingColorRadix = 32;
 const drawingSize = avatarBackgroundWidth * avatarBackgroundHeight;
+const paletteMaskLength = drawingSize / 4;
+const legacyPaletteSize = 16;
 
 // Saved drawings use the indices in this palette. Keep their order stable.
 export const drawingPalette = [
@@ -20,12 +23,58 @@ export const drawingPalette = [
   { name: "Lavender", color: "#a68cc7" },
   { name: "Rose", color: "#d397b5" },
   { name: "Cocoa", color: "#80563f" },
+  { name: "Deep Forest", color: "#112f25" },
+  { name: "Graphite", color: "#424854" },
+  { name: "Porcelain", color: "#fff8ed" },
+  { name: "Slate", color: "#677586" },
+  { name: "Cherry", color: "#d23e51" },
+  { name: "Peach", color: "#f6b6a6" },
+  { name: "Tangerine", color: "#f2a352" },
+  { name: "Butter", color: "#ffe797" },
+  { name: "Moss", color: "#4b7341" },
+  { name: "Lime", color: "#b8d46e" },
+  { name: "Aqua", color: "#64c9b8" },
+  { name: "Ice Blue", color: "#b6deed" },
+  { name: "Navy", color: "#28395e" },
+  { name: "Grape", color: "#78549c" },
+  { name: "Magenta", color: "#b9588a" },
+  { name: "Sand", color: "#c29b73" },
 ] as const;
 
 export const blankBackgroundDrawing = "0".repeat(drawingSize);
 
-export function isBackgroundDrawing(value: unknown): value is string {
-  return typeof value === "string" && value.length === drawingSize && !/[^0-9a-f]/.test(value);
+export function readBackgroundDrawing(pixels: unknown, mask: unknown) {
+  if (typeof pixels !== "string" || pixels.length !== drawingSize || /[^0-9a-v]/.test(pixels)) return null;
+  if (mask === undefined) return pixels;
+  if (typeof mask !== "string" || mask.length !== paletteMaskLength || /[^0-9a-f]/.test(mask) || /[g-v]/.test(pixels)) {
+    return null;
+  }
+
+  let drawing = "";
+  for (let index = 0; index < drawingSize; index++) {
+    const bits = Number.parseInt(mask[index >> 2], 16);
+    const offset = bits & (1 << (index % 4)) ? legacyPaletteSize : 0;
+    drawing += (Number.parseInt(pixels[index], 16) + offset).toString(drawingColorRadix);
+  }
+  return drawing;
+}
+
+export function packBackgroundDrawing(pixels: string) {
+  if (!/[g-v]/.test(pixels)) return null;
+
+  // The low four bits stay readable as the original palette during a rollout.
+  let backgroundPixels = "";
+  let backgroundPaletteMask = "";
+  for (let start = 0; start < drawingSize; start += 4) {
+    let bits = 0;
+    for (let offset = 0; offset < 4; offset++) {
+      const color = Number.parseInt(pixels[start + offset], drawingColorRadix);
+      if (color >= legacyPaletteSize) bits |= 1 << offset;
+      backgroundPixels += (color % legacyPaletteSize).toString(16);
+    }
+    backgroundPaletteMask += bits.toString(16);
+  }
+  return { backgroundPixels, backgroundPaletteMask };
 }
 
 export function paintBackgroundPixels(context: CanvasRenderingContext2D, pixels: string | readonly string[]) {
@@ -36,7 +85,7 @@ export function paintBackgroundPixels(context: CanvasRenderingContext2D, pixels:
       const color = pixels[start + x];
       let end = x + 1;
       while (end < avatarBackgroundWidth && pixels[start + end] === color) end++;
-      context.fillStyle = drawingPalette[Number.parseInt(color, 16)].color;
+      context.fillStyle = drawingPalette[Number.parseInt(color, drawingColorRadix)].color;
       context.fillRect(x, y, end - x, 1);
       x = end;
     }

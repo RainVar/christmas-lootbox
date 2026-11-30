@@ -2,6 +2,7 @@ import "server-only";
 import { Redis } from "@upstash/redis";
 import { randomUUID } from "node:crypto";
 import { countWindowedAttempt } from "./access-attempts";
+import { packBackgroundDrawing } from "./avatar-drawing";
 import { createDraw } from "./draw";
 import { createDrawCode, matchesDrawCode, parseDrawCodes, type StoredDrawCodes } from "./draw-codes";
 import { isDrawOpen } from "./draw-config";
@@ -178,7 +179,15 @@ async function updateSharedRoster(change: (current: StoredRoster) => StoredRoste
     const raw = await client.get<string>(rosterKey);
     const current = decodeRoster(raw);
     const next = change(current);
-    const encoded = JSON.stringify(next);
+    const encoded = JSON.stringify({
+      ...next,
+      guests: next.guests.map((guest) => {
+        const avatar = guest.avatar;
+        if (!avatar?.backgroundPixels) return guest;
+        const packed = packBackgroundDrawing(avatar.backgroundPixels);
+        return packed ? { ...guest, avatar: { ...avatar, ...packed } } : guest;
+      }),
+    });
     const keys = [rosterKey];
     if (current.questionRound && current.questionRound !== next.questionRound) {
       keys.push(questionRoundKey(current.questionRound));

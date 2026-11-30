@@ -1,4 +1,4 @@
-import { isBackgroundDrawing } from "./avatar-drawing";
+import { readBackgroundDrawing } from "./avatar-drawing";
 
 export const bodyTypes = {
   man: "Man",
@@ -525,10 +525,15 @@ export function parseAvatarLook(value: unknown): AvatarLook | null {
     const selection = look[part];
     return typeof selection === "string" && Object.hasOwn(options, selection);
   });
-  const pixels = look.backgroundPixels;
-  if (!valid || (pixels === undefined ? look.background === "custom" : !isBackgroundDrawing(pixels))) return null;
+  if (!valid) return null;
 
   const avatar = Object.fromEntries(fields.map(([part]) => [part, look[part]])) as AvatarLook;
-  if (typeof pixels === "string") avatar.backgroundPixels = pixels;
+  if (look.backgroundPixels !== undefined || look.backgroundPaletteMask !== undefined) {
+    const pixels = readBackgroundDrawing(look.backgroundPixels, look.backgroundPaletteMask);
+    if (pixels === null) return null;
+    avatar.backgroundPixels = pixels;
+  } else if (avatar.background === "custom") {
+    return null;
+  }
   return avatar;
 }

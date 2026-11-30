@@ -1,7 +1,7 @@
 import { type KeyboardEvent, type PointerEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   avatarBackgroundHeight as height, avatarBackgroundWidth as width,
-  blankBackgroundDrawing, drawingPalette, paintBackgroundPixels,
+  blankBackgroundDrawing, drawingColorRadix, drawingPalette, paintBackgroundPixels,
 } from "./avatar-drawing";
 
 type Point = { x: number; y: number };
@@ -24,7 +24,7 @@ function pointerCell(event: PointerEvent<HTMLCanvasElement>) {
 
 function paintLine(context: CanvasRenderingContext2D, pixels: string[], from: Point, to: Point, color: number) {
   context.fillStyle = drawingPalette[color].color;
-  const code = color.toString(16);
+  const code = color.toString(drawingColorRadix);
   let { x, y } = from;
   const dx = Math.abs(to.x - x);
   const dy = -Math.abs(to.y - y);
@@ -55,7 +55,7 @@ function repaint(canvas: HTMLCanvasElement | null, pixels: readonly string[]) {
 function fillRegion(pixels: string[], { x, y }: Point, color: number) {
   const start = y * width + x;
   const target = pixels[start];
-  const replacement = color.toString(16);
+  const replacement = color.toString(drawingColorRadix);
   if (target === replacement) return false;
 
   const region = [start];
