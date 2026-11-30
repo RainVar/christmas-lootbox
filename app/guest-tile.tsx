@@ -1,9 +1,12 @@
 import type { Guest } from "./guest-roster";
 import PixelAvatar from "./pixel-avatar";
 
-export default function GuestTile({ name, avatar, status }: Pick<Guest, "name" | "avatar"> & { status?: string }) {
+export default function GuestTile({ name, avatar, status, complete }: Pick<Guest, "name" | "avatar"> & {
+  status?: string;
+  complete?: boolean;
+}) {
   return (
-    <span className="guest-tile">
+    <span className="guest-tile" data-progress-complete={complete || undefined}>
       <span className="guest-portrait" aria-hidden="true">
         {avatar ? <PixelAvatar look={avatar} guestTile /> : <span className="guest-initial">{name[0]}</span>}
       </span>

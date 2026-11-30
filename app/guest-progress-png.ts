@@ -1,5 +1,5 @@
 import { avatarPortraitKey, guestPortrait, guestPortraitSize } from "./avatar-sprites";
-import { guestsWithPendingProgress, type Guest, type SharedGuestRoster } from "./guest-roster";
+import { guestProgressLabel, guestsWithPendingProgress, type Guest, type GuestProgressExport, type SharedGuestRoster } from "./guest-roster";
 import { downloadCanvasPng, fillStepped, wrapText } from "./png-canvas";
 
 const width = 620;
@@ -10,7 +10,7 @@ const tileWidth = (width - 2 * padding - (columns - 1) * gap) / columns;
 const portraitHeight = 72;
 const nameTop = 79;
 const nameLineHeight = 16;
-const badgeHeight = 18;
+const badgeHeight = 16;
 const portraitColors = [
   ["#477961", "#2b5545"],
   ["#506f79", "#314d55"],
@@ -32,14 +32,14 @@ function portraitPattern(context: CanvasRenderingContext2D) {
 
 function paintPortrait(
   context: CanvasRenderingContext2D, guest: Guest, column: number, x: number, y: number,
-  font: string, mint: string, pattern: CanvasPattern,
+  font: string, mint: string, pattern: CanvasPattern, grayscale?: CanvasRenderingContext2D,
 ) {
   const inset = 6;
   const left = x + inset;
   const top = y + inset;
   const boxWidth = tileWidth - 2 * inset;
   const center = x + tileWidth / 2;
-  const [light, dark] = portraitColors[column];
+  const [light, dark] = grayscale ? ["#535b56", "#373f3a"] : portraitColors[column];
   const background = context.createRadialGradient(center, top + 24, 0, center, top + 24, boxWidth * 0.7);
   background.addColorStop(0, light);
   background.addColorStop(1, dark);
@@ -55,21 +55,36 @@ function paintPortrait(
   if (guest.avatar) {
     const sprite = guestPortrait(guest.avatar, avatarPortraitKey(guest.avatar));
     if (!sprite) throw new Error("Avatar canvas unavailable.");
-    context.drawImage(sprite, center - guestPortraitSize / 2, top + portraitHeight - guestPortraitSize);
+    let source = sprite;
+    if (grayscale) {
+      grayscale.clearRect(0, 0, guestPortraitSize, guestPortraitSize);
+      grayscale.drawImage(sprite, 0, 0);
+      const bitmap = grayscale.getImageData(0, 0, guestPortraitSize, guestPortraitSize);
+      const { data } = bitmap;
+      for (let index = 0; index < data.length; index += 4) {
+        const luminance = data[index] * 0.213 + data[index + 1] * 0.715 + data[index + 2] * 0.072;
+        data[index] = data[index + 1] = data[index + 2] = luminance;
+      }
+      grayscale.putImageData(bitmap, 0, 0);
+      source = grayscale.canvas;
+    }
+    context.globalAlpha = grayscale ? 0.72 : 1;
+    context.drawImage(source, center - guestPortraitSize / 2, top + portraitHeight - guestPortraitSize);
+    context.globalAlpha = 1;
     return;
   }
 
-  context.fillStyle = mint;
+  context.fillStyle = grayscale ? "#a3a99f" : mint;
   context.fillRect(center - 18, top + 18, 36, 36);
   context.fillStyle = "#0a231d";
   context.font = `13px ${font}`;
   context.fillText(guest.name[0].toUpperCase(), center, top + 37);
 }
 
-export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
-  if (!roster.guests.length || (roster.drawStatus === "open" && !roster.pendingDrawGuestIds)) {
-    throw new Error("Guest progress unavailable.");
-  }
+export async function downloadGuestProgressPng(roster: SharedGuestRoster, kind: GuestProgressExport) {
+  const pendingGuests = guestsWithPendingProgress(roster);
+  const includedGuests = kind === "pending" ? pendingGuests : roster.guests;
+  if (!includedGuests.length) throw new Error("Guest progress unavailable.");
 
   await document.fonts.ready;
   const canvas = document.createElement("canvas");
@@ -80,29 +95,33 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
   const color = (variable: string) => theme.getPropertyValue(variable).trim();
   const font = color("--font-pixel") || "monospace";
   const titleFont = `16px ${font}`;
+  const subtitleFont = `10px ${font}`;
   const nameFont = `10px ${font}`;
-  const statusFont = "700 11px system-ui, sans-serif";
+  const statusFont = "700 10px system-ui, sans-serif";
   const outline = color("--outline");
   const cream = color("--cream");
   const mint = color("--mint");
 
+  const eventName = (roster.eventName || "Manito Manita").toUpperCase();
+  const status = guestProgressLabel(roster.drawStatus);
   context.font = titleFont;
-  const title = wrapText(context, (roster.eventName || "Manito Manita").toUpperCase(), width - 2 * padding);
+  const title = wrapText(context, kind === "pending" ? status.toUpperCase() : eventName, width - 2 * padding);
+  context.font = subtitleFont;
+  const subtitle = kind === "pending" ? wrapText(context, eventName, width - 2 * padding) : [];
   context.font = nameFont;
-  const guests = roster.guests.map((guest) => ({
+  const guests = includedGuests.map((guest) => ({
     guest,
     lines: wrapText(context, guest.name.toUpperCase(), tileWidth - 16),
   }));
-  const pending = new Set(guestsWithPendingProgress(roster).map(({ id }) => id));
-  const status = roster.drawStatus === "open" ? "Haven’t drawn yet" : "No wishlist";
+  const pending = new Set(pendingGuests.map(({ id }) => id));
   const rows = [];
-  let rowY = padding + title.length * 25 + 11;
+  const subtitleY = padding + title.length * 25;
+  let rowY = subtitleY + subtitle.length * 16 + 11;
   for (let start = 0; start < guests.length; start += columns) {
     const entries = guests.slice(start, start + columns);
     const nameHeight = Math.max(...entries.map(({ lines }) => lines.length)) * nameLineHeight;
-    const badgeTop = nameTop + nameHeight + 5;
-    const height = badgeTop + badgeHeight + 7;
-    rows.push({ entries, y: rowY, height, badgeTop });
+    const height = nameTop + nameHeight + 7;
+    rows.push({ entries, y: rowY, height });
     rowY += height + gap;
   }
 
@@ -116,6 +135,10 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
   context.textAlign = "center";
   context.textBaseline = "middle";
   const pattern = portraitPattern(context);
+  const grayscaleCanvas = document.createElement("canvas");
+  grayscaleCanvas.width = grayscaleCanvas.height = guestPortraitSize;
+  const grayscale = grayscaleCanvas.getContext("2d", { willReadFrequently: true });
+  if (!grayscale) throw new Error("Grayscale canvas unavailable.");
   fillStepped(context, 0, 0, width, height, 16, color("--gold"));
   fillStepped(context, 4, 4, width - 8, height - 8, 16, outline);
   fillStepped(context, 8, 8, width - 16, height - 16, 12, color("--card"));
@@ -123,6 +146,9 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
   context.font = titleFont;
   context.fillStyle = cream;
   title.forEach((line, index) => context.fillText(line, width / 2, padding + 12 + index * 25));
+  context.font = subtitleFont;
+  context.fillStyle = mint;
+  subtitle.forEach((line, index) => context.fillText(line, width / 2, subtitleY + 8 + index * 16));
   context.font = statusFont;
   const badgeWidth = Math.ceil(context.measureText(status).width) + 12;
 
@@ -130,32 +156,33 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
     row.entries.forEach(({ guest, lines }, column) => {
       const x = padding + column * (tileWidth + gap);
       const center = x + tileWidth / 2;
+      const complete = !pending.has(guest.id);
       context.fillStyle = outline;
       context.fillRect(x, row.y + 3, tileWidth, row.height);
-      context.fillStyle = "#63816a";
+      context.fillStyle = complete ? "#616b65" : "#63816a";
       context.fillRect(x, row.y, tileWidth, row.height);
       context.fillStyle = "#102b23";
       context.fillRect(x + 2, row.y + 2, tileWidth - 4, row.height - 4);
-      context.fillStyle = "#15372f";
+      context.fillStyle = complete ? "#29342e" : "#15372f";
       context.fillRect(x + 4, row.y + 4, tileWidth - 8, row.height - 8);
-      paintPortrait(context, guest, column, x, row.y, font, mint, pattern);
+      paintPortrait(context, guest, column, x, row.y, font, mint, pattern, complete ? grayscale : undefined);
 
       context.font = nameFont;
-      context.fillStyle = cream;
+      context.fillStyle = complete ? "#d1d6cd" : cream;
       lines.forEach((line, index) => context.fillText(line, center, row.y + nameTop + nameLineHeight * (index + 0.5)));
-      if (pending.has(guest.id)) {
-        const badgeX = Math.round(center - badgeWidth / 2);
-        const badgeY = row.y + row.badgeTop;
+      if (!complete) {
+        const badgeX = x + 8;
+        const badgeY = row.y + 8;
         context.fillStyle = "#937249";
         context.fillRect(badgeX, badgeY, badgeWidth, badgeHeight);
         context.fillStyle = "#453827";
         context.fillRect(badgeX + 1, badgeY + 1, badgeWidth - 2, badgeHeight - 2);
         context.fillStyle = "#ffe0a3";
         context.font = statusFont;
-        context.fillText(status, center, badgeY + badgeHeight / 2);
+        context.fillText(status, badgeX + badgeWidth / 2, badgeY + badgeHeight / 2);
       }
     });
   }
 
-  await downloadCanvasPng(canvas, "manito-manita-guest-progress.png");
+  await downloadCanvasPng(canvas, kind === "pending" ? "manito-manita-pending-guests.png" : "manito-manita-guest-progress.png");
 }

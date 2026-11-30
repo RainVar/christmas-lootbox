@@ -7,7 +7,7 @@ import { bodyTypes, defaultAvatar, getDefaultAvatar, type AvatarLook } from "../
 import { checkDrawAssignments, manageDraw, type DrawIntent } from "../draw/start/actions";
 import DrawControls from "../draw/start/draw-start-form";
 import { parseGiftBudgetInputs } from "../gift-budget";
-import GuestProgressDownload from "../guest-progress-download";
+import { GuestProgressActions, GuestProgressToggle, useGuestProgress } from "../guest-progress-controls";
 import { formatGuestReminder, useGuestReminderCopy } from "../guest-reminder";
 import {
   guestsWithPendingProgress, maxEventNameLength, maxGuestNameLength, parseGuestRoster, serializeGuests,
@@ -143,6 +143,7 @@ function GuestEditor({ guest, notice, busy, onSave, onRemove, onClose, onEdit, o
 
 export default function Studio() {
   const [roster, setRoster] = useState<SharedGuestRoster | null>(null);
+  const guestProgress = useGuestProgress(roster, setRoster);
   const [loadError, setLoadError] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -167,8 +168,6 @@ export default function Studio() {
   const disabled = busy || !roster;
   const drawOpen = roster?.drawStatus === "open";
   const reminderGuests = roster ? guestsWithPendingProgress(roster) : [];
-  const reminderIds = new Set(reminderGuests.map(({ id }) => id));
-  const reminderStatus = drawOpen ? "Haven’t pulled" : "No wishlist";
   const reminderMessage = formatGuestReminder(reminderGuests, drawOpen, savedEventName);
   const { copied: reminderCopied, copyReminder, fallback: copyFallback } = useGuestReminderCopy(reminderMessage);
   const showCopyFallback = reminderGuests.length > 0 && reminderCopied === false;
@@ -438,10 +437,11 @@ export default function Studio() {
                   Copy reminder
                 </button>
               )}
-              <GuestProgressDownload disabled={disabled || guests.length === 0} />
             </div>
           )}
+          <GuestProgressToggle progress={guestProgress} disabled={disabled} />
         </div>
+        <GuestProgressActions progress={guestProgress} disabled={disabled} />
         <p className="studio-live-status" role="status">{reminderRefresh === "complete" ? "Guest progress refreshed." : ""}</p>
         {reminderRefresh && typeof reminderRefresh === "object" && (
           <p className="studio-notice" role="alert" data-error>{reminderRefresh.error}</p>
@@ -458,22 +458,26 @@ export default function Studio() {
 
         {guests.length > 0 && (
           <ul className="guest-list studio-guest-list" role="list">
-            {guests.map((guest) => (
-              <li key={guest.id} className="guest-option">
-                <button
-                  className="studio-guest-button"
-                  type="button"
-                  aria-haspopup="dialog"
-                  disabled={busy}
-                  onClick={(event) => {
-                    event.currentTarget.focus();
-                    chooseGuest(guest);
-                  }}
-                >
-                  <GuestTile name={guest.name} avatar={guest.avatar} status={reminderIds.has(guest.id) ? reminderStatus : undefined} />
-                </button>
-              </li>
-            ))}
+            {guests.map((guest) => {
+              const pending = guestProgress.pending?.has(guest.id);
+              return (
+                <li key={guest.id} className="guest-option">
+                  <button
+                    className="studio-guest-button"
+                    type="button"
+                    aria-haspopup="dialog"
+                    disabled={busy}
+                    onClick={(event) => {
+                      event.currentTarget.focus();
+                      chooseGuest(guest);
+                    }}
+                  >
+                    <GuestTile name={guest.name} avatar={guest.avatar}
+                      status={pending ? guestProgress.label : undefined} complete={pending === false} />
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
 

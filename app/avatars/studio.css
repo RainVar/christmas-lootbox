@@ -202,11 +202,20 @@
 }
 
 .studio-roster-title {
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.studio-roster-title .guest-progress-toggle {
+  grid-column: 3;
 }
 
 .studio-roster-heading {
   color: var(--mint);
+}
+
+.studio-roster-actions {
+  justify-content: flex-end;
 }
 
 .studio-roster-actions .game-button {
@@ -223,20 +232,8 @@
   list-style: none;
 }
 
-.studio-guest-list .guest-tile {
-  grid-template-rows: 72px auto 1fr;
-}
-
-.studio-guest-list .guest-tile-status {
-  align-self: start;
-  justify-self: center;
-  max-width: 100%;
-  margin: 0 0 5px;
-  padding: 2px 5px;
-  border: 1px solid #937249;
-  background: #453827;
-  color: #ffe0a3;
-  font: 700 11px/1.2 system-ui, sans-serif;
+.studio-roster .guest-progress-actions {
+  margin-bottom: 12px;
 }
 
 .studio-guest-button {

@@ -43,6 +43,12 @@ export type SharedGuestRoster = GuestRoster & EventSettings & {
 };
 export type DrawReveal = Guest & { revealCode: string };
 
+export type GuestProgressExport = "full" | "pending";
+
+export function guestProgressLabel(status: DrawStatus) {
+  return status === "open" ? "Haven’t drawn" : "No wishlist";
+}
+
 export function guestsWithPendingProgress(roster: SharedGuestRoster) {
   if (roster.drawStatus !== "open") return roster.guests.filter(({ wishlist }) => !wishlist?.length);
   const pendingIds = new Set(roster.pendingDrawGuestIds);
