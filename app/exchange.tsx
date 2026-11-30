@@ -450,21 +450,11 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
       )}
       {showGuestProfile && guest && (
         <div className="guest-profile" ref={avatarProfile}>
-          <PixelAvatar look={screen === "avatar" ? draftAvatar : guestAvatar ?? defaultAvatar}
+          <PixelAvatar look={screen === "avatar" ? draftAvatar : guestAvatar ?? defaultAvatar} placement="profile"
             label={screen === "avatar" ? "Live avatar preview" : undefined} />
           {screen === "pull" && (
             <button className="game-button game-button--secondary profile-edit-button" type="button" onClick={editAvatar} disabled={busy}>
               Edit avatar
-            </button>
-          )}
-          {screen === "avatar" && (
-            <button className="avatar-reset-button" type="button" aria-label="Reset avatar" title="Reset to a random default avatar"
-              disabled={busy} onClick={() => {
-                setDraftAvatar(getRandomAvatarPreset(draftAvatar));
-                setError("");
-              }}>
-              <span className="avatar-reset-icon" aria-hidden="true" />
-              Reset
             </button>
           )}
         </div>
@@ -604,7 +594,17 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
 
         {screen === "avatar" && (
           <>
-            <h1 id="exchange-title" ref={title} tabIndex={-1}>{guestPossessive}avatar</h1>
+            <div className="avatar-editor-heading">
+              <h1 id="exchange-title" ref={title} tabIndex={-1}>{guestPossessive}avatar</h1>
+              <button className="avatar-reset-button" type="button" aria-label="Reset avatar" title="Reset to a random default avatar"
+                disabled={busy} onClick={() => {
+                  setDraftAvatar(getRandomAvatarPreset(draftAvatar));
+                  setError("");
+                }}>
+                <span className="avatar-reset-icon" aria-hidden="true" />
+                Reset
+              </button>
+            </div>
             <form className="guest-avatar-form" onSubmit={(event) => {
               event.preventDefault();
               saveCustomization({ avatar: draftAvatar });

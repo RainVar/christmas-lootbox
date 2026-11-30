@@ -2,33 +2,43 @@
 
 import { useEffect, useRef } from "react";
 import type { AvatarLook } from "./avatar-options";
-import { avatarBackgroundHeight, avatarBackgroundWidth, paintAvatarBackground } from "./avatar-backgrounds";
+import { avatarBackgroundHeight, avatarBackgroundWidth, paintAvatarBackground, paintProfileAvatarBackground } from "./avatar-backgrounds";
 import { avatarPortraitKey, copyAvatarSprite, guestPortrait, guestPortraitSize, paintAvatarWhenNear, spriteSize } from "./avatar-sprites";
 import { paintAvatar } from "./pixel-art";
 
-export default function PixelAvatar({ look, label, guestTile = false }: { look: AvatarLook; label?: string; guestTile?: boolean }) {
+export default function PixelAvatar({ look, label, placement }: {
+  look: AvatarLook;
+  label?: string;
+  placement?: "profile" | "guestTile";
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const backdrop = useRef<HTMLCanvasElement>(null);
   const paintedKey = useRef<string | null>(null);
+  const guestTile = placement === "guestTile";
+  const profile = placement === "profile";
   const size = guestTile ? guestPortraitSize : spriteSize;
   const { background } = look;
 
   useEffect(() => {
     const output = backdrop.current;
-    if (!output) return;
+    if (!output || background === "default") return;
 
-    return paintAvatarWhenNear(output, () => {
+    const paint = () => {
       const context = output.getContext("2d");
-      if (context) paintAvatarBackground(context, background, 0, 0, output.width, output.height);
-    });
-  }, [guestTile, background]);
+      if (!context) return;
+      if (profile) paintProfileAvatarBackground(context, background);
+      else paintAvatarBackground(context, background, 0, 0, output.width, output.height);
+    };
+    if (guestTile) return paintAvatarWhenNear(output, paint);
+    paint();
+  }, [guestTile, profile, background]);
 
   useEffect(() => {
     const output = canvas.current;
     if (!output) return;
     if (!guestTile) {
       const context = output.getContext("2d");
-      if (context) paintAvatar(context, look);
+      if (context) paintAvatar(context, look, !profile);
       paintedKey.current = null;
       return;
     }
@@ -38,12 +48,12 @@ export default function PixelAvatar({ look, label, guestTile = false }: { look: 
     return paintAvatarWhenNear(output, () => {
       if (copyAvatarSprite(output, guestPortrait(look, key))) paintedKey.current = key;
     });
-  }, [guestTile, look]);
+  }, [guestTile, profile, look]);
 
-  return (
+  const layers = (
     <>
-      {guestTile && background !== "default" && (
-        <canvas ref={backdrop} className="guest-avatar-background"
+      {placement && background !== "default" && (
+        <canvas ref={backdrop} className={profile ? "profile-avatar-background" : "guest-avatar-background"}
           width={avatarBackgroundWidth} height={avatarBackgroundHeight} aria-hidden="true" />
       )}
       <canvas
@@ -57,4 +67,5 @@ export default function PixelAvatar({ look, label, guestTile = false }: { look: 
       />
     </>
   );
+  return profile ? <span className="profile-portrait">{layers}</span> : layers;
 }

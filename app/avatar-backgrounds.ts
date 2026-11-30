@@ -7,6 +7,7 @@ export const avatarBackgroundHeight = 32;
 type Background = Exclude<AvatarLook["background"], "default">;
 type Layer = readonly [color: string, blocks: readonly Block[]];
 type Scene = { base: string; layers: readonly Layer[] };
+type EdgeStyle = "scatter" | "terrain" | "blocks";
 
 function tile(width: number, height: number, blocks: readonly Block[]): Block[] {
   const result: Block[] = [];
@@ -273,5 +274,94 @@ export function paintAvatarBackground(
   context.imageSmoothingEnabled = false;
   context.drawImage(sprite, (sprite.width - sourceWidth) / 2, (sprite.height - sourceHeight) / 2,
     sourceWidth, sourceHeight, x, y, width, height);
+  context.restore();
+}
+
+const profileEdges: Record<Background, EdgeStyle> = {
+  pineCheck: "blocks",
+  cocoaPlaid: "blocks",
+  candyStripe: "blocks",
+  wrappingPaper: "blocks",
+  fallingSnow: "scatter",
+  snowyPines: "terrain",
+  aurora: "scatter",
+  starryNight: "scatter",
+  moonrise: "scatter",
+  sunrise: "scatter",
+  sundown: "scatter",
+  blueSky: "scatter",
+  springHills: "terrain",
+  ocean: "terrain",
+  aquarium: "terrain",
+  sakura: "terrain",
+  lavender: "terrain",
+  neonGrid: "blocks",
+  confetti: "scatter",
+  goldSparkle: "scatter",
+};
+
+const dither = [
+  [0, 8, 2, 10],
+  [12, 4, 14, 6],
+  [3, 11, 1, 9],
+  [15, 7, 13, 5],
+];
+const terrainTop = [4, 3, 2, 1, 2, 1, 3, 4];
+const terrainSides = [2, 3, 1, 2, 0, 1, 2, 3];
+const profileMasks = new Map<EdgeStyle, HTMLCanvasElement>();
+
+function edgeOpacity(style: EdgeStyle, x: number, y: number) {
+  const side = Math.min(x, avatarBackgroundWidth - 1 - x);
+  switch (style) {
+    case "scatter": {
+      const corner = Math.max(0, 5 - y, y - (avatarBackgroundHeight - 5));
+      const depth = Math.min(y, side - corner);
+      return (depth * 3 + 4 - dither[y % 4][x % 4]) / 4;
+    }
+    case "blocks": {
+      const column = Math.floor(x / 2);
+      const row = Math.floor(y / 2);
+      const corner = Math.max(0, 2 - row, row - (avatarBackgroundHeight / 2 - 2));
+      const depth = Math.min(row, Math.floor(side / 2) - corner);
+      return (depth * 6 + 3 - dither[row % 4][column % 4]) / 4;
+    }
+    case "terrain": {
+      const corner = Math.max(0, 4 - y, y - (avatarBackgroundHeight - 5));
+      const depth = Math.min(y - terrainTop[Math.floor(x / 8)], side - terrainSides[Math.floor(y / 4)] - corner);
+      return (depth + 1) / 3;
+    }
+  }
+}
+
+function profileMask(style: EdgeStyle) {
+  const cached = profileMasks.get(style);
+  if (cached) return cached;
+
+  const mask = document.createElement("canvas");
+  mask.width = avatarBackgroundWidth;
+  mask.height = avatarBackgroundHeight;
+  const context = mask.getContext("2d");
+  if (!context) return null;
+
+  for (let y = 0; y < mask.height; y++) {
+    for (let x = 0; x < mask.width; x++) {
+      const opacity = edgeOpacity(style, x, y);
+      if (opacity <= 0) continue;
+      context.globalAlpha = Math.min(1, opacity);
+      context.fillRect(x, y, 1, 1);
+    }
+  }
+  profileMasks.set(style, mask);
+  return mask;
+}
+
+export function paintProfileAvatarBackground(context: CanvasRenderingContext2D, name: Background) {
+  context.clearRect(0, 0, avatarBackgroundWidth, avatarBackgroundHeight);
+  paintAvatarBackground(context, name, 0, 0, avatarBackgroundWidth, avatarBackgroundHeight);
+  const mask = profileMask(profileEdges[name]);
+  if (!mask) return;
+  context.save();
+  context.globalCompositeOperation = "destination-in";
+  context.drawImage(mask, 0, 0);
   context.restore();
 }
