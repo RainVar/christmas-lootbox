@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import type { AvatarLook } from "./avatar-options";
-import { avatarBackgroundHeight, avatarBackgroundWidth, paintAvatarBackground, paintProfileAvatarBackground } from "./avatar-backgrounds";
+import { paintAvatarBackground, paintProfileAvatarBackground } from "./avatar-backgrounds";
+import { avatarBackgroundHeight, avatarBackgroundWidth } from "./avatar-drawing";
 import { avatarPortraitKey, copyAvatarSprite, guestPortrait, guestPortraitSize, paintAvatarWhenNear, spriteSize } from "./avatar-sprites";
 import { paintAvatar } from "./pixel-art";
 
@@ -17,7 +18,7 @@ export default function PixelAvatar({ look, label, placement }: {
   const guestTile = placement === "guestTile";
   const profile = placement === "profile";
   const size = guestTile ? guestPortraitSize : spriteSize;
-  const { background } = look;
+  const { background, backgroundPixels } = look;
 
   useEffect(() => {
     const output = backdrop.current;
@@ -26,12 +27,13 @@ export default function PixelAvatar({ look, label, placement }: {
     const paint = () => {
       const context = output.getContext("2d");
       if (!context) return;
-      if (profile) paintProfileAvatarBackground(context, background);
-      else paintAvatarBackground(context, background, 0, 0, output.width, output.height);
+      const selection = { background, backgroundPixels };
+      if (profile) paintProfileAvatarBackground(context, selection);
+      else paintAvatarBackground(context, selection, 0, 0, output.width, output.height);
     };
     if (guestTile) return paintAvatarWhenNear(output, paint);
     paint();
-  }, [guestTile, profile, background]);
+  }, [guestTile, profile, background, backgroundPixels]);
 
   useEffect(() => {
     const output = canvas.current;

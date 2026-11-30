@@ -68,6 +68,7 @@ export function avatarThumbnailKey(look: AvatarLook, part: AvatarPickerPart) {
     case "faceShape": return `${key}:${look.skin}`;
     case "hair": return look.hair === "bald" ? `${key}:${look.skin}:${look.faceShape}` : `${key}:${look.color}`;
     case "detail": return `${key}:${look.color}:${look.skin}`;
+    case "background": return look.background === "custom" ? `${key}:${look.backgroundPixels}` : key;
     default: return key;
   }
 }

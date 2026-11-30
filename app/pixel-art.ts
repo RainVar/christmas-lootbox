@@ -652,7 +652,7 @@ export function paintAvatarItem(ctx: CanvasRenderingContext2D, look: AvatarLook,
 
   switch (part) {
     case "background":
-      paintAvatarBackground(ctx, look.background, 0, 0, 32, 32);
+      paintAvatarBackground(ctx, look, 0, 0, 32, 32);
       break;
     case "outfitDesign":
       paintOutfit(look, painter);
@@ -723,7 +723,7 @@ export function paintAvatar(ctx: CanvasRenderingContext2D, look: AvatarLook, sho
   }
 
   ctx.clearRect(0, 0, 32, 32);
-  if (showBackground) paintAvatarBackground(ctx, look.background, 0, 0, 32, 32);
+  if (showBackground) paintAvatarBackground(ctx, look, 0, 0, 32, 32);
 
   const backHair = hair.back;
   if (backHair) paintHair(() => outline(color.shade, backHair));

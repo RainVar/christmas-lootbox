@@ -1,9 +1,11 @@
 import { type RefObject, useId, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   accessoryOptions, avatarBackgrounds, eyewearGroups, eyewearOptions, faceDetailGroups, faceDetails, faceShapes, hairColors,
   hairStyleGroups, hairStyles, headwearOptions, outfitColors, outfitDesigns, skinTones, type AvatarLook,
 } from "./avatar-options";
 import AvatarPicker from "./avatar-picker";
+import AvatarDrawingDialog from "./avatar-drawing-dialog";
 import type { AvatarPickerPart } from "./pixel-art";
 
 function paletteLabels<Key extends string>(colors: Record<Key, { label: string }>) {
@@ -20,6 +22,7 @@ export default function AvatarFields({ look, preview, onChange }: {
   onChange: (look: AvatarLook) => void;
 }) {
   const [openPart, setOpenPart] = useState<AvatarPickerPart | null>(null);
+  const [drawingOpen, setDrawingOpen] = useState(false);
   const cosmeticsHeadingId = useId();
 
   function update<Part extends keyof AvatarLook>(part: Part, value: AvatarLook[Part]) {
@@ -50,8 +53,23 @@ export default function AvatarFields({ look, preview, onChange }: {
           {picker("hair", "Hairstyle", hairStyles, hairStyleGroups)}
           {picker("color", "Hair color", hairColorLabels)}
         </div>
-        {picker("background", "Background", avatarBackgrounds)}
+        <div className="avatar-background-field">
+          {picker("background", "Background", avatarBackgrounds)}
+          <button className="avatar-drawing-trigger" type="button" aria-label="Draw background" aria-haspopup="dialog"
+            onClick={() => {
+              setOpenPart(null);
+              setDrawingOpen(true);
+            }}>
+            Draw
+          </button>
+        </div>
       </div>
+      {drawingOpen && createPortal(
+        <AvatarDrawingDialog initialDrawing={look.backgroundPixels}
+          onApply={(backgroundPixels) => onChange({ ...look, background: "custom", backgroundPixels })}
+          onClose={() => setDrawingOpen(false)} />,
+        document.body,
+      )}
       <div className="avatar-option-group avatar-cosmetic-options" role="group" aria-labelledby={cosmeticsHeadingId}>
         <h2 id={cosmeticsHeadingId} className="avatar-section-heading">Cosmetics</h2>
         <div className="avatar-field-pair">

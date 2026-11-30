@@ -1,10 +1,9 @@
 import type { Block } from "./avatar-cosmetics";
+import { avatarBackgroundHeight, avatarBackgroundWidth, paintBackgroundPixels } from "./avatar-drawing";
 import type { AvatarLook } from "./avatar-options";
 
-export const avatarBackgroundWidth = 64;
-export const avatarBackgroundHeight = 32;
-
-type Background = Exclude<AvatarLook["background"], "default">;
+type BackgroundSelection = Pick<AvatarLook, "background" | "backgroundPixels">;
+type Background = Exclude<AvatarLook["background"], "default" | "custom">;
 type Layer = readonly [color: string, blocks: readonly Block[]];
 type Scene = { base: string; layers: readonly Layer[] };
 type EdgeStyle = "scatter" | "terrain" | "blocks";
@@ -410,10 +409,15 @@ const scenes: Record<Background, Scene> = {
 };
 
 const sprites = new Map<string, HTMLCanvasElement>();
+const drawingSprites = new Map<string, HTMLCanvasElement>();
 
-function backgroundSprite(name: Background, grayscale: boolean) {
-  const key = grayscale ? `${name}:gray` : name;
-  const cached = sprites.get(key);
+function backgroundSprite(name: Exclude<AvatarLook["background"], "default">, grayscale: boolean, pixels?: string) {
+  const drawing = name === "custom";
+  const artwork = drawing ? pixels : name;
+  if (!artwork) return null;
+  const cache = drawing ? drawingSprites : sprites;
+  const key = `${grayscale ? "gray" : "color"}:${artwork}`;
+  const cached = cache.get(key);
   if (cached) return cached;
 
   const canvas = document.createElement("canvas");
@@ -422,12 +426,16 @@ function backgroundSprite(name: Background, grayscale: boolean) {
   const context = canvas.getContext("2d");
   if (!context) return null;
 
-  const { base, layers } = scenes[name];
-  context.fillStyle = base;
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  for (const [color, blocks] of layers) {
-    context.fillStyle = color;
-    for (const [x, y, width, height = 1] of blocks) context.fillRect(x, y, width, height);
+  if (name === "custom") {
+    paintBackgroundPixels(context, artwork);
+  } else {
+    const { base, layers } = scenes[name];
+    context.fillStyle = base;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    for (const [color, blocks] of layers) {
+      context.fillStyle = color;
+      for (const [x, y, width, height = 1] of blocks) context.fillRect(x, y, width, height);
+    }
   }
 
   if (grayscale) {
@@ -440,16 +448,20 @@ function backgroundSprite(name: Background, grayscale: boolean) {
     context.putImageData(image, 0, 0);
   }
 
-  sprites.set(key, canvas);
+  if (drawing && cache.size >= 64) {
+    const oldest = cache.keys().next();
+    if (!oldest.done) cache.delete(oldest.value);
+  }
+  cache.set(key, canvas);
   return canvas;
 }
 
 export function paintAvatarBackground(
-  context: CanvasRenderingContext2D, name: AvatarLook["background"],
+  context: CanvasRenderingContext2D, { background, backgroundPixels }: BackgroundSelection,
   x: number, y: number, width: number, height: number, grayscale = false,
 ) {
-  if (name === "default") return;
-  const sprite = backgroundSprite(name, grayscale);
+  if (background === "default") return;
+  const sprite = backgroundSprite(background, grayscale, backgroundPixels);
   if (!sprite) return;
 
   const scale = Math.max(width / sprite.width, height / sprite.height);
@@ -560,10 +572,12 @@ function profileMask(style: EdgeStyle) {
   return mask;
 }
 
-export function paintProfileAvatarBackground(context: CanvasRenderingContext2D, name: Background) {
+export function paintProfileAvatarBackground(context: CanvasRenderingContext2D, selection: BackgroundSelection) {
   context.clearRect(0, 0, avatarBackgroundWidth, avatarBackgroundHeight);
-  paintAvatarBackground(context, name, 0, 0, avatarBackgroundWidth, avatarBackgroundHeight);
-  const mask = profileMask(profileEdges[name]);
+  const { background } = selection;
+  if (background === "default") return;
+  paintAvatarBackground(context, selection, 0, 0, avatarBackgroundWidth, avatarBackgroundHeight);
+  const mask = profileMask(background === "custom" ? "blocks" : profileEdges[background]);
   if (!mask) return;
   context.save();
   context.globalCompositeOperation = "destination-in";

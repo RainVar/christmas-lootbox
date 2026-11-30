@@ -1,3 +1,5 @@
+import { isBackgroundDrawing } from "./avatar-drawing";
+
 export const bodyTypes = {
   man: "Man",
   woman: "Woman",
@@ -360,6 +362,7 @@ export const faceDetailGroups = [
 
 export const avatarBackgrounds = {
   default: "Default",
+  custom: "My Drawing",
   pineCheck: "Pine checker",
   cocoaPlaid: "Cocoa plaid",
   candyStripe: "Candy cane",
@@ -415,6 +418,7 @@ export type AvatarLook = {
   accessory: keyof typeof accessoryOptions;
   detail: keyof typeof faceDetails;
   background: keyof typeof avatarBackgrounds;
+  backgroundPixels?: string;
 };
 
 export const defaultAvatar: AvatarLook = {
@@ -478,7 +482,7 @@ export function getRandomAvatarPreset(avatar: AvatarLook): AvatarLook {
   const alternatives = defaultAvatarVariations[avatar.body].filter((preset) =>
     appearanceParts.some((part) => preset[part] !== avatar[part]),
   );
-  return { ...alternatives[Math.floor(Math.random() * alternatives.length)] };
+  return { ...alternatives[Math.floor(Math.random() * alternatives.length)], backgroundPixels: avatar.backgroundPixels };
 }
 
 export function changeAvatarBody(avatar: AvatarLook | null, body: AvatarLook["body"], guestId: string): AvatarLook {
@@ -489,7 +493,9 @@ export function changeAvatarBody(avatar: AvatarLook | null, body: AvatarLook["bo
   const usesDefault = defaultAvatarVariations[avatar.body].some((preset) =>
     parts.every((part) => preset[part] === avatar[part]),
   );
-  return usesDefault ? getDefaultAvatar(body, guestId) : { ...avatar, body };
+  return usesDefault
+    ? { ...getDefaultAvatar(body, guestId), backgroundPixels: avatar.backgroundPixels }
+    : { ...avatar, body };
 }
 
 const choices = {
@@ -505,7 +511,7 @@ const choices = {
   accessory: accessoryOptions,
   detail: faceDetails,
   background: avatarBackgrounds,
-} satisfies Record<keyof AvatarLook, object>;
+} satisfies Record<Exclude<keyof AvatarLook, "backgroundPixels">, object>;
 
 export function parseAvatarLook(value: unknown): AvatarLook | null {
   if (typeof value !== "object" || value === null) return null;
@@ -519,5 +525,10 @@ export function parseAvatarLook(value: unknown): AvatarLook | null {
     const selection = look[part];
     return typeof selection === "string" && Object.hasOwn(options, selection);
   });
-  return valid ? Object.fromEntries(fields.map(([part]) => [part, look[part]])) as AvatarLook : null;
+  const pixels = look.backgroundPixels;
+  if (!valid || (pixels === undefined ? look.background === "custom" : !isBackgroundDrawing(pixels))) return null;
+
+  const avatar = Object.fromEntries(fields.map(([part]) => [part, look[part]])) as AvatarLook;
+  if (typeof pixels === "string") avatar.backgroundPixels = pixels;
+  return avatar;
 }

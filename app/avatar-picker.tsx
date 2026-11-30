@@ -62,7 +62,8 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
   const [activeIndex, setActiveIndex] = useState(0);
   const value = look[part];
   const isColor = isColorPart(part);
-  const keys = groups?.flatMap(({ keys }) => keys) ?? Object.keys(options) as AvatarLook[Part][];
+  const keys = groups?.flatMap(({ keys }) => keys) ?? (Object.keys(options) as AvatarLook[Part][])
+    .filter((key) => part !== "background" || key !== "custom" || look.backgroundPixels !== undefined);
   const selectedGroup = part === "hair" ? groups?.find(({ keys }) => keys.includes(value))?.label : undefined;
   const selectedLabel = options[value];
 
