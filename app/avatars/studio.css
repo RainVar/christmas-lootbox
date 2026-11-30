@@ -203,7 +203,7 @@
 
 .studio-roster-title {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 160px;
+  grid-template-columns: auto minmax(0, 1fr) 57px;
   min-height: 44px;
 }
 
@@ -226,20 +226,6 @@
   margin: 0;
   padding: 6px 8px;
   font-size: 8px;
-}
-
-@media (max-width: 560px) {
-  .studio-roster-title {
-    position: relative;
-    grid-template-columns: auto minmax(0, 1fr) 44px;
-  }
-
-  .studio-roster-title .guest-progress-toolbar {
-    position: absolute;
-    inset-block-start: -24px;
-    inset-inline-end: 0;
-    grid-column: auto;
-  }
 }
 
 .studio-guest-list {

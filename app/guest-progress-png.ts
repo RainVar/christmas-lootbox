@@ -1,5 +1,5 @@
 import { avatarPortraitKey, guestPortrait, guestPortraitSize } from "./avatar-sprites";
-import { guestProgressLabel, guestsWithPendingProgress, type Guest, type GuestProgressExport, type SharedGuestRoster } from "./guest-roster";
+import { guestProgressLabel, guestsWithPendingProgress, type Guest, type SharedGuestRoster } from "./guest-roster";
 import { downloadCanvasPng, fillStepped, wrapText } from "./png-canvas";
 
 const width = 620;
@@ -81,10 +81,8 @@ function paintPortrait(
   context.fillText(guest.name[0].toUpperCase(), center, top + 37);
 }
 
-export async function downloadGuestProgressPng(roster: SharedGuestRoster, kind: GuestProgressExport) {
-  const pendingGuests = guestsWithPendingProgress(roster);
-  const includedGuests = kind === "pending" ? pendingGuests : roster.guests;
-  if (!includedGuests.length) throw new Error("Guest progress unavailable.");
+export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
+  if (!roster.guests.length) throw new Error("Guest progress unavailable.");
 
   await document.fonts.ready;
   const canvas = document.createElement("canvas");
@@ -95,7 +93,6 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster, kind: 
   const color = (variable: string) => theme.getPropertyValue(variable).trim();
   const font = color("--font-pixel") || "monospace";
   const titleFont = `16px ${font}`;
-  const subtitleFont = `10px ${font}`;
   const nameFont = `10px ${font}`;
   const statusFont = `7px ${font}`;
   const outline = color("--outline");
@@ -109,18 +106,15 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster, kind: 
   const eventName = (roster.eventName || "Manito Manita").toUpperCase();
   const status = guestProgressLabel(roster.drawStatus).toUpperCase();
   context.font = titleFont;
-  const title = wrapText(context, kind === "pending" ? status : eventName, width - 2 * padding);
-  context.font = subtitleFont;
-  const subtitle = kind === "pending" ? wrapText(context, eventName, width - 2 * padding) : [];
+  const title = wrapText(context, eventName, width - 2 * padding);
   context.font = nameFont;
-  const guests = includedGuests.map((guest) => ({
+  const guests = roster.guests.map((guest) => ({
     guest,
     lines: wrapText(context, guest.name.toUpperCase(), tileWidth - 16),
   }));
-  const pending = new Set(pendingGuests.map(({ id }) => id));
+  const pending = new Set(guestsWithPendingProgress(roster).map(({ id }) => id));
   const rows = [];
-  const subtitleY = padding + title.length * 25;
-  let rowY = subtitleY + subtitle.length * 16 + 11;
+  let rowY = padding + title.length * 25 + 11;
   for (let start = 0; start < guests.length; start += columns) {
     const entries = guests.slice(start, start + columns);
     const nameHeight = Math.max(...entries.map(({ lines }) => lines.length)) * nameLineHeight;
@@ -150,9 +144,6 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster, kind: 
   context.font = titleFont;
   context.fillStyle = cream;
   title.forEach((line, index) => context.fillText(line, width / 2, padding + 12 + index * 25));
-  context.font = subtitleFont;
-  context.fillStyle = mint;
-  subtitle.forEach((line, index) => context.fillText(line, width / 2, subtitleY + 8 + index * 16));
   context.font = statusFont;
   const badgeWidth = Math.ceil(context.measureText(status).width) + 8;
 
@@ -177,7 +168,7 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster, kind: 
       lines.forEach((line, index) => context.fillText(line, center, nameY + nameLineHeight * (index + 0.5)));
       if (!complete) {
         const badgeX = Math.round(center - badgeWidth / 2);
-        const badgeY = row.y;
+        const badgeY = row.y + 1 - Math.floor(badgeHeight / 2);
         context.fillStyle = progressBorder;
         context.fillRect(badgeX, badgeY, badgeWidth, badgeHeight);
         context.fillStyle = progressBadge;
@@ -191,5 +182,5 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster, kind: 
     });
   }
 
-  await downloadCanvasPng(canvas, kind === "pending" ? "manito-manita-pending-guests.png" : "manito-manita-guest-progress.png");
+  await downloadCanvasPng(canvas, "manito-manita-guest-progress.png");
 }

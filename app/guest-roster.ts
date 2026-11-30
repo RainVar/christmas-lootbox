@@ -43,8 +43,6 @@ export type SharedGuestRoster = GuestRoster & EventSettings & {
 };
 export type DrawReveal = Guest & { revealCode: string };
 
-export type GuestProgressExport = "full" | "pending";
-
 export function guestProgressLabel(status: DrawStatus) {
   return status === "open" ? "Haven’t drawn" : "No wishlist";
 }
