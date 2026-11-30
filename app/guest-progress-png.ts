@@ -97,15 +97,19 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster, kind: 
   const titleFont = `16px ${font}`;
   const subtitleFont = `10px ${font}`;
   const nameFont = `10px ${font}`;
-  const statusFont = "700 9px system-ui, sans-serif";
+  const statusFont = `7px ${font}`;
   const outline = color("--outline");
   const cream = color("--cream");
   const mint = color("--mint");
+  const progressBorder = color("--guest-progress-border");
+  const progressHighlight = color("--guest-progress-highlight");
+  const progressEdge = color("--guest-progress-edge");
+  const progressBadge = color("--guest-progress-badge");
 
   const eventName = (roster.eventName || "Manito Manita").toUpperCase();
-  const status = guestProgressLabel(roster.drawStatus);
+  const status = guestProgressLabel(roster.drawStatus).toUpperCase();
   context.font = titleFont;
-  const title = wrapText(context, kind === "pending" ? status.toUpperCase() : eventName, width - 2 * padding);
+  const title = wrapText(context, kind === "pending" ? status : eventName, width - 2 * padding);
   context.font = subtitleFont;
   const subtitle = kind === "pending" ? wrapText(context, eventName, width - 2 * padding) : [];
   context.font = nameFont;
@@ -150,7 +154,7 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster, kind: 
   context.fillStyle = mint;
   subtitle.forEach((line, index) => context.fillText(line, width / 2, subtitleY + 8 + index * 16));
   context.font = statusFont;
-  const badgeWidth = Math.ceil(context.measureText(status).width) + 12;
+  const badgeWidth = Math.ceil(context.measureText(status).width) + 8;
 
   for (const row of rows) {
     row.entries.forEach(({ guest, lines }, column) => {
@@ -159,9 +163,9 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster, kind: 
       const complete = !pending.has(guest.id);
       context.fillStyle = outline;
       context.fillRect(x, row.y + 3, tileWidth, row.height);
-      context.fillStyle = complete ? "#616b65" : "#63816a";
+      context.fillStyle = complete ? "#616b65" : progressBorder;
       context.fillRect(x, row.y, tileWidth, row.height);
-      context.fillStyle = "#102b23";
+      context.fillStyle = complete ? "#102b23" : progressEdge;
       context.fillRect(x + 2, row.y + 2, tileWidth - 4, row.height - 4);
       context.fillStyle = complete ? "#29342e" : "#15372f";
       context.fillRect(x + 4, row.y + 4, tileWidth - 8, row.height - 8);
@@ -174,11 +178,13 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster, kind: 
       if (!complete) {
         const badgeX = Math.round(center - badgeWidth / 2);
         const badgeY = row.y;
-        context.fillStyle = "#937249";
+        context.fillStyle = progressBorder;
         context.fillRect(badgeX, badgeY, badgeWidth, badgeHeight);
-        context.fillStyle = "#453827";
+        context.fillStyle = progressBadge;
         context.fillRect(badgeX + 1, badgeY + 1, badgeWidth - 2, badgeHeight - 2);
-        context.fillStyle = "#ffe0a3";
+        context.fillStyle = progressHighlight;
+        context.fillRect(badgeX + 1, badgeY + 1, badgeWidth - 2, 1);
+        context.fillStyle = cream;
         context.font = statusFont;
         context.fillText(status, center, badgeY + badgeHeight / 2);
       }

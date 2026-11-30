@@ -12,6 +12,10 @@
   --paper-rule: #aa855680;
   --paper-margin: #c583666e;
   --paper-heading: #e8c8904d;
+  --guest-progress-border: #a47b54;
+  --guest-progress-highlight: #c69b6b;
+  --guest-progress-edge: #33281f;
+  --guest-progress-badge: #493425;
   --wishlist-row-height: 40px;
   --wishlist-link-shape: "M12 0H16V1H17V2H18V6H17V7H16V8H15V9H14V10H12V8H13V7H14V6H15V5H16V3H15V2H13V3H12V4H11V5H10V7H8V4H9V3H10V2H11V1H12Z M6 18H2V17H1V16H0V12H1V11H2V10H3V9H4V8H6V10H5V11H4V12H3V13H2V15H3V16H5V15H6V14H7V13H8V11H10V14H9V15H8V16H7V17H6Z M5 11H6V10H7V9H8V8H9V7H10V6H11V5H13V7H12V8H11V9H10V10H9V11H8V12H7V13H5Z";
   --step: 16px;
@@ -1027,14 +1031,29 @@ body {
   z-index: 1;
   inset: -2px auto auto 50%;
   translate: -50% 0;
-  max-width: calc(100% - 12px);
-  padding: 0 5px;
-  border: 1px solid #937249;
-  background: #453827;
-  color: #ffe0a3;
-  font: 700 10px/10px system-ui, sans-serif;
+  max-width: calc(100% - 4px);
+  padding: 0 3px;
+  border: 1px solid var(--guest-progress-border);
+  background: var(--guest-progress-badge);
+  box-shadow: inset 0 1px var(--guest-progress-highlight);
+  color: var(--cream);
+  font: 400 7px/10px var(--font-pixel);
+  text-transform: uppercase;
   white-space: nowrap;
   pointer-events: none;
+}
+
+.guest-tile:has(> .guest-tile-status) {
+  --guest-tile-accent: var(--guest-progress-highlight);
+  --guest-tile-selected-edge: var(--guest-progress-edge);
+  border-color: var(--guest-progress-border);
+  box-shadow: inset 0 0 0 2px var(--guest-progress-edge), 0 3px 0 var(--outline);
+}
+
+@media (min-width: 375px) and (max-width: 430px) {
+  .guest-tile-status {
+    font-size: 6px;
+  }
 }
 
 .guest-tile[data-progress-complete] {
@@ -1054,14 +1073,14 @@ body {
 }
 
 .guest-option:hover .guest-tile {
-  border-color: var(--mint);
+  border-color: var(--guest-tile-accent, var(--mint));
   transform: translateY(-2px);
 }
 
 .guest-option input:checked + .guest-tile {
-  border-color: var(--gold);
+  border-color: var(--guest-tile-accent, var(--gold));
   background: #3b4a32;
-  box-shadow: inset 0 0 0 2px #243826, 0 3px 0 #9b733f;
+  box-shadow: inset 0 0 0 2px var(--guest-tile-selected-edge, #243826), 0 3px 0 #9b733f;
 }
 
 .guest-option input:checked + .guest-tile .guest-portrait::after {
