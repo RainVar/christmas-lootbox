@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { type RefObject, useId, useState } from "react";
 import {
   accessoryOptions, eyewearGroups, eyewearOptions, faceDetailGroups, faceDetails, faceShapes, hairColors,
   hairStyleGroups, hairStyles, headwearOptions, outfitColors, outfitDesigns, skinTones, type AvatarLook,
@@ -14,8 +14,9 @@ const outfitColorLabels = paletteLabels(outfitColors);
 const skinToneLabels = paletteLabels(skinTones);
 const hairColorLabels = paletteLabels(hairColors);
 
-export default function AvatarFields({ look, onChange }: {
+export default function AvatarFields({ look, preview, onChange }: {
   look: AvatarLook;
+  preview: RefObject<HTMLDivElement | null>;
   onChange: (look: AvatarLook) => void;
 }) {
   const [openPart, setOpenPart] = useState<AvatarPickerPart | null>(null);
@@ -29,7 +30,7 @@ export default function AvatarFields({ look, onChange }: {
     groups?: readonly { label: string; keys: readonly AvatarLook[Part][] }[],
   ) {
     return (
-      <AvatarPicker part={part} label={label} look={look} options={options} groups={groups}
+      <AvatarPicker part={part} label={label} look={look} options={options} groups={groups} preview={preview}
         open={openPart === part} onOpenChange={setOpenPart} onChange={(value) => update(part, value)} />
     );
   }

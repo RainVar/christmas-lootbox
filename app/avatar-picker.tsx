@@ -41,12 +41,13 @@ function AvatarThumbnail({ look, part, option, menu }: {
     ref={canvas} width={spriteSize} height={spriteSize} aria-hidden="true" />;
 }
 
-export default function AvatarPicker<Part extends AvatarPickerPart>({ label, part, look, options, groups, open, onOpenChange, onChange }: {
+export default function AvatarPicker<Part extends AvatarPickerPart>({ label, part, look, options, groups, preview, open, onOpenChange, onChange }: {
   label: string;
   part: Part;
   look: AvatarLook;
   options: Record<AvatarLook[Part], string>;
   groups?: readonly { label: string; keys: readonly AvatarLook[Part][] }[];
+  preview: RefObject<HTMLDivElement | null>;
   open: boolean;
   onOpenChange: (part: AvatarPickerPart | null) => void;
   onChange: (value: AvatarLook[Part]) => void;
@@ -89,7 +90,9 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
       const anchor = isColor ? bounds.right - width : bounds.left;
       const left = Math.max(viewportLeft + viewportInset, Math.min(anchor, viewportLeft + viewportWidth - viewportInset - width));
       const below = viewportBottom - bounds.bottom - menuGap - viewportInset;
-      const above = bounds.top - viewportTop - menuGap - viewportInset;
+      const previewBottom = preview.current?.getBoundingClientRect().bottom ?? viewportTop;
+      const topLimit = Math.max(viewportTop + viewportInset, previewBottom + menuGap);
+      const above = bounds.top - menuGap - topLimit;
       if (width !== measuredWidth) {
         measuredWidth = width;
         list.style.width = `${width}px`;
@@ -127,7 +130,7 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
       viewport?.removeEventListener("scroll", schedulePosition);
       document.removeEventListener("pointerdown", dismissOutside, true);
     };
-  }, [isColor, open, onOpenChange]);
+  }, [isColor, open, onOpenChange, preview]);
 
   useLayoutEffect(() => {
     const list = menu.current;
@@ -144,9 +147,9 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
     onOpenChange(part);
   }
 
-  function select(option: AvatarLook[Part]) {
-    onChange(option);
-    onOpenChange(null);
+  function select(index: number) {
+    setActiveIndex(index);
+    onChange(keys[index]);
     trigger.current?.focus({ preventScroll: true });
   }
 
@@ -161,7 +164,7 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
       setActiveIndex(key === "Home" ? 0 : keys.length - 1);
     } else if (open && (key === "Enter" || key === " ")) {
       event.preventDefault();
-      select(keys[activeIndex]);
+      select(activeIndex);
     } else if (open && key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
@@ -180,7 +183,7 @@ export default function AvatarPicker<Part extends AvatarPickerPart>({ label, par
           role="option"
           aria-selected={option === value}
           data-active={index === activeIndex}
-          onClick={() => select(option)}
+          onClick={() => select(index)}
         >
           <AvatarThumbnail look={look} part={part} option={option} menu={menu} />
           <span>{options[option]}</span>

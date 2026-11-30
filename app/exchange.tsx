@@ -101,6 +101,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
   const guestProgress = useGuestProgress(guestListRoster, applyRoster, screen === "guests");
   const welcomeRosterRequest = useRef(pendingRoster);
   const title = useRef<HTMLHeadingElement>(null);
+  const avatarProfile = useRef<HTMLDivElement>(null);
   const previousScreen = useRef<Screen>("welcome");
   const guest = guests.find(({ id }) => id === guestId);
   const guestPossessive = guest ? `${guest.name}’s ` : "";
@@ -448,7 +449,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
         </div>
       )}
       {showGuestProfile && guest && (
-        <div className="guest-profile">
+        <div className="guest-profile" ref={avatarProfile}>
           <PixelAvatar look={screen === "avatar" ? draftAvatar : guestAvatar ?? defaultAvatar}
             label={screen === "avatar" ? "Live avatar preview" : undefined} />
           {screen === "pull" && (
@@ -609,7 +610,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
               saveCustomization({ avatar: draftAvatar });
             }}>
               <fieldset className="customization-fields" disabled={busy}>
-                <AvatarFields look={draftAvatar} onChange={setDraftAvatar} />
+                <AvatarFields look={draftAvatar} preview={avatarProfile} onChange={setDraftAvatar} />
               </fieldset>
               <div className="guest-avatar-actions">
                 {error && <p className="customization-error" role="alert">{error}</p>}
