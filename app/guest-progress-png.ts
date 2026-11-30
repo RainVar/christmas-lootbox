@@ -2,14 +2,20 @@ import { avatarPortraitKey, guestPortrait, guestPortraitSize } from "./avatar-sp
 import { guestProgressLabel, guestsWithPendingProgress, type Guest, type SharedGuestRoster } from "./guest-roster";
 import { downloadCanvasPng, fillStepped, wrapText } from "./png-canvas";
 
-const width = 620;
-const padding = 24;
+const width = 552;
+const horizontalPadding = 32;
+const verticalPadding = 24;
 const columns = 3;
-const gap = 10;
-const tileWidth = (width - 2 * padding - (columns - 1) * gap) / columns;
+const columnGap = 10;
+const rowGap = 12;
+const tileWidth = (width - 2 * horizontalPadding - (columns - 1) * columnGap) / columns;
+const portraitInset = 6;
 const portraitHeight = 72;
-const nameTop = 79;
-const nameLineHeight = 16;
+const portraitBorder = 2;
+const nameTop = portraitInset + portraitHeight;
+const nameLineHeight = 15;
+const minNameHeight = 32;
+const namePadding = 6;
 const badgeHeight = 11;
 const portraitColors = [
   ["#477961", "#2b5545"],
@@ -34,11 +40,11 @@ function paintPortrait(
   context: CanvasRenderingContext2D, guest: Guest, column: number, x: number, y: number,
   font: string, mint: string, pattern: CanvasPattern, grayscale?: CanvasRenderingContext2D,
 ) {
-  const inset = 6;
-  const left = x + inset;
-  const top = y + inset;
-  const boxWidth = tileWidth - 2 * inset;
+  const left = x + portraitInset;
+  const top = y + portraitInset;
+  const boxWidth = tileWidth - 2 * portraitInset;
   const center = x + tileWidth / 2;
+  const artHeight = portraitHeight - portraitBorder;
   const [light, dark] = grayscale ? ["#535b56", "#373f3a"] : portraitColors[column];
   const background = context.createRadialGradient(center, top + 24, 0, center, top + 24, boxWidth * 0.7);
   background.addColorStop(0, light);
@@ -51,6 +57,8 @@ function paintPortrait(
   context.fillStyle = pattern;
   context.fillRect(0, 0, boxWidth, portraitHeight);
   context.restore();
+  context.fillStyle = "#0a231d90";
+  context.fillRect(left, top + artHeight, boxWidth, portraitBorder);
 
   if (guest.avatar) {
     const sprite = guestPortrait(guest.avatar, avatarPortraitKey(guest.avatar));
@@ -69,16 +77,17 @@ function paintPortrait(
       source = grayscale.canvas;
     }
     context.globalAlpha = grayscale ? 0.72 : 1;
-    context.drawImage(source, center - guestPortraitSize / 2, top + portraitHeight - guestPortraitSize);
+    context.drawImage(source, center - guestPortraitSize / 2, top + artHeight - guestPortraitSize);
     context.globalAlpha = 1;
     return;
   }
 
   context.fillStyle = grayscale ? "#a3a99f" : mint;
-  context.fillRect(center - 18, top + 18, 36, 36);
+  const portraitCenterY = top + artHeight / 2;
+  context.fillRect(center - 18, portraitCenterY - 18, 36, 36);
   context.fillStyle = "#0a231d";
   context.font = `13px ${font}`;
-  context.fillText(guest.name[0].toUpperCase(), center, top + 37);
+  context.fillText(guest.name[0].toUpperCase(), center, portraitCenterY);
 }
 
 export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
@@ -106,24 +115,25 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
   const eventName = (roster.eventName || "Manito Manita").toUpperCase();
   const status = guestProgressLabel(roster.drawStatus).toUpperCase();
   context.font = titleFont;
-  const title = wrapText(context, eventName, width - 2 * padding);
+  const title = wrapText(context, eventName, width - 2 * horizontalPadding);
   context.font = nameFont;
   const guests = roster.guests.map((guest) => ({
     guest,
-    lines: wrapText(context, guest.name.toUpperCase(), tileWidth - 16),
+    lines: wrapText(context, guest.name.toUpperCase(), tileWidth - 2 * (portraitInset + 2)),
   }));
   const pending = new Set(guestsWithPendingProgress(roster).map(({ id }) => id));
   const rows = [];
-  let rowY = padding + title.length * 25 + 11;
+  let rowY = verticalPadding + title.length * 25 + 11;
   for (let start = 0; start < guests.length; start += columns) {
     const entries = guests.slice(start, start + columns);
-    const nameHeight = Math.max(...entries.map(({ lines }) => lines.length)) * nameLineHeight;
-    const height = nameTop + nameHeight + 7;
-    rows.push({ entries, y: rowY, height });
-    rowY += height + gap;
+    const lineCount = Math.max(...entries.map(({ lines }) => lines.length));
+    const nameHeight = Math.max(minNameHeight, lineCount * nameLineHeight + 2 * namePadding);
+    const height = nameTop + nameHeight + 3;
+    rows.push({ entries, y: rowY, height, nameHeight });
+    rowY += height + rowGap;
   }
 
-  const height = rowY - gap + padding;
+  const height = rowY - rowGap + verticalPadding;
   // Keep tall exports within the canvas dimensions supported on small devices.
   const scale = height <= 2048 ? 2 : Math.min(1, 4096 / height);
   canvas.width = Math.ceil(width * scale);
@@ -143,13 +153,13 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
 
   context.font = titleFont;
   context.fillStyle = cream;
-  title.forEach((line, index) => context.fillText(line, width / 2, padding + 12 + index * 25));
+  title.forEach((line, index) => context.fillText(line, width / 2, verticalPadding + 12 + index * 25));
   context.font = statusFont;
   const badgeWidth = Math.ceil(context.measureText(status).width) + 8;
 
   for (const row of rows) {
     row.entries.forEach(({ guest, lines }, column) => {
-      const x = padding + column * (tileWidth + gap);
+      const x = horizontalPadding + column * (tileWidth + columnGap);
       const center = x + tileWidth / 2;
       const complete = !pending.has(guest.id);
       context.fillStyle = outline;
@@ -164,7 +174,7 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
 
       context.font = nameFont;
       context.fillStyle = complete ? "#d1d6cd" : cream;
-      const nameY = row.y + nameTop;
+      const nameY = row.y + nameTop + (row.nameHeight - lines.length * nameLineHeight) / 2;
       lines.forEach((line, index) => context.fillText(line, center, nameY + nameLineHeight * (index + 0.5)));
       if (!complete) {
         const badgeX = Math.round(center - badgeWidth / 2);
