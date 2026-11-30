@@ -36,7 +36,9 @@ function AvatarThumbnail({ look, part, option, menu }: {
     paint();
   }, [look, menu, option, part]);
 
-  if (option === "none" || (part === "background" && option === "default")) return null;
+  if (option === "none" || (part === "background" && option === "default")) {
+    return <span className="avatar-thumbnail avatar-thumbnail--none" aria-hidden="true" />;
+  }
   return <canvas className="avatar-thumbnail" data-color={isColorPart(part) || undefined}
     ref={canvas} width={spriteSize} height={spriteSize} aria-hidden="true" />;
 }

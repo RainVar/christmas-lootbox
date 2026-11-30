@@ -196,6 +196,20 @@
   background: transparent;
 }
 
+.avatar-thumbnail--none {
+  display: grid;
+  place-items: center;
+  background: transparent;
+}
+
+.avatar-thumbnail--none::before {
+  width: 18px;
+  height: 18px;
+  background: #ed8a83;
+  clip-path: path(evenodd, "M5 1H13V3H15V5H17V13H15V15H13V17H5V15H3V13H1V5H3V3H5Z M6 3V5H5V6H3V12H4V11H5V10H6V9H7V8H8V7H9V6H10V5H11V3Z M14 6H13V7H12V8H11V9H10V10H9V11H8V12H7V13H6V15H12V13H13V12H15V6Z");
+  content: "";
+}
+
 .field-value {
   margin-left: 6px;
   color: var(--mint);

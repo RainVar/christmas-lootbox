@@ -452,11 +452,6 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
         <div className="guest-profile" ref={avatarProfile}>
           <PixelAvatar look={screen === "avatar" ? draftAvatar : guestAvatar ?? defaultAvatar} placement="profile"
             label={screen === "avatar" ? "Live avatar preview" : undefined} />
-          {screen === "pull" && (
-            <button className="game-button game-button--secondary profile-edit-button" type="button" onClick={editAvatar} disabled={busy}>
-              Edit avatar
-            </button>
-          )}
         </div>
       )}
       <CardSurface labelledBy="exchange-title">
@@ -564,18 +559,24 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
             <button className="game-button wishlist-button" type="button" onClick={() => setScreen("wishlist")} disabled={busy}>
               Wishlist
             </button>
-            {!isDemo && (
-              <button className="game-button game-button--secondary message-button" type="button" disabled={busy}
-                aria-label={unanswered ? `Inbox, ${unanswered} unanswered ${unanswered === 1 ? "question" : "questions"}` : undefined}
-                aria-haspopup="dialog" onClick={() => setMessageView("inbox")}>
-                <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" shapeRendering="crispEdges" aria-hidden="true">
-                  <path fillRule="evenodd" d="M2 1H14V2H15V11H14V12H7V13H6V14H5V15H3V12H2V11H1V2H2ZM3 3V10H5V12L7 10H13V3Z" />
-                  <path d="M4 6H6V8H4ZM7 6H9V8H7ZM10 6H12V8H10Z" />
-                </svg>
-                <span>Inbox</span>
-                {unanswered > 0 && <span className="message-badge" aria-hidden="true">{unanswered}</span>}
+            <div className="guest-action-row">
+              <button className="game-button game-button--secondary profile-edit-button" type="button" onClick={editAvatar} disabled={busy}>
+                <PixelAvatar look={guestAvatar ?? defaultAvatar} />
+                <span>Edit avatar</span>
               </button>
-            )}
+              {!isDemo && (
+                <button className="game-button game-button--secondary message-button" type="button" disabled={busy}
+                  aria-label={unanswered ? `Inbox, ${unanswered} unanswered ${unanswered === 1 ? "question" : "questions"}` : undefined}
+                  aria-haspopup="dialog" onClick={() => setMessageView("inbox")}>
+                  <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" shapeRendering="crispEdges" aria-hidden="true">
+                    <path fillRule="evenodd" d="M2 1H14V2H15V11H14V12H7V13H6V14H5V15H3V12H2V11H1V2H2ZM3 3V10H5V12L7 10H13V3Z" />
+                    <path d="M4 6H6V8H4ZM7 6H9V8H7ZM10 6H12V8H10Z" />
+                  </svg>
+                  <span>Inbox</span>
+                  {unanswered > 0 && <span className="message-badge" aria-hidden="true">{unanswered}</span>}
+                </button>
+              )}
+            </div>
             <button className="game-button game-button--secondary" onClick={returnToGuests} disabled={busy}>
               Back
             </button>

@@ -846,17 +846,46 @@ body {
   margin-top: 12px;
 }
 
+.guest-action-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: min(100%, 248px);
+  margin: 12px auto 0;
+}
+
+.guest-action-row > .game-button {
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 6px;
+  font-size: 8px;
+}
+
+.guest-action-row > :only-child {
+  grid-column: 1 / -1;
+}
+
+.profile-edit-button .pixel-avatar {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  background: #23483b;
+}
+
 .message-button {
   position: relative;
-  gap: 8px;
-  padding-inline: 30px;
+}
+
+.message-button > svg {
+  flex: none;
 }
 
 .message-badge {
   position: absolute;
-  top: 50%;
-  right: 8px;
-  translate: 0 -50%;
+  top: 3px;
+  right: 3px;
   display: grid;
   place-items: center;
   width: 16px;
@@ -1139,13 +1168,11 @@ body {
 .guest-profile {
   position: relative;
   display: grid;
-  grid-template-columns: 44px minmax(0, 160px) 44px;
-  justify-content: center;
-  align-items: center;
+  place-items: center;
 }
 
 .profile-portrait {
-  grid-column: 2;
+  width: min(100%, 160px);
 }
 
 .profile-avatar-background {
@@ -1159,21 +1186,6 @@ body {
   position: relative;
   width: 100%;
   height: auto;
-}
-
-.card-frame[data-screen="pull"] .guest-profile {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 160px) minmax(0, 1fr);
-  column-gap: 4px;
-}
-
-.profile-edit-button {
-  position: relative;
-  grid-column: 3;
-  width: min(100%, 100px);
-  min-height: 36px;
-  margin: 0;
-  padding: 4px 3px;
-  font-size: 8px;
 }
 
 .avatar-editor-heading {
