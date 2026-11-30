@@ -764,6 +764,10 @@ body {
   padding-top: 22px;
 }
 
+.card-frame[data-screen="wishlist"] .card:has(> .wishlist-budget) {
+  padding-top: 16px;
+}
+
 .draw-view-button:not(:disabled):hover {
   --eye-surface: var(--button-hover);
 }
@@ -1078,12 +1082,8 @@ body {
   font-weight: 700;
 }
 
-.wishlist-budget + .exchange-wishlist {
+.wishlist-budget + :is(.exchange-wishlist, .result-wishlist) {
   margin-top: 7px;
-}
-
-.wishlist-budget + .result-wishlist {
-  margin-top: 1px;
 }
 
 .wishlist-paper {
