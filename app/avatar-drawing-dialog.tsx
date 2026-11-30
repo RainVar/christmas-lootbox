@@ -6,6 +6,8 @@ import {
 
 type Point = { x: number; y: number };
 type Stroke = { pointerId: number; before: string; last: Point; color: number };
+type DrawingTool = "Pencil" | "Eraser" | "Fill";
+const drawingTools: readonly DrawingTool[] = ["Pencil", "Eraser", "Fill"];
 const undoLimit = 32;
 
 function boundedPoint(x: number, y: number): Point {
@@ -50,6 +52,32 @@ function repaint(canvas: HTMLCanvasElement | null, pixels: readonly string[]) {
   if (context) paintBackgroundPixels(context, pixels);
 }
 
+function fillRegion(pixels: string[], { x, y }: Point, color: number) {
+  const start = y * width + x;
+  const target = pixels[start];
+  const replacement = color.toString(16);
+  if (target === replacement) return false;
+
+  const region = [start];
+  pixels[start] = replacement;
+
+  function addNeighbor(index: number) {
+    if (pixels[index] !== target) return;
+    pixels[index] = replacement;
+    region.push(index);
+  }
+
+  for (let i = 0; i < region.length; i++) {
+    const index = region[i];
+    const column = index % width;
+    if (column > 0) addNeighbor(index - 1);
+    if (column < width - 1) addNeighbor(index + 1);
+    if (index >= width) addNeighbor(index - width);
+    if (index < pixels.length - width) addNeighbor(index + width);
+  }
+  return true;
+}
+
 const keyboardMoves: Record<string, Point> = {
   ArrowLeft: { x: -1, y: 0 },
   ArrowRight: { x: 1, y: 0 },
@@ -72,7 +100,7 @@ export default function AvatarDrawingDialog({ initialDrawing, onApply, onClose }
   const stroke = useRef<Stroke | null>(null);
   const [hasUndo, setHasUndo] = useState(false);
   const [color, setColor] = useState(7);
-  const [eraser, setEraser] = useState(false);
+  const [tool, setTool] = useState<DrawingTool>("Pencil");
   const [zoom, setZoom] = useState(false);
   const [pan, setPan] = useState(false);
   const [cell, setCell] = useState<Point>({ x: width / 2, y: height / 2 });
@@ -102,12 +130,24 @@ export default function AvatarDrawingDialog({ initialDrawing, onApply, onClose }
     remember(active.before);
   }
 
+  function fillAt(point: Point) {
+    if (!pixels.current) return;
+    const before = pixels.current.join("");
+    if (!fillRegion(pixels.current, point, color)) return;
+    repaint(canvas.current, pixels.current);
+    remember(before);
+  }
+
   function startStroke(event: PointerEvent<HTMLCanvasElement>) {
     if (pan || event.button !== 0 || stroke.current || !pixels.current) return;
+    const point = pointerCell(event);
+    if (tool === "Fill") {
+      fillAt(point);
+      return;
+    }
     const context = event.currentTarget.getContext("2d");
     if (!context) return;
-    const point = pointerCell(event);
-    const paintColor = eraser ? 0 : color;
+    const paintColor = tool === "Eraser" ? 0 : color;
     stroke.current = { pointerId: event.pointerId, before: pixels.current.join(""), last: point, color: paintColor };
     event.currentTarget.setPointerCapture(event.pointerId);
     paintLine(context, pixels.current, point, point, paintColor);
@@ -151,10 +191,14 @@ export default function AvatarDrawingDialog({ initialDrawing, onApply, onClose }
       setCell((current) => boundedPoint(current.x + move.x, current.y + move.y));
     } else if (event.key === " " || event.key === "Enter") {
       event.preventDefault();
+      if (tool === "Fill") {
+        fillAt(cell);
+        return;
+      }
       const context = event.currentTarget.getContext("2d");
       if (!context) return;
       const before = pixels.current.join("");
-      paintLine(context, pixels.current, cell, cell, eraser ? 0 : color);
+      paintLine(context, pixels.current, cell, cell, tool === "Eraser" ? 0 : color);
       remember(before);
     }
   }
@@ -193,31 +237,33 @@ export default function AvatarDrawingDialog({ initialDrawing, onApply, onClose }
       <span id={tipsId} className="avatar-visually-hidden">Use arrow keys to move and Space to paint.</span>
       <div className="background-drawing-palette" role="group" aria-label="Colors">
         {drawingPalette.map(({ name, color: swatch }, index) => (
-          <button key={name} type="button" aria-label={name} title={name} aria-pressed={!eraser && color === index}
+          <button key={name} type="button" aria-label={name} title={name} aria-pressed={tool !== "Eraser" && color === index}
             style={{ backgroundColor: swatch }} onClick={() => {
               setColor(index);
-              setEraser(false);
+              if (tool === "Eraser") setTool("Pencil");
               setPan(false);
             }} />
         ))}
       </div>
       <div className="background-drawing-tools" role="group" aria-label="Drawing tools">
-        <button type="button" aria-pressed={!eraser && !pan} onClick={() => {
-          setEraser(false);
-          setPan(false);
-        }}>Pencil</button>
-        <button type="button" aria-pressed={eraser && !pan} onClick={() => {
-          setEraser(true);
-          setPan(false);
-        }}>Eraser</button>
-        <button type="button" disabled={!hasUndo} onClick={undo}>Undo</button>
-        <button type="button" onClick={clear}>Clear</button>
-        <button type="button" aria-pressed={zoom} onClick={() => {
+        {drawingTools.map((name) => (
+          <button key={name} className="game-button game-button--secondary" type="button"
+            data-tool={name.toLowerCase()} aria-pressed={tool === name && !pan} onClick={() => {
+            setTool(name);
+            setPan(false);
+          }}>{name}</button>
+        ))}
+      </div>
+      <div className="background-drawing-controls" role="group" aria-label="Canvas controls">
+        <button className="game-button game-button--secondary" type="button" disabled={!hasUndo} onClick={undo}>Undo</button>
+        <button className="game-button game-button--secondary" type="button" onClick={clear}>Clear</button>
+        <button className="game-button game-button--secondary" type="button" aria-pressed={zoom} onClick={() => {
           setZoom(!zoom);
           setPan(false);
           if (zoom) viewport.current?.scrollTo(0, 0);
         }}>2× zoom</button>
-        <button type="button" aria-pressed={pan} disabled={!zoom} onClick={() => setPan(!pan)}>Pan</button>
+        <button className="game-button game-button--secondary" type="button" aria-pressed={pan}
+          disabled={!zoom} onClick={() => setPan(!pan)}>Pan</button>
       </div>
       <div className="background-drawing-actions">
         <button className="game-button game-button--secondary" type="button" onClick={() => dialog.current?.close()}>Cancel</button>

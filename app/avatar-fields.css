@@ -147,6 +147,7 @@
 
 .background-drawing-palette,
 .background-drawing-tools,
+.background-drawing-controls,
 .background-drawing-actions {
   display: grid;
   gap: 5px;
@@ -173,24 +174,68 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.background-drawing-tools button {
-  min-height: 34px;
-  padding: 3px;
-  border: 1px solid #729079;
-  background: #12352c;
-  color: var(--cream);
-  font: 650 12px system-ui, sans-serif;
-  cursor: pointer;
+.background-drawing-controls {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 9px;
 }
 
-.background-drawing-tools button[aria-pressed="true"] {
-  border-color: var(--gold);
-  color: var(--gold);
+:is(.background-drawing-tools, .background-drawing-controls) .game-button {
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 4px;
+  font-size: 7px;
 }
 
-.background-drawing-tools button:disabled {
+.background-drawing-tools .game-button {
+  min-height: 38px;
+  font-size: 8px;
+}
+
+.background-drawing-tools .game-button[aria-pressed="true"] {
+  --button-face: var(--gold);
+  --button-hover: #f4cf8f;
+  --button-light: #ffe0a3;
+  --button-shade: #bf8b50;
+  --button-ink: var(--outline);
+}
+
+.background-drawing-tools .game-button::before {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  clip-path: var(--drawing-tool-shape);
+  content: "";
+}
+
+.background-drawing-tools [data-tool="pencil"] {
+  --drawing-tool-shape: path(evenodd, "M0 12H2V10H4V8H6V6H8V4H10V2H12V0H14V2H16V4H14V6H12V8H10V10H8V12H6V14H4V16H0Z M11 3H13V5H11Z");
+}
+
+.background-drawing-tools [data-tool="eraser"] {
+  --drawing-tool-shape: path(evenodd, "M8 1H11V2H12V3H13V4H14V5H15V8H14V9H13V10H12V11H11V12H10V13H9V14H4V13H3V12H2V11H1V8H2V7H3V6H4V5H5V4H6V3H7V2H8Z M4 7H5V8H6V9H7V10H8V11H9V12H8V13H5V12H4V11H3V10H2V9H3V8H4Z");
+}
+
+.background-drawing-tools [data-tool="fill"] {
+  --drawing-tool-shape: path(evenodd, "M4 1H6V2H7V3H8V4H9V5H10V6H11V7H12V9H11V10H10V11H9V12H8V13H5V12H4V11H3V10H2V9H1V7H2V6H3V5H4V4H5V3H4Z M5 5H7V6H8V7H3V8H10V7H9V6H8V5Z M13 9H14V11H15V12H16V14H15V15H12V14H11V12H12V11H13Z");
+}
+
+.background-drawing-controls .game-button {
+  min-height: 32px;
+  padding-inline: 2px;
+}
+
+.background-drawing-controls .game-button[aria-pressed="true"] {
+  --button-ink: var(--gold);
+  --button-light: #84986d;
+}
+
+.background-drawing-controls .game-button:disabled {
+  background: #18392e;
+  box-shadow: inset 0 -2px 0 #102823;
   opacity: 0.55;
-  cursor: default;
 }
 
 .background-drawing-actions {
