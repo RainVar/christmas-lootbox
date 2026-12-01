@@ -2,7 +2,7 @@
 
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import AvatarFields from "./avatar-fields";
+import type AvatarEditor from "./avatar-fields";
 import { defaultAvatar, getRandomAvatarPreset, type AvatarLook } from "./avatar-options";
 import CardSurface from "./card-surface";
 import { createDraw, demoGuests } from "./draw";
@@ -15,7 +15,7 @@ import {
 import GuestTile from "./guest-tile";
 import PixelAvatar from "./pixel-avatar";
 import { loadQuestionStatus } from "./question-client";
-import QuestionDialog from "./question-dialog";
+import type Messages from "./question-dialog";
 import ResultDownload from "./result-download";
 import ResultWishlist from "./result-wishlist";
 import { drawRecipient, loadGuestRoster, loadRoster, RosterRequestError, updateRoster, viewDraw, viewDrawOnce } from "./roster-client";
@@ -66,7 +66,9 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
     screen: "welcome",
     direction: "forward",
   });
+  const controlRequest = useRef(0);
   const setScreen = useCallback((screen: Screen, direction: Direction = "forward") => {
+    controlRequest.current++;
     setNavigation({ screen, direction });
   }, []);
   const [guests, setGuests] = useState<readonly Guest[]>(demoGuests);
@@ -83,6 +85,8 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
   const [demoCustomizations, setDemoCustomizations] = useState<Record<string, GuestCustomization>>({});
   const [draftAvatar, setDraftAvatar] = useState<AvatarLook>(defaultAvatar);
   const [draftWishlist, setDraftWishlist] = useState<WishlistItem[]>([]);
+  const [AvatarFields, setAvatarFields] = useState<typeof AvatarEditor | null>(null);
+  const [QuestionDialog, setQuestionDialog] = useState<typeof Messages | null>(null);
   const [messageView, setMessageView] = useState<"inbox" | "ask" | null>(null);
   const [unanswered, setUnanswered] = useState(0);
   const [error, setError] = useState("");
@@ -280,6 +284,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
 
   async function pullMatch() {
     if (!guest || busy || !canPull) return;
+    controlRequest.current++;
     setError("");
     setBusy(true);
     const animate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -322,6 +327,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
 
   async function openSavedDraw() {
     if (!guest || busy) return;
+    controlRequest.current++;
     setError("");
     if (isDemo) {
       setScreen("draw-code");
@@ -390,10 +396,35 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
     setScreen("wishlist-edit");
   }
 
-  function editAvatar() {
-    setDraftAvatar(guestAvatar ?? defaultAvatar);
+  async function editAvatar() {
+    const request = ++controlRequest.current;
+    try {
+      if (!AvatarFields) {
+        const { default: Fields } = await import("./avatar-fields");
+        if (request !== controlRequest.current) return;
+        setAvatarFields(() => Fields);
+      }
+      setDraftAvatar(guestAvatar ?? defaultAvatar);
+      setError("");
+      setScreen("avatar");
+    } catch {
+      if (request === controlRequest.current) setError("Couldn’t load the avatar editor. Try again.");
+    }
+  }
+
+  async function openMessages(kind: "inbox" | "ask") {
+    const request = ++controlRequest.current;
     setError("");
-    setScreen("avatar");
+    try {
+      if (!QuestionDialog) {
+        const { default: Dialog } = await import("./question-dialog");
+        if (request !== controlRequest.current) return;
+        setQuestionDialog(() => Dialog);
+      }
+      setMessageView(kind);
+    } catch {
+      if (request === controlRequest.current) setError("Couldn’t open messages. Try again.");
+    }
   }
 
   async function saveCustomization(customization: GuestCustomization, returnScreen: "pull" | "wishlist" = "pull") {
@@ -569,7 +600,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
               {!isDemo && (
                 <button className="game-button game-button--secondary message-button" type="button" disabled={busy}
                   aria-label={unanswered ? `Inbox, ${unanswered} unanswered ${unanswered === 1 ? "question" : "questions"}` : undefined}
-                  aria-haspopup="dialog" onClick={() => setMessageView("inbox")}>
+                  aria-haspopup="dialog" onClick={() => void openMessages("inbox")}>
                   <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" shapeRendering="crispEdges" aria-hidden="true">
                     <path fillRule="evenodd" d="M2 1H14V2H15V11H14V12H7V13H6V14H5V15H3V12H2V11H1V2H2ZM3 3V10H5V12L7 10H13V3Z" />
                     <path d="M4 6H6V8H4ZM7 6H9V8H7ZM10 6H12V8H10Z" />
@@ -595,7 +626,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
           </>
         )}
 
-        {screen === "avatar" && (
+        {screen === "avatar" && AvatarFields && (
           <>
             <div className="avatar-editor-heading">
               <h1 id="exchange-title" ref={title} tabIndex={-1}>{guestPossessive}avatar</h1>
@@ -718,7 +749,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
     return (
       <>
         {card}
-        {messageView === "inbox" && guest && (
+        {messageView === "inbox" && guest && QuestionDialog && (
           <QuestionDialog kind="inbox" guest={guest} onCountChange={setUnanswered} onClose={() => setMessageView(null)} />
         )}
       </>
@@ -741,10 +772,11 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
         <button className="game-button game-button--secondary" type="button" onClick={returnToGuests}>Back</button>
         {!isDemo && guest && recipient && revealCode && (
           <button className="game-button game-button--secondary result-question-button" type="button"
-            onClick={() => setMessageView("ask")}>Ask a question</button>
+            onClick={() => void openMessages("ask")}>Ask a question</button>
         )}
+        {error && <p className="customization-error" role="alert">{error}</p>}
       </div>
-      {messageView === "ask" && guest && recipient && revealCode && (
+      {messageView === "ask" && guest && recipient && revealCode && QuestionDialog && (
         <QuestionDialog kind="ask" guest={guest} recipient={recipient} code={revealCode}
           onClose={() => setMessageView(null)} />
       )}

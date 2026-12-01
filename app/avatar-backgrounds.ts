@@ -418,7 +418,13 @@ function backgroundSprite(name: Exclude<AvatarLook["background"], "default">, gr
   const cache = drawing ? drawingSprites : sprites;
   const key = `${grayscale ? "gray" : "color"}:${artwork}`;
   const cached = cache.get(key);
-  if (cached) return cached;
+  if (cached) {
+    if (drawing) {
+      cache.delete(key);
+      cache.set(key, cached);
+    }
+    return cached;
+  }
 
   const canvas = document.createElement("canvas");
   canvas.width = avatarBackgroundWidth;
@@ -448,7 +454,7 @@ function backgroundSprite(name: Exclude<AvatarLook["background"], "default">, gr
     context.putImageData(image, 0, 0);
   }
 
-  if (drawing && cache.size >= 64) {
+  if (drawing && cache.size >= 32) {
     const oldest = cache.keys().next();
     if (!oldest.done) cache.delete(oldest.value);
   }

@@ -42,12 +42,17 @@ export function fillStepped(
 }
 
 export async function downloadCanvasPng(canvas: HTMLCanvasElement, filename: string) {
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob((image) => {
-      if (image) resolve(image);
-      else reject(new Error("PNG encoding failed."));
-    }, "image/png");
-  });
+  let blob: Blob;
+  try {
+    blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((image) => {
+        if (image) resolve(image);
+        else reject(new Error("PNG encoding failed."));
+      }, "image/png");
+    });
+  } finally {
+    canvas.width = canvas.height = 0;
+  }
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

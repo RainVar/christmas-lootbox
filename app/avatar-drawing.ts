@@ -84,17 +84,16 @@ export function packBackgroundDrawing(pixels: string) {
   return { backgroundPixels, backgroundPaletteMask };
 }
 
+const drawingRgba = drawingPalette.map(({ color }) => {
+  const rgb = Number.parseInt(color.slice(1), 16);
+  return [rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255];
+});
+let backgroundImage: ImageData | undefined;
+
 export function paintBackgroundPixels(context: CanvasRenderingContext2D, pixels: string | readonly string[]) {
-  for (let y = 0; y < avatarBackgroundHeight; y++) {
-    const start = y * avatarBackgroundWidth;
-    let x = 0;
-    while (x < avatarBackgroundWidth) {
-      const color = pixels[start + x];
-      let end = x + 1;
-      while (end < avatarBackgroundWidth && pixels[start + end] === color) end++;
-      context.fillStyle = drawingPalette[Number.parseInt(color, drawingColorRadix)].color;
-      context.fillRect(x, y, end - x, 1);
-      x = end;
-    }
+  const image = backgroundImage ??= context.createImageData(avatarBackgroundWidth, avatarBackgroundHeight);
+  for (let index = 0; index < drawingSize; index++) {
+    image.data.set(drawingRgba[Number.parseInt(pixels[index], drawingColorRadix)], index * 4);
   }
+  context.putImageData(image, 0, 0);
 }

@@ -6,7 +6,7 @@ import {
   type AvatarLook, type AvatarPaletteColor,
 } from "./avatar-options";
 import AvatarPicker from "./avatar-picker";
-import AvatarDrawingDialog from "./avatar-drawing-dialog";
+import type BackgroundEditor from "./avatar-drawing-dialog";
 import type { AvatarPickerPart } from "./pixel-art";
 
 export default function AvatarFields({ look, preview, onChange }: {
@@ -15,11 +15,23 @@ export default function AvatarFields({ look, preview, onChange }: {
   onChange: (look: AvatarLook) => void;
 }) {
   const [openPart, setOpenPart] = useState<AvatarPickerPart | null>(null);
-  const [drawingOpen, setDrawingOpen] = useState(false);
+  const [DrawingDialog, setDrawingDialog] = useState<typeof BackgroundEditor | null>(null);
+  const [drawingError, setDrawingError] = useState("");
   const cosmeticsHeadingId = useId();
 
   function update<Part extends keyof AvatarLook>(part: Part, value: AvatarLook[Part]) {
     onChange({ ...look, [part]: value });
+  }
+
+  async function openDrawing() {
+    setOpenPart(null);
+    setDrawingError("");
+    try {
+      const { default: Dialog } = await import("./avatar-drawing-dialog");
+      setDrawingDialog(() => Dialog);
+    } catch {
+      setDrawingError("Couldn’t load the drawing editor. Try again.");
+    }
   }
 
   function picker<Part extends AvatarPickerPart>(part: Part, label: string,
@@ -50,18 +62,16 @@ export default function AvatarFields({ look, preview, onChange }: {
         <div className="avatar-background-field">
           {picker("background", "Background", avatarBackgrounds)}
           <button className="avatar-drawing-trigger" type="button" aria-label="Draw background" aria-haspopup="dialog"
-            onClick={() => {
-              setOpenPart(null);
-              setDrawingOpen(true);
-            }}>
+            onClick={() => void openDrawing()}>
             Draw
           </button>
         </div>
+        {drawingError && <p className="customization-error" role="alert">{drawingError}</p>}
       </div>
-      {drawingOpen && createPortal(
-        <AvatarDrawingDialog initialDrawing={look.backgroundPixels}
+      {DrawingDialog && createPortal(
+        <DrawingDialog initialDrawing={look.backgroundPixels}
           onApply={(backgroundPixels) => onChange({ ...look, background: "custom", backgroundPixels })}
-          onClose={() => setDrawingOpen(false)} />,
+          onClose={() => setDrawingDialog(null)} />,
         document.body,
       )}
       <div className="avatar-option-group avatar-cosmetic-options" role="group" aria-labelledby={cosmeticsHeadingId}>

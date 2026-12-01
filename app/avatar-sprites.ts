@@ -6,6 +6,7 @@ export const guestPortraitSize = 64;
 
 const portraits = new Map<string, HTMLCanvasElement>();
 const thumbnails = new Map<string, HTMLCanvasElement>();
+let portraitSource: HTMLCanvasElement | undefined;
 let thumbnailSource: HTMLCanvasElement | undefined;
 
 function createCanvas(size: number) {
@@ -44,8 +45,8 @@ export function avatarPortraitKey(look: AvatarLook) {
 }
 
 export function guestPortrait(look: AvatarLook, key: string) {
-  return cachedSprite(portraits, 128, key, () => {
-    const source = createCanvas(spriteSize);
+  return cachedSprite(portraits, 64, key, () => {
+    const source = portraitSource ??= createCanvas(spriteSize);
     const sourceContext = source.getContext("2d");
     const portrait = createCanvas(guestPortraitSize);
     const output = portrait.getContext("2d");
@@ -74,7 +75,7 @@ export function avatarThumbnailKey(look: AvatarLook, part: AvatarPickerPart) {
 }
 
 export function avatarThumbnail(look: AvatarLook, part: AvatarPickerPart, key: string) {
-  return cachedSprite(thumbnails, 192, key, () => {
+  return cachedSprite(thumbnails, 96, key, () => {
     const sprite = thumbnailSource ??= createCanvas(spriteSize);
     const source = sprite.getContext("2d", { willReadFrequently: true });
     if (!source) return null;
@@ -150,5 +151,77 @@ export function paintAvatarWhenNear(canvas: HTMLCanvasElement, paint: () => void
   return () => {
     pending.delete(canvas);
     observer.unobserve(canvas);
+  };
+}
+
+const guestCanvasObservers = new WeakMap<Document, {
+  near: IntersectionObserver;
+  far: IntersectionObserver;
+  artwork: Map<Element, { paint: () => void; release: () => void }>;
+  pendingRelease: Set<Element>;
+}>();
+
+export function observeGuestCanvas(target: Element, paint: () => void, release: () => void) {
+  if (typeof IntersectionObserver === "undefined") {
+    paint();
+    return;
+  }
+
+  const document = target.ownerDocument;
+  let observers = guestCanvasObservers.get(document);
+  if (!observers) {
+    const artwork = new Map<Element, { paint: () => void; release: () => void }>();
+    const pendingRelease = new Set<Element>();
+    let releaseTimer: number | undefined;
+    let lastScroll = 0;
+
+    function rememberScroll() {
+      lastScroll = performance.now();
+    }
+
+    function releaseAfterScroll() {
+      const delay = 120 - (performance.now() - lastScroll);
+      if (pendingRelease.size && delay > 0) {
+        releaseTimer = window.setTimeout(releaseAfterScroll, delay);
+        return;
+      }
+      releaseTimer = undefined;
+      window.removeEventListener("scroll", rememberScroll);
+      for (const target of pendingRelease) artwork.get(target)?.release();
+      pendingRelease.clear();
+    }
+
+    // The wider retention band keeps short changes in scroll direction from repainting a row.
+    const near = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        pendingRelease.delete(target);
+        artwork.get(target)?.paint();
+      }
+    }, { rootMargin: "250px 0px" });
+    const far = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting) pendingRelease.delete(target);
+        else if (artwork.has(target)) pendingRelease.add(target);
+      }
+      if (pendingRelease.size && releaseTimer === undefined) {
+        rememberScroll();
+        window.addEventListener("scroll", rememberScroll, { passive: true });
+        releaseTimer = window.setTimeout(releaseAfterScroll, 120);
+      }
+    }, { rootMargin: "1200px 0px" });
+    observers = { near, far, artwork, pendingRelease };
+    guestCanvasObservers.set(document, observers);
+  }
+
+  const { near, far, artwork, pendingRelease } = observers;
+  artwork.set(target, { paint, release });
+  near.observe(target);
+  far.observe(target);
+  return () => {
+    artwork.delete(target);
+    pendingRelease.delete(target);
+    near.unobserve(target);
+    far.unobserve(target);
   };
 }

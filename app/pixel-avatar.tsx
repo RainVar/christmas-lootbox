@@ -1,20 +1,21 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import type { AvatarLook } from "./avatar-options";
 import { paintAvatarBackground, paintProfileAvatarBackground } from "./avatar-backgrounds";
 import { avatarBackgroundHeight, avatarBackgroundWidth } from "./avatar-drawing";
-import { avatarPortraitKey, copyAvatarSprite, guestPortrait, guestPortraitSize, paintAvatarWhenNear, spriteSize } from "./avatar-sprites";
+import { avatarPortraitKey, copyAvatarSprite, guestPortrait, guestPortraitSize, observeGuestCanvas, spriteSize } from "./avatar-sprites";
 import { paintAvatar } from "./pixel-art";
 
-export default function PixelAvatar({ look, label, placement }: {
+type PixelAvatarProps = {
   look: AvatarLook;
   label?: string;
   placement?: "profile" | "guestTile";
-}) {
+};
+
+function PixelAvatar({ look, label, placement }: PixelAvatarProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const backdrop = useRef<HTMLCanvasElement>(null);
-  const paintedKey = useRef<string | null>(null);
   const guestTile = placement === "guestTile";
   const profile = placement === "profile";
   const size = guestTile ? guestPortraitSize : spriteSize;
@@ -22,17 +23,9 @@ export default function PixelAvatar({ look, label, placement }: {
 
   useEffect(() => {
     const output = backdrop.current;
-    if (!output || background === "default") return;
-
-    const paint = () => {
-      const context = output.getContext("2d");
-      if (!context) return;
-      const selection = { background, backgroundPixels };
-      if (profile) paintProfileAvatarBackground(context, selection);
-      else paintAvatarBackground(context, selection, 0, 0, output.width, output.height);
-    };
-    if (guestTile) return paintAvatarWhenNear(output, paint);
-    paint();
+    if (guestTile || !output || background === "default") return;
+    const context = output.getContext("2d");
+    if (context) paintProfileAvatarBackground(context, { background, backgroundPixels });
   }, [guestTile, profile, background, backgroundPixels]);
 
   useEffect(() => {
@@ -41,14 +34,28 @@ export default function PixelAvatar({ look, label, placement }: {
     if (!guestTile) {
       const context = output.getContext("2d");
       if (context) paintAvatar(context, look, !profile);
-      paintedKey.current = null;
       return;
     }
 
+    const background = backdrop.current;
     const key = avatarPortraitKey(look);
-    if (paintedKey.current === key) return;
-    return paintAvatarWhenNear(output, () => {
-      if (copyAvatarSprite(output, guestPortrait(look, key))) paintedKey.current = key;
+    let painted = false;
+    return observeGuestCanvas(output.parentElement ?? output, () => {
+      if (painted) return;
+      if (!output.width) output.width = output.height = guestPortraitSize;
+      if (background) {
+        if (!background.width) {
+          background.width = avatarBackgroundWidth;
+          background.height = avatarBackgroundHeight;
+        }
+        const context = background.getContext("2d");
+        if (context) paintAvatarBackground(context, look, 0, 0, background.width, background.height);
+      }
+      painted = copyAvatarSprite(output, guestPortrait(look, key));
+    }, () => {
+      output.width = output.height = 0;
+      if (background) background.width = background.height = 0;
+      painted = false;
     });
   }, [guestTile, profile, look]);
 
@@ -71,3 +78,12 @@ export default function PixelAvatar({ look, label, placement }: {
   );
   return profile ? <span className="profile-portrait">{layers}</span> : layers;
 }
+
+export default memo(PixelAvatar, (previous, next) => {
+  if (previous.label !== next.label || previous.placement !== next.placement) return false;
+  if (previous.look === next.look) return true;
+  return next.placement === "guestTile" &&
+    previous.look.background === next.look.background &&
+    previous.look.backgroundPixels === next.look.backgroundPixels &&
+    avatarPortraitKey(previous.look) === avatarPortraitKey(next.look);
+});
