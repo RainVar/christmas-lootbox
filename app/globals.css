@@ -1102,7 +1102,7 @@ body {
   pointer-events: none;
 }
 
-.guest-tile:has(> .guest-tile-status) {
+.guest-tile[data-progress-highlight] {
   --guest-tile-accent: var(--guest-progress-highlight);
   --guest-tile-selected-edge: var(--guest-progress-edge);
   border-color: var(--guest-progress-border);

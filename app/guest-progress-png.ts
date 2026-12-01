@@ -161,11 +161,12 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
       const badge = badges.get(guest.id);
       const complete = !badge;
       const colors = badge && guestProgressColors[badge.tone];
+      const highlighted = badge?.highlightBorder ? colors : undefined;
       context.fillStyle = outline;
       context.fillRect(x, row.y + 3, tileWidth, row.height);
-      context.fillStyle = colors?.border ?? "#616b65";
+      context.fillStyle = highlighted?.border ?? (complete ? "#616b65" : "#63816a");
       context.fillRect(x, row.y, tileWidth, row.height);
-      context.fillStyle = colors?.edge ?? "#102b23";
+      context.fillStyle = highlighted?.edge ?? "#102b23";
       context.fillRect(x + 2, row.y + 2, tileWidth - 4, row.height - 4);
       context.fillStyle = complete ? "#29342e" : "#15372f";
       context.fillRect(x + 4, row.y + 4, tileWidth - 8, row.height - 8);

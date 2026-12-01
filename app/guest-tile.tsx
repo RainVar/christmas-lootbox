@@ -15,7 +15,8 @@ export default function GuestTile({ name, avatar, status, complete }: Pick<Guest
     "--guest-progress-badge": colors.badge,
   } as CSSProperties;
   return (
-    <span className="guest-tile" data-progress-complete={complete || undefined} style={style}>
+    <span className="guest-tile" data-progress-complete={complete || undefined}
+      data-progress-highlight={status?.highlightBorder || undefined} style={style}>
       <span className="guest-portrait" aria-hidden="true">
         {avatar ? <PixelAvatar look={avatar} placement="guestTile" /> : <span className="guest-initial">{name[0]}</span>}
       </span>

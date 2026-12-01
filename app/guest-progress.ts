@@ -7,13 +7,13 @@ export const guestProgressColors = {
   draw: { border: "#a47b54", highlight: "#c69b6b", edge: "#33281f", badge: "#493425" },
 } as const;
 
-export type GuestProgressBadge = { label: string; tone: keyof typeof guestProgressColors };
+export type GuestProgressBadge = { label: string; tone: keyof typeof guestProgressColors; highlightBorder?: boolean };
 
 export function guestProgressBadges(roster: SharedGuestRoster) {
   const badges = new Map<string, GuestProgressBadge>();
   if (roster.drawStatus === "open") {
     for (const guest of guestsWithPendingProgress(roster)) {
-      badges.set(guest.id, { label: "Haven’t drawn", tone: "draw" });
+      badges.set(guest.id, { label: "Haven’t drawn", tone: "draw", highlightBorder: true });
     }
     return badges;
   }
@@ -23,7 +23,9 @@ export function guestProgressBadges(roster: SharedGuestRoster) {
     const count = wishlist?.filter((idea) => idea.trim()).length ?? 0;
     if (count >= minimum) continue;
     const tone = count * 3 < minimum ? "red" : count * 3 < minimum * 2 ? "amber" : "green";
-    badges.set(id, { label: `Add ${minimum - count} more`, tone });
+    badges.set(id, count === 0
+      ? { label: "No wishlist", tone, highlightBorder: true }
+      : { label: `Add ${minimum - count} more`, tone });
   }
   return badges;
 }
