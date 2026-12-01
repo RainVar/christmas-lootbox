@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { guestProgressLabel, guestsWithPendingProgress, type SharedGuestRoster } from "./guest-roster";
+import { guestProgressBadges } from "./guest-progress";
+import type { SharedGuestRoster } from "./guest-roster";
 import { loadRoster } from "./roster-client";
 
 const rosterFreshness = 10_000;
@@ -35,8 +36,7 @@ export function useGuestProgress(roster: SharedGuestRoster | null, onRoster: (ro
 
   const visible = active && showing;
   const current = visible && hasProgress(roster) ? roster : null;
-  const pending = current ? new Set(guestsWithPendingProgress(current).map(({ id }) => id)) : null;
-  const label = current ? guestProgressLabel(current.drawStatus) : undefined;
+  const badges = current ? guestProgressBadges(current) : null;
 
   async function loadProgress(download = false) {
     if (request.current) return;
@@ -84,7 +84,7 @@ export function useGuestProgress(roster: SharedGuestRoster | null, onRoster: (ro
     }
   }
 
-  return { visible, busy, pending, label, failure, current, toggle, loadProgress };
+  return { visible, busy, badges, failure, current, toggle, loadProgress };
 }
 
 type GuestProgress = ReturnType<typeof useGuestProgress>;

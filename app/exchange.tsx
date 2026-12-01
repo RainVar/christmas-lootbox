@@ -6,10 +6,10 @@ import AvatarFields from "./avatar-fields";
 import { defaultAvatar, getRandomAvatarPreset, type AvatarLook } from "./avatar-options";
 import CardSurface from "./card-surface";
 import { createDraw, demoGuests } from "./draw";
-import { formatGiftBudget, type GiftBudget } from "./gift-budget";
+import { formatGiftBudget } from "./gift-budget";
 import { GuestProgressFeedback, GuestProgressToolbar, useGuestProgress } from "./guest-progress-controls";
 import {
-  getWishlistItems, guestsWithPendingProgress, isDrawCode, prepareWishlist,
+  getWishlistItems, getWishlistMinimum, guestsWithPendingProgress, isDrawCode, prepareWishlist,
   type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster, type WishlistItem,
 } from "./guest-roster";
 import GuestTile from "./guest-tile";
@@ -71,7 +71,6 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
   }, []);
   const [guests, setGuests] = useState<readonly Guest[]>(demoGuests);
   const [sharedDrawStatus, setSharedDrawStatus] = useState<DrawStatus>("closed");
-  const [giftBudget, setGiftBudget] = useState<GiftBudget>();
   const [guestId, setGuestId] = useState<string | null>(null);
   const [sharedHasPulled, setSharedHasPulled] = useState(false);
   const [sharedCanViewOnce, setSharedCanViewOnce] = useState(false);
@@ -96,7 +95,6 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
     setGuestListRoster(roster);
     setGuests(roster.guests);
     setSharedDrawStatus(roster.drawStatus);
-    setGiftBudget(roster.giftBudget);
   }, []);
   const guestProgress = useGuestProgress(guestListRoster, applyRoster, screen === "guests");
   const welcomeRosterRequest = useRef(pendingRoster);
@@ -248,7 +246,6 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
       setGuestListRoster(latest);
       setGuests(latest?.guests.length ? latest.guests : demoGuests);
       setSharedDrawStatus(latest?.drawStatus ?? "closed");
-      setGiftBudget(latest?.giftBudget);
       setGuestId(null);
       setScreen("guests");
     } catch (error) {
@@ -435,8 +432,13 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
   const showGuestProfile = screen === "pull" || screen === "wishlist" || screen === "wishlist-edit" || screen === "avatar";
   const drawHasStarted = welcomeRoster?.drawStatus === "open";
   const pendingGuests = screen === "welcome" && welcomeRoster ? guestsWithPendingProgress(welcomeRoster) : [];
-  const wishlistBudget = !isDemo && giftBudget && (
-    <p className="wishlist-budget">Gift budget <strong>{formatGiftBudget(giftBudget)}</strong></p>
+  const giftBudget = guestListRoster?.giftBudget;
+  const wishlistMinimum = getWishlistMinimum(guestListRoster);
+  const wishlistRequirements = !isDemo && (
+    <p className="wishlist-budget">
+      {giftBudget && <>Min. <strong>{formatGiftBudget(giftBudget)}</strong> · </>}
+      <strong>{wishlistMinimum}</strong> {wishlistMinimum === 1 ? "idea required" : "ideas required"}
+    </p>
   );
   const card = (
     <div key={screen} className="card-frame" data-screen={screen} data-direction={direction}>
@@ -488,7 +490,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
                 {guests.map((entry) => {
                   const { id, name } = entry;
                   const { avatar } = customizationFor(entry);
-                  const pending = guestProgress.pending?.has(id);
+                  const badge = guestProgress.badges?.get(id);
                   return (
                     <label className="guest-option" key={id}>
                       <input
@@ -500,7 +502,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
                         onChange={() => setGuestId(id)}
                       />
                       <GuestTile name={name} avatar={avatar ?? null}
-                        status={pending ? guestProgress.label : undefined} complete={pending === false} />
+                        status={badge} complete={guestProgress.badges !== null && !badge} />
                     </label>
                   );
                 })}
@@ -625,7 +627,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
         {screen === "wishlist" && (
           <>
             <h1 id="exchange-title" ref={title} tabIndex={-1}>{guestPossessive}wishlist</h1>
-            {wishlistBudget}
+            {wishlistRequirements}
             <ResultWishlist items={getWishlistItems(guestCustomization)} labelledBy="exchange-title" />
             <button className="game-button" type="button" onClick={editWishlist}>Edit wishlist</button>
             <button className="game-button game-button--secondary" type="button" onClick={returnToPull}>Back</button>
@@ -635,7 +637,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
         {screen === "wishlist-edit" && (
           <>
             <h1 id="exchange-title" ref={title} tabIndex={-1}>Edit {guestPossessive}wishlist</h1>
-            {wishlistBudget}
+            {wishlistRequirements}
             <form className="exchange-wishlist" onSubmit={(event) => {
               event.preventDefault();
               try {

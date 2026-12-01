@@ -1,7 +1,10 @@
 import { hasOrganizerSession } from "../../admin/auth";
 import { changeAvatarBody, defaultAvatar } from "../../avatar-options";
 import { isGiftBudget } from "../../gift-budget";
-import { getWishlistItems, guestNameKey, parseGuestRoster, validateWishlistSize, type Guest, type GuestRoster } from "../../guest-roster";
+import {
+  getWishlistItems, guestNameKey, isWishlistMinimum, maxWishlistItems, parseGuestRoster, validateWishlistSize,
+  type Guest, type GuestRoster,
+} from "../../guest-roster";
 import {
   allowSharedDrawView, changeSharedGuests, pullSharedRecipient, readSharedRoster, RosterError,
   setSharedEventSettings, viewSharedRecipient, viewSharedRecipientOnce,
@@ -79,11 +82,14 @@ async function applyChange(body: unknown) {
     if (body.action === "set-event-name") return setSharedEventSettings(eventName);
 
     const budget = "giftBudget" in body ? body.giftBudget : undefined;
-    if (budget === null) return setSharedEventSettings(eventName, null);
-    if (!isGiftBudget(budget)) {
-      throw new RosterError("Enter a valid range of positive whole pesos.");
+    const wishlistMinimum = "wishlistMinimum" in body ? body.wishlistMinimum : undefined;
+    if (budget !== null && !isGiftBudget(budget)) {
+      throw new RosterError("Enter a minimum in positive whole pesos, or leave it blank.");
     }
-    return setSharedEventSettings(eventName, { min: budget.min, max: budget.max });
+    if (wishlistMinimum !== undefined && !isWishlistMinimum(wishlistMinimum)) {
+      throw new RosterError(`Set a wishlist minimum from 1 to ${maxWishlistItems} gift ideas.`);
+    }
+    return setSharedEventSettings(eventName, { giftBudget: budget && { min: budget.min }, wishlistMinimum });
   }
   if (body.action === "reset-wishlists") {
     await requireOrganizer();

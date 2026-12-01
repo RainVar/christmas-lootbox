@@ -10,7 +10,7 @@ import { isDrawOpen } from "./draw-config";
 import { isGiftBudget, type GiftBudget } from "./gift-budget";
 import presets from "./guest-presets.json";
 import {
-  isDrawCode, maxEventNameLength, normalizeEventName, parseGuestRoster,
+  isDrawCode, isWishlistMinimum, maxEventNameLength, normalizeEventName, parseGuestRoster,
   type DrawReveal, type DrawStatus, type EventSettings, type Guest, type GuestRoster, type SharedGuestRoster,
 } from "./guest-roster";
 
@@ -89,8 +89,10 @@ function decodeRoster(raw: string | null): StoredRoster {
     if (name && name.length <= maxEventNameLength) roster.eventName = name;
   }
   if ("giftBudget" in stored && isGiftBudget(stored.giftBudget)) {
-    const { min, max } = stored.giftBudget;
-    roster.giftBudget = { min, max };
+    roster.giftBudget = { min: stored.giftBudget.min };
+  }
+  if ("wishlistMinimum" in stored && isWishlistMinimum(stored.wishlistMinimum)) {
+    roster.wishlistMinimum = stored.wishlistMinimum;
   }
   if ("drawOpen" in stored && typeof stored.drawOpen === "boolean") roster.drawOpen = stored.drawOpen;
   if (!("draw" in stored)) return roster;
@@ -144,9 +146,9 @@ function getDrawStatus(roster: StoredRoster): DrawStatus {
 }
 
 function publicRoster(roster: StoredRoster): SharedGuestRoster {
-  const { version, guests, eventName, giftBudget } = roster;
+  const { version, guests, eventName, giftBudget, wishlistMinimum } = roster;
   const drawStatus = getDrawStatus(roster);
-  const shared = { version, guests, eventName, giftBudget, drawStatus };
+  const shared = { version, guests, eventName, giftBudget, wishlistMinimum, drawStatus };
   if (drawStatus !== "open") return shared;
 
   const pulled = new Set(roster.pulled);
@@ -182,6 +184,8 @@ async function updateSharedRoster(change: (current: StoredRoster) => StoredRoste
     const next = change(current);
     const encoded = JSON.stringify({
       ...next,
+      // Older deployments accept an equal-ended range and still show its single price.
+      giftBudget: next.giftBudget && { min: next.giftBudget.min, max: next.giftBudget.min },
       guests: next.guests.map((guest) => {
         const avatar = guest.avatar;
         if (!avatar) return guest;
@@ -215,7 +219,9 @@ export async function changeSharedGuests(change: (guests: Guest[]) => Guest[]) {
   return publicRoster(result);
 }
 
-export async function setSharedEventSettings(value: unknown, giftBudget?: GiftBudget | null) {
+export async function setSharedEventSettings(
+  value: unknown, { giftBudget, wishlistMinimum }: { giftBudget?: GiftBudget | null; wishlistMinimum?: number } = {},
+) {
   if (typeof value !== "string") throw new RosterError("Enter an event name.");
   const eventName = normalizeEventName(value);
   if (eventName.length > maxEventNameLength) throw new RosterError(`Use up to ${maxEventNameLength} characters for the event name.`);
@@ -223,6 +229,7 @@ export async function setSharedEventSettings(value: unknown, giftBudget?: GiftBu
     ...current,
     eventName: eventName || undefined,
     giftBudget: giftBudget === undefined ? current.giftBudget : giftBudget ?? undefined,
+    wishlistMinimum: wishlistMinimum ?? current.wishlistMinimum,
   }));
   return publicRoster(result);
 }
@@ -238,8 +245,8 @@ export async function openSharedDraw() {
 }
 
 export async function resetSharedDraw() {
-  const result = await updateSharedRoster(({ version, guests, eventName, giftBudget }) => ({
-    version, guests, eventName, giftBudget, drawOpen: false,
+  const result = await updateSharedRoster(({ version, guests, eventName, giftBudget, wishlistMinimum }) => ({
+    version, guests, eventName, giftBudget, wishlistMinimum, drawOpen: false,
   }));
   return publicRoster(result);
 }

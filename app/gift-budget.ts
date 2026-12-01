@@ -1,27 +1,21 @@
-export type GiftBudget = { min: number; max: number };
+export type GiftBudget = { min: number };
 
 function isPositivePesoAmount(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }
 
 export function isGiftBudget(value: unknown): value is GiftBudget {
-  return Boolean(value && typeof value === "object" && "min" in value && "max" in value &&
-    isPositivePesoAmount(value.min) && isPositivePesoAmount(value.max) && value.min <= value.max);
+  return Boolean(value && typeof value === "object" && "min" in value && isPositivePesoAmount(value.min));
 }
 
-export function parseGiftBudgetInputs(minInput: string, maxInput: string): GiftBudget | null {
+export function parseGiftBudgetInput(minInput: string): GiftBudget | null {
   const minText = minInput.trim();
-  const maxText = maxInput.trim();
-  if (!minText && !maxText) return null;
-  if (!minText || !maxText) throw new Error("Enter both amounts, or leave both blank.");
-
+  if (!minText) return null;
   const min = Number(minText);
-  const max = Number(maxText);
-  if (!/^\d+$/.test(minText) || !/^\d+$/.test(maxText) || !isPositivePesoAmount(min) || !isPositivePesoAmount(max)) {
-    throw new Error("Enter positive whole pesos for both amounts.");
+  if (!/^\d+$/.test(minText) || !isPositivePesoAmount(min)) {
+    throw new Error("Enter a minimum in positive whole pesos, or leave it blank.");
   }
-  if (min > max) throw new Error("The minimum can’t be higher than the maximum.");
-  return { min, max };
+  return { min };
 }
 
 const pesoAmount = new Intl.NumberFormat("en-PH", {
@@ -30,6 +24,6 @@ const pesoAmount = new Intl.NumberFormat("en-PH", {
   maximumFractionDigits: 0,
 });
 
-export function formatGiftBudget({ min, max }: GiftBudget) {
-  return min === max ? pesoAmount.format(min) : `${pesoAmount.format(min)}–${pesoAmount.format(max)}`;
+export function formatGiftBudget({ min }: GiftBudget) {
+  return pesoAmount.format(min);
 }

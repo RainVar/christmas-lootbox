@@ -5,6 +5,7 @@ export const maxGuestNameLength = 40;
 export const maxEventNameLength = 60;
 export const wishlistPageSize = 5;
 export const maxWishlistItems = 15;
+const defaultWishlistMinimum = 1;
 const maxStoredWishlistItems = 20;
 export const maxWishLength = 240;
 export const maxWishLinkLength = 2048;
@@ -32,6 +33,7 @@ export type GuestRoster = {
 export type EventSettings = {
   eventName?: string;
   giftBudget?: GiftBudget;
+  wishlistMinimum?: number;
 };
 
 export type DrawStatus = "closed" | "needs-guests" | "open";
@@ -43,8 +45,13 @@ export type SharedGuestRoster = GuestRoster & EventSettings & {
 };
 export type DrawReveal = Guest & { revealCode: string };
 
-export function guestProgressLabel(status: DrawStatus) {
-  return status === "open" ? "Haven’t drawn" : "No wishlist";
+export function isWishlistMinimum(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) &&
+    value >= defaultWishlistMinimum && value <= maxWishlistItems;
+}
+
+export function getWishlistMinimum(settings?: EventSettings | null) {
+  return settings?.wishlistMinimum ?? defaultWishlistMinimum;
 }
 
 export function guestsWithPendingProgress(roster: SharedGuestRoster) {
@@ -62,7 +69,7 @@ export type RosterChange =
   | { action: "import"; roster: GuestRoster }
   | { action: "reset-wishlists" }
   | { action: "set-event-name"; eventName: string }
-  | { action: "set-event-settings"; eventName: string; giftBudget: GiftBudget | null };
+  | { action: "set-event-settings"; eventName: string; giftBudget: GiftBudget | null; wishlistMinimum: number };
 
 export function normalizeEventName(value: string) {
   return value.trim().replace(/\s+/gu, " ");

@@ -6,11 +6,12 @@ import { logOut } from "../admin/actions";
 import { bodyTypes, defaultAvatar, getDefaultAvatar, type AvatarLook } from "../avatar-options";
 import { checkDrawAssignments, manageDraw, type DrawIntent } from "../draw/start/actions";
 import DrawControls from "../draw/start/draw-start-form";
-import { parseGiftBudgetInputs } from "../gift-budget";
+import { parseGiftBudgetInput } from "../gift-budget";
 import { GuestProgressFeedback, GuestProgressToolbar, useGuestProgress } from "../guest-progress-controls";
 import { formatGuestReminder, useGuestReminderCopy } from "../guest-reminder";
 import {
-  guestsWithPendingProgress, maxEventNameLength, maxGuestNameLength, parseGuestRoster, serializeGuests,
+  getWishlistMinimum, guestsWithPendingProgress, isWishlistMinimum, maxEventNameLength, maxGuestNameLength, maxWishlistItems,
+  parseGuestRoster, serializeGuests,
   type Guest, type GuestEdit, type GuestRoster, type SharedGuestRoster,
 } from "../guest-roster";
 import GuestTile from "../guest-tile";
@@ -18,7 +19,7 @@ import { allowDrawView, clearImportedBrowserRoster, loadRoster, readBrowserRoste
 import StudioActionDialog from "./studio-action-dialog";
 
 type Notice = { text: string; error?: boolean; undo?: Guest };
-type EventDraft = { eventName: string; min: string; max: string };
+type EventDraft = { eventName: string; min: string; wishlistMinimum: string };
 
 function GuestEditor({ guest, notice, busy, onSave, onRemove, onClose, onEdit, onAllowView }: {
   guest: Guest | null;
@@ -160,9 +161,10 @@ export default function Studio() {
   const [eventNotice, setEventNotice] = useState<Notice | null>(null);
   const savedEventName = roster?.eventName ?? "";
   const savedMin = roster?.giftBudget ? String(roster.giftBudget.min) : "";
-  const savedMax = roster?.giftBudget ? String(roster.giftBudget.max) : "";
-  const eventSettings = eventDraft ?? { eventName: savedEventName, min: savedMin, max: savedMax };
-  const eventChanged = eventSettings.eventName !== savedEventName || eventSettings.min !== savedMin || eventSettings.max !== savedMax;
+  const savedWishlistMinimum = String(getWishlistMinimum(roster));
+  const eventSettings = eventDraft ?? { eventName: savedEventName, min: savedMin, wishlistMinimum: savedWishlistMinimum };
+  const eventChanged = eventSettings.eventName !== savedEventName || eventSettings.min !== savedMin ||
+    eventSettings.wishlistMinimum !== savedWishlistMinimum;
   const guests = roster?.guests ?? [];
   const hasWishlists = guests.some(({ wishlist }) => wishlist?.length);
   const disabled = busy || !roster;
@@ -239,8 +241,15 @@ export default function Studio() {
     setBusy(true);
     setEventNotice(null);
     try {
-      const giftBudget = parseGiftBudgetInputs(eventSettings.min, eventSettings.max);
-      const updated = await updateRoster({ action: "set-event-settings", eventName: eventSettings.eventName, giftBudget });
+      const giftBudget = parseGiftBudgetInput(eventSettings.min);
+      const minimumText = eventSettings.wishlistMinimum.trim();
+      const wishlistMinimum = Number(minimumText);
+      if (!/^\d+$/.test(minimumText) || !isWishlistMinimum(wishlistMinimum)) {
+        throw new Error(`Set a wishlist minimum from 1 to ${maxWishlistItems} gift ideas.`);
+      }
+      const updated = await updateRoster({
+        action: "set-event-settings", eventName: eventSettings.eventName, giftBudget, wishlistMinimum,
+      });
       setRoster(updated);
       setEventDraft(null);
       setEventNotice({ text: "Event settings saved." });
@@ -401,14 +410,14 @@ export default function Studio() {
             onChange={(event) => updateEventDraft("eventName", event.currentTarget.value)} />
         </label>
         <label className="avatar-field">
-          Min (₱)
+          Min. gift price (₱)
           <input type="text" inputMode="numeric" value={eventSettings.min} autoComplete="off" disabled={disabled}
             onChange={(event) => updateEventDraft("min", event.currentTarget.value)} />
         </label>
         <label className="avatar-field">
-          Max (₱)
-          <input type="text" inputMode="numeric" value={eventSettings.max} autoComplete="off" disabled={disabled}
-            onChange={(event) => updateEventDraft("max", event.currentTarget.value)} />
+          Min. wishlist items
+          <input type="text" inputMode="numeric" value={eventSettings.wishlistMinimum} autoComplete="off" disabled={disabled}
+            onChange={(event) => updateEventDraft("wishlistMinimum", event.currentTarget.value)} />
         </label>
         <button className="game-button" type="submit" disabled={disabled || !eventChanged}>Save</button>
         {eventNotice && (
@@ -459,7 +468,7 @@ export default function Studio() {
         {guests.length > 0 && (
           <ul className="guest-list studio-guest-list" role="list">
             {guests.map((guest) => {
-              const pending = guestProgress.pending?.has(guest.id);
+              const badge = guestProgress.badges?.get(guest.id);
               return (
                 <li key={guest.id} className="guest-option">
                   <button
@@ -473,7 +482,7 @@ export default function Studio() {
                     }}
                   >
                     <GuestTile name={guest.name} avatar={guest.avatar}
-                      status={pending ? guestProgress.label : undefined} complete={pending === false} />
+                      status={badge} complete={guestProgress.badges !== null && !badge} />
                   </button>
                 </li>
               );

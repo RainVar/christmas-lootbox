@@ -1,6 +1,7 @@
 import { avatarPortraitKey, guestPortrait, guestPortraitSize } from "./avatar-sprites";
 import { paintAvatarBackground } from "./avatar-backgrounds";
-import { guestProgressLabel, guestsWithPendingProgress, type Guest, type SharedGuestRoster } from "./guest-roster";
+import { guestProgressBadges, guestProgressColors } from "./guest-progress";
+import type { Guest, SharedGuestRoster } from "./guest-roster";
 import { downloadCanvasPng, fillStepped, wrapText } from "./png-canvas";
 
 const width = 552;
@@ -112,13 +113,7 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
   const outline = color("--outline");
   const cream = color("--cream");
   const mint = color("--mint");
-  const progressBorder = color("--guest-progress-border");
-  const progressHighlight = color("--guest-progress-highlight");
-  const progressEdge = color("--guest-progress-edge");
-  const progressBadge = color("--guest-progress-badge");
-
   const eventName = (roster.eventName || "Manito Manita").toUpperCase();
-  const status = guestProgressLabel(roster.drawStatus).toUpperCase();
   context.font = titleFont;
   const title = wrapText(context, eventName, width - 2 * horizontalPadding);
   context.font = nameFont;
@@ -126,7 +121,7 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
     guest,
     lines: wrapText(context, guest.name.toUpperCase(), tileWidth - 2 * (portraitInset + 2)),
   }));
-  const pending = new Set(guestsWithPendingProgress(roster).map(({ id }) => id));
+  const badges = guestProgressBadges(roster);
   const rows = [];
   let rowY = verticalPadding + title.length * 25 + 11;
   for (let start = 0; start < guests.length; start += columns) {
@@ -159,19 +154,18 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
   context.font = titleFont;
   context.fillStyle = cream;
   title.forEach((line, index) => context.fillText(line, width / 2, verticalPadding + 12 + index * 25));
-  context.font = statusFont;
-  const badgeWidth = Math.ceil(context.measureText(status).width) + 8;
-
   for (const row of rows) {
     row.entries.forEach(({ guest, lines }, column) => {
       const x = horizontalPadding + column * (tileWidth + columnGap);
       const center = x + tileWidth / 2;
-      const complete = !pending.has(guest.id);
+      const badge = badges.get(guest.id);
+      const complete = !badge;
+      const colors = badge && guestProgressColors[badge.tone];
       context.fillStyle = outline;
       context.fillRect(x, row.y + 3, tileWidth, row.height);
-      context.fillStyle = complete ? "#616b65" : progressBorder;
+      context.fillStyle = colors?.border ?? "#616b65";
       context.fillRect(x, row.y, tileWidth, row.height);
-      context.fillStyle = complete ? "#102b23" : progressEdge;
+      context.fillStyle = colors?.edge ?? "#102b23";
       context.fillRect(x + 2, row.y + 2, tileWidth - 4, row.height - 4);
       context.fillStyle = complete ? "#29342e" : "#15372f";
       context.fillRect(x + 4, row.y + 4, tileWidth - 8, row.height - 8);
@@ -181,17 +175,19 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
       context.fillStyle = complete ? "#d1d6cd" : cream;
       const nameY = row.y + nameTop + (row.nameHeight - lines.length * nameLineHeight) / 2;
       lines.forEach((line, index) => context.fillText(line, center, nameY + nameLineHeight * (index + 0.5)));
-      if (!complete) {
+      if (badge && colors) {
+        const status = badge.label.toUpperCase();
+        context.font = statusFont;
+        const badgeWidth = Math.ceil(context.measureText(status).width) + 8;
         const badgeX = Math.round(center - badgeWidth / 2);
         const badgeY = row.y + 1 - Math.floor(badgeHeight / 2);
-        context.fillStyle = progressBorder;
+        context.fillStyle = colors.border;
         context.fillRect(badgeX, badgeY, badgeWidth, badgeHeight);
-        context.fillStyle = progressBadge;
+        context.fillStyle = colors.badge;
         context.fillRect(badgeX + 1, badgeY + 1, badgeWidth - 2, badgeHeight - 2);
-        context.fillStyle = progressHighlight;
+        context.fillStyle = colors.highlight;
         context.fillRect(badgeX + 1, badgeY + 1, badgeWidth - 2, 1);
         context.fillStyle = cream;
-        context.font = statusFont;
         context.fillText(status, center, badgeY + badgeHeight / 2);
       }
     });

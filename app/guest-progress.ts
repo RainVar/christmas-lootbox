@@ -1,0 +1,29 @@
+import { getWishlistMinimum, guestsWithPendingProgress, type SharedGuestRoster } from "./guest-roster";
+
+export const guestProgressColors = {
+  red: { border: "#c66e67", highlight: "#ed9a8d", edge: "#382425", badge: "#613937" },
+  amber: { border: "#c09954", highlight: "#e3be77", edge: "#3c3022", badge: "#5d4628" },
+  green: { border: "#76a681", highlight: "#a7cba4", edge: "#253b30", badge: "#305440" },
+  draw: { border: "#a47b54", highlight: "#c69b6b", edge: "#33281f", badge: "#493425" },
+} as const;
+
+export type GuestProgressBadge = { label: string; tone: keyof typeof guestProgressColors };
+
+export function guestProgressBadges(roster: SharedGuestRoster) {
+  const badges = new Map<string, GuestProgressBadge>();
+  if (roster.drawStatus === "open") {
+    for (const guest of guestsWithPendingProgress(roster)) {
+      badges.set(guest.id, { label: "Haven’t drawn", tone: "draw" });
+    }
+    return badges;
+  }
+
+  const minimum = getWishlistMinimum(roster);
+  for (const { id, wishlist } of roster.guests) {
+    const count = wishlist?.filter((idea) => idea.trim()).length ?? 0;
+    if (count >= minimum) continue;
+    const tone = count * 3 < minimum ? "red" : count * 3 < minimum * 2 ? "amber" : "green";
+    badges.set(id, { label: `Add ${minimum - count} more`, tone });
+  }
+  return badges;
+}

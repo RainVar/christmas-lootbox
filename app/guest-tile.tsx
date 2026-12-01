@@ -1,17 +1,26 @@
+import type { CSSProperties } from "react";
+import { guestProgressColors, type GuestProgressBadge } from "./guest-progress";
 import type { Guest } from "./guest-roster";
 import PixelAvatar from "./pixel-avatar";
 
 export default function GuestTile({ name, avatar, status, complete }: Pick<Guest, "name" | "avatar"> & {
-  status?: string;
+  status?: GuestProgressBadge;
   complete?: boolean;
 }) {
+  const colors = status && guestProgressColors[status.tone];
+  const style = colors && {
+    "--guest-progress-border": colors.border,
+    "--guest-progress-highlight": colors.highlight,
+    "--guest-progress-edge": colors.edge,
+    "--guest-progress-badge": colors.badge,
+  } as CSSProperties;
   return (
-    <span className="guest-tile" data-progress-complete={complete || undefined}>
+    <span className="guest-tile" data-progress-complete={complete || undefined} style={style}>
       <span className="guest-portrait" aria-hidden="true">
         {avatar ? <PixelAvatar look={avatar} placement="guestTile" /> : <span className="guest-initial">{name[0]}</span>}
       </span>
       <span className="guest-name">{name}</span>
-      {status && <span className="guest-tile-status">{status}</span>}
+      {status && <span className="guest-tile-status">{status.label}</span>}
     </span>
   );
 }
