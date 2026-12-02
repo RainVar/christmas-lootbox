@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { maxWishLinkLength, prepareWishlistLink } from "./guest-roster";
 import { compressWishlistImage, type WishlistDraftItem } from "./wishlist-image-client";
 import { wishlistImageUrl } from "./wishlist-images";
+import photoStyles from "./wishlist-photo-viewer.module.css";
 
 type DialogControls = {
   title: string;
@@ -37,7 +38,7 @@ function AttachmentDialog({ title, onDismiss, onPaste, photoViewer, children }: 
   const close = () => dialog.current?.close();
 
   return createPortal(
-    <dialog ref={dialog} className="wishlist-attachment-dialog" data-photo-viewer={photoViewer || undefined}
+    <dialog ref={dialog} className={photoViewer ? `wishlist-attachment-dialog ${photoStyles.viewer}` : "wishlist-attachment-dialog"}
       aria-labelledby={titleId} onClose={onDismiss} onPaste={onPaste}>
       <div className="wishlist-attachment-header">
         <h2 id={titleId}>{title}</h2>
@@ -74,7 +75,8 @@ export function ViewWishlistAttachments({ title, link, src, onDismiss }: DialogC
   const [aspectRatio, setAspectRatio] = useState(0);
   const [zoomIndex, setZoomIndex] = useState(0);
   const zoom = photoZoomLevels[zoomIndex];
-  const imageWidth = Math.max(1, Math.floor(Math.min(frame.width, frame.height * aspectRatio) * zoom));
+  const fittedWidth = Math.floor(Math.min(frame.width, frame.height * aspectRatio) * zoom);
+  const imageWidth = fittedWidth > 0 ? fittedWidth : undefined;
 
   useLayoutEffect(() => {
     const element = viewport.current;
@@ -111,23 +113,23 @@ export function ViewWishlistAttachments({ title, link, src, onDismiss }: DialogC
     <AttachmentDialog title={title} onDismiss={onDismiss} photoViewer>
       {() => (
         <>
-          <div className="wishlist-photo-frame" ref={viewport} role="region" aria-label="Wishlist photo"
+          <div className={photoStyles.frame} ref={viewport} role="region" aria-label="Wishlist photo"
             tabIndex={zoomIndex > 0 ? 0 : undefined}>
-            <div className="wishlist-photo-content">
+            <div className={photoStyles.content}>
               <AttachmentPhoto src={src} alt={`Photo for ${title}`} width={imageWidth}
                 onLoad={({ currentTarget }) => setAspectRatio(currentTarget.naturalWidth / currentTarget.naturalHeight)} />
             </div>
           </div>
-          <div className="wishlist-attachment-footer wishlist-photo-footer">
-            <div className="wishlist-photo-zoom" role="group" aria-label="Photo zoom">
+          <div className={`wishlist-attachment-footer ${photoStyles.footer}`}>
+            <div className={photoStyles.zoom} role="group" aria-label="Photo zoom">
               <button type="button" className="game-button game-button--secondary" aria-label="Zoom out"
                 disabled={zoomIndex === 0} onClick={() => changeZoom(zoomIndex - 1)}>−</button>
               <button type="button" className="game-button game-button--secondary" aria-label={`Fit photo, current zoom ${zoom}×`}
                 disabled={zoomIndex === 0} onClick={() => changeZoom(0)}>{zoom}×</button>
               <button type="button" className="game-button game-button--secondary" aria-label="Zoom in"
-                disabled={!aspectRatio || zoomIndex === photoZoomLevels.length - 1} onClick={() => changeZoom(zoomIndex + 1)}>+</button>
+                disabled={!imageWidth || zoomIndex === photoZoomLevels.length - 1} onClick={() => changeZoom(zoomIndex + 1)}>+</button>
             </div>
-            {link && <a className="game-button" href={link} target="_blank" rel="noopener noreferrer">Open link</a>}
+            {link && <a className={`game-button ${photoStyles.openLink}`} href={link} target="_blank" rel="noopener noreferrer">Open link</a>}
           </div>
         </>
       )}

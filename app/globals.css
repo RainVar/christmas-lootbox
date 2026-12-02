@@ -1476,13 +1476,6 @@ body {
   background: #071d17b8;
 }
 
-.wishlist-attachment-dialog[data-photo-viewer] {
-  width: min(720px, calc(100% - 24px));
-  height: min(780px, calc(var(--attachment-viewport, 100dvh) - 24px));
-  gap: 6px;
-  padding: clamp(8px, 2.2vmin, 12px);
-}
-
 .wishlist-attachment-header {
   display: flex;
   flex-shrink: 0;
@@ -1495,14 +1488,6 @@ body {
   margin: 0;
   font: 400 12px/1.5 var(--font-pixel);
   text-transform: uppercase;
-}
-
-.wishlist-attachment-dialog[data-photo-viewer] h2 {
-  display: -webkit-box;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 
 .wishlist-attachment-header .wishlist-attachment-close {
@@ -1549,29 +1534,6 @@ body {
   max-height: min(250px, calc(var(--attachment-viewport, 100dvh) * 0.42));
   margin: 0 auto;
   object-fit: contain;
-}
-
-.wishlist-photo-frame {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-}
-
-.wishlist-photo-content {
-  display: grid;
-  place-items: center;
-  width: max-content;
-  min-width: 100%;
-  min-height: 100%;
-}
-
-.wishlist-photo-content .wishlist-attachment-photo {
-  max-width: none;
-  max-height: none;
-  height: auto;
-  margin: 0;
 }
 
 .wishlist-photo-editor {
@@ -1624,27 +1586,6 @@ body {
 
 .wishlist-photo-actions .game-button {
   font-size: 8px;
-}
-
-.wishlist-photo-footer {
-  justify-content: center;
-  padding-bottom: 4px;
-}
-
-.wishlist-photo-zoom {
-  display: flex;
-  flex: none;
-  gap: 4px;
-}
-
-.wishlist-photo-zoom .game-button {
-  flex: 0 0 36px;
-  width: 36px;
-}
-
-.wishlist-photo-zoom .game-button:nth-child(2) {
-  flex-basis: 44px;
-  width: 44px;
 }
 
 .customization-error {
