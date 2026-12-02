@@ -262,20 +262,20 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
     }
   }
 
-  async function confirmGuest(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!guest || busy) return;
+  async function openGuest(id: string) {
+    if (busy) return;
+    setGuestId(id);
+    setError("");
     if (isDemo) {
       setScreen("pull");
       return;
     }
 
-    setError("");
     setBusy(true);
     try {
-      const roster = await loadGuestRoster(guest.id);
+      const roster = await loadGuestRoster(id);
       if (!roster) throw new Error("The shared roster is unavailable. Try again.");
-      if (applyGuestRoster(roster, guest.id)) setScreen("pull");
+      if (applyGuestRoster(roster, id)) setScreen("pull");
     } catch (error) {
       setError(error instanceof Error ? error.message : "Couldn’t check the draw status.");
     } finally {
@@ -518,41 +518,32 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
             </div>
             <GuestProgressFeedback progress={guestProgress} disabled={busy} />
             {guestCaption && <p className="screen-caption" id="guest-caption">{guestCaption}</p>}
-            <form className="guest-form" onSubmit={confirmGuest}>
+            <div className="guest-form">
               <div
                 className="guest-list"
-                role="radiogroup"
+                role="group"
                 aria-labelledby="exchange-title"
                 aria-describedby={guestCaption ? "guest-caption" : undefined}
+                aria-busy={busy}
               >
                 {guests.map((entry) => {
                   const { id, name } = entry;
                   const { avatar } = customizationFor(entry);
                   const badge = guestProgress.badges?.get(id);
                   return (
-                    <label className="guest-option" key={id}>
-                      <input
-                        type="radio"
-                        name="guest"
-                        value={id}
-                        checked={guestId === id}
-                        disabled={busy}
-                        onChange={() => setGuestId(id)}
-                      />
+                    <button className="guest-option" type="button" key={id}
+                      data-opening={busy && guestId === id || undefined} disabled={busy} onClick={() => void openGuest(id)}>
                       <GuestTile name={name} avatar={avatar ?? null}
                         status={badge} complete={guestProgress.badges !== null && !badge} />
-                    </label>
+                    </button>
                   );
                 })}
               </div>
               {error && <p className="customization-error" role="alert">{error}</p>}
-              <button className="game-button" type="submit" disabled={!guest || busy}>
-                {busy ? "Checking draw…" : "Continue"}<span className="button-arrow" aria-hidden="true" />
-              </button>
               <button className="game-button game-button--secondary" type="button" onClick={() => setScreen("welcome", "back")} disabled={busy}>
                 Back
               </button>
-            </form>
+            </div>
           </>
         )}
 
