@@ -1,6 +1,6 @@
 import "server-only";
 import { Redis } from "@upstash/redis";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { countWindowedAttempt } from "./access-attempts";
 import { packBackgroundDrawing } from "./avatar-drawing";
 import { packAppearanceColors } from "./avatar-options";
@@ -13,6 +13,7 @@ import {
   isDrawCode, isWishlistMinimum, maxEventNameLength, normalizeEventName, parseGuestRoster,
   type DrawReveal, type DrawStatus, type EventSettings, type Guest, type GuestRoster, type SharedGuestRoster,
 } from "./guest-roster";
+import { wishlistPhotoGraceMs } from "./wishlist-images";
 
 type StoredRoster = GuestRoster & EventSettings & {
   drawOpen?: boolean;
@@ -25,6 +26,7 @@ type StoredRoster = GuestRoster & EventSettings & {
 };
 
 export const rosterKey = "santa-shuffle:guest-roster:v1";
+export const wishlistPhotoQueueKey = `{${rosterKey}}:wishlist-photo-cleanup`;
 const initialRoster = parseGuestRoster(presets);
 const compareAndSet = `
   if (redis.call("GET", KEYS[1]) or "") ~= ARGV[1] then
@@ -34,10 +36,38 @@ const compareAndSet = `
   if KEYS[2] then redis.call("DEL", KEYS[2]) end
   return 1
 `;
+const compareAndSetWithPhotos = `
+  if (redis.call("GET", KEYS[1]) or "") ~= ARGV[1] then
+    return 0
+  end
+  local added = cjson.decode(ARGV[3])
+  local removed = cjson.decode(ARGV[4])
+  local now = tonumber(ARGV[5])
+  for _, path in ipairs(added) do
+    local expiry = redis.call("ZSCORE", KEYS[2], path)
+    if not expiry or tonumber(expiry) <= now then return -1 end
+  end
+  redis.call("SET", KEYS[1], ARGV[2])
+  for _, path in ipairs(added) do redis.call("ZREM", KEYS[2], path) end
+  for _, path in ipairs(removed) do redis.call("ZADD", KEYS[2], ARGV[6], path) end
+  if KEYS[3] then redis.call("DEL", KEYS[3]) end
+  return 1
+`;
 let redis: Redis | undefined;
 
 export function questionRoundKey(round: string) {
   return `{${rosterKey}}:questions:${round}`;
+}
+
+export function wishlistPhotoPath(guestId: string, photoId: string) {
+  const owner = createHash("sha256").update(guestId).digest("hex");
+  return `wishlists/${owner}/${photoId}.jpg`;
+}
+
+function wishlistPhotoPaths(guests: readonly Guest[]) {
+  return new Set(guests.flatMap((guest) => (guest.wishlistImages ?? [])
+    .filter((photoId) => photoId !== null)
+    .map((photoId) => wishlistPhotoPath(guest.id, photoId))));
 }
 
 export class RosterError extends Error {
@@ -194,14 +224,29 @@ async function updateSharedRoster(change: (current: StoredRoster) => StoredRoste
         return drawing || colors ? { ...guest, avatar: { ...avatar, ...drawing, ...colors } } : guest;
       }),
     });
+    if (next === current || raw === encoded) return next;
+
     const keys = [rosterKey];
     if (current.questionRound && current.questionRound !== next.questionRound) {
       keys.push(questionRoundKey(current.questionRound));
     }
-    if (next === current || raw === encoded ||
-        await client.eval<string[], number>(compareAndSet, keys, [raw ?? "", encoded]) === 1) {
-      return next;
+    if (current.guests !== next.guests) {
+      const previousPhotos = wishlistPhotoPaths(current.guests);
+      const nextPhotos = wishlistPhotoPaths(next.guests);
+      const added = [...nextPhotos].filter((path) => !previousPhotos.has(path));
+      const removed = [...previousPhotos].filter((path) => !nextPhotos.has(path));
+      if (added.length || removed.length) {
+        keys.splice(1, 0, wishlistPhotoQueueKey);
+        const now = Date.now();
+        const status = await client.eval<string[], number>(compareAndSetWithPhotos, keys, [
+          raw ?? "", encoded, JSON.stringify(added), JSON.stringify(removed), String(now), String(now + wishlistPhotoGraceMs),
+        ]);
+        if (status === 1) return next;
+        if (status === -1) throw new RosterError("A wishlist photo expired or isn’t available for this guest.", 409);
+        continue;
+      }
     }
+    if (await client.eval<string[], number>(compareAndSet, keys, [raw ?? "", encoded]) === 1) return next;
   }
   throw new RosterError("The roster changed while saving. Try again.", 409);
 }

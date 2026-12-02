@@ -10,7 +10,7 @@ import { formatGiftBudget } from "./gift-budget";
 import { GuestProgressFeedback, GuestProgressToolbar, useGuestProgress } from "./guest-progress-controls";
 import {
   getWishlistItems, getWishlistMinimum, guestsWithPendingProgress, isDrawCode, prepareWishlist,
-  type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster, type WishlistItem,
+  type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster,
 } from "./guest-roster";
 import GuestTile from "./guest-tile";
 import PixelAvatar from "./pixel-avatar";
@@ -20,6 +20,7 @@ import ResultDownload from "./result-download";
 import ResultWishlist from "./result-wishlist";
 import { drawRecipient, loadGuestRoster, loadRoster, RosterRequestError, updateRoster, viewDraw, viewDrawOnce } from "./roster-client";
 import WishlistFields from "./wishlist-fields";
+import { prepareWishlistWithPhotos, type WishlistDraftItem } from "./wishlist-image-client";
 import WelcomeGuestTicker from "./welcome-wishlist-ticker";
 
 type Screen = "welcome" | "guests" | "pull" | "drawing" | "avatar" | "wishlist" | "wishlist-edit" | "draw-code" | "result";
@@ -84,7 +85,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
   const [pullAnimationDone, setPullAnimationDone] = useState(false);
   const [demoCustomizations, setDemoCustomizations] = useState<Record<string, GuestCustomization>>({});
   const [draftAvatar, setDraftAvatar] = useState<AvatarLook>(defaultAvatar);
-  const [draftWishlist, setDraftWishlist] = useState<WishlistItem[]>([]);
+  const [draftWishlist, setDraftWishlist] = useState<WishlistDraftItem[]>([]);
   const [AvatarFields, setAvatarFields] = useState<typeof AvatarEditor | null>(null);
   const [QuestionDialog, setQuestionDialog] = useState<typeof Messages | null>(null);
   const [messageView, setMessageView] = useState<"inbox" | "ask" | null>(null);
@@ -427,12 +428,16 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
     }
   }
 
-  async function saveCustomization(customization: GuestCustomization, returnScreen: "pull" | "wishlist" = "pull") {
-    if (!guest) return;
+  async function saveCustomization(
+    changes: GuestCustomization | (() => Promise<GuestCustomization>),
+    returnScreen: "pull" | "wishlist" = "pull",
+  ) {
+    if (!guest || busy) return;
 
     setError("");
     setBusy(true);
     try {
+      const customization = typeof changes === "function" ? await changes() : changes;
       if (isDemo) {
         setDemoCustomizations((current) => ({
           ...current,
@@ -442,6 +447,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
         const roster = await updateRoster({ action: "edit", id: guest.id, changes: customization });
         applyRoster(roster);
       }
+      if (returnScreen === "wishlist") setDraftWishlist([]);
       setScreen(returnScreen);
     } catch (error) {
       setError(error instanceof Error ? error.message : "Couldn’t save your changes.");
@@ -457,6 +463,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
 
   function returnToWishlist() {
     setError("");
+    setDraftWishlist([]);
     setScreen("wishlist", "back");
   }
 
@@ -659,7 +666,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
           <>
             <h1 id="exchange-title" ref={title} tabIndex={-1}>{guestPossessive}wishlist</h1>
             {wishlistRequirements}
-            <ResultWishlist items={getWishlistItems(guestCustomization)} labelledBy="exchange-title" />
+            <ResultWishlist items={getWishlistItems(guestCustomization)} labelledBy="exchange-title" guestId={guest?.id} />
             <button className="game-button" type="button" onClick={editWishlist}>Edit wishlist</button>
             <button className="game-button game-button--secondary" type="button" onClick={returnToPull}>Back</button>
           </>
@@ -671,14 +678,14 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
             {wishlistRequirements}
             <form className="exchange-wishlist" onSubmit={(event) => {
               event.preventDefault();
-              try {
-                void saveCustomization(prepareWishlist(draftWishlist), "wishlist");
-              } catch (error) {
-                setError(error instanceof Error ? error.message : "Couldn’t save your wishlist.");
-              }
+              if (!guest) return;
+              void saveCustomization(
+                () => isDemo ? Promise.resolve(prepareWishlist(draftWishlist)) : prepareWishlistWithPhotos(guest.id, draftWishlist),
+                "wishlist",
+              );
             }}>
               <fieldset className="customization-fields" disabled={busy}>
-                <WishlistFields items={draftWishlist} onChange={setDraftWishlist} />
+                <WishlistFields items={draftWishlist} guestId={isDemo ? undefined : guest?.id} onChange={setDraftWishlist} />
               </fieldset>
               {error && <p className="customization-error" role="alert">{error}</p>}
               <button className="game-button" type="submit" disabled={busy}>{busy ? "Saving…" : "Save wishlist"}</button>
@@ -731,7 +738,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
                 <span className="match-name">{recipient?.name}</span>
               </h1>
             </div>
-            <ResultWishlist items={recipientWishlist} />
+            <ResultWishlist items={recipientWishlist} guestId={recipient?.id} />
             {revealCode && (
               <p className="result-code">Draw code <strong>{revealCode}</strong></p>
             )}

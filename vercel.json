@@ -1,0 +1,5 @@
+{
+  "crons": [
+    { "path": "/api/wishlist-image/cleanup", "schedule": "0 20 * * *" }
+  ]
+}

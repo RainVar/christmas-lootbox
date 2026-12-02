@@ -1,5 +1,6 @@
 import { parseAvatarLook, type AvatarLook } from "./avatar-options";
 import type { GiftBudget } from "./gift-budget";
+import { isWishlistImageId } from "./wishlist-images";
 
 export const maxGuestNameLength = 40;
 export const maxEventNameLength = 60;
@@ -10,11 +11,12 @@ const maxStoredWishlistItems = 20;
 export const maxWishLength = 240;
 export const maxWishLinkLength = 2048;
 
-export type WishlistItem = { text: string; link: string };
+export type WishlistItem = { text: string; link: string; imageId?: string };
 
 type WishlistData = {
   wishlist?: string[];
   wishlistLinks?: (string | null)[];
+  wishlistImages?: (string | null)[];
 };
 
 export type Guest = WishlistData & {
@@ -23,7 +25,7 @@ export type Guest = WishlistData & {
   avatar: AvatarLook | null;
 };
 
-export type GuestCustomization = Partial<Pick<Guest, "avatar" | "wishlist" | "wishlistLinks">>;
+export type GuestCustomization = Partial<Pick<Guest, "avatar" | "wishlist" | "wishlistLinks" | "wishlistImages">>;
 
 export type GuestRoster = {
   version: 1;
@@ -84,7 +86,9 @@ export function isDrawCode(value: unknown): value is string {
 }
 
 export function getWishlistItems(data?: WishlistData | null): WishlistItem[] {
-  return (data?.wishlist ?? []).map((text, index) => ({ text, link: data?.wishlistLinks?.[index] ?? "" }));
+  return (data?.wishlist ?? []).map((text, index) => ({
+    text, link: data?.wishlistLinks?.[index] ?? "", imageId: data?.wishlistImages?.[index] ?? undefined,
+  }));
 }
 
 export function prepareWishlist(items: readonly WishlistItem[]) {
@@ -115,16 +119,23 @@ export function prepareWishlistLink(value: string, itemNumber: number) {
 function normalizeWishlist(items: readonly WishlistItem[]) {
   const wishlist: string[] = [];
   const wishlistLinks: (string | null)[] = [];
+  const wishlistImages: (string | null)[] = [];
   for (const [index, item] of items.entries()) {
     const text = item.text.trim();
     const link = item.link.trim();
     if (!text && link) throw new Error(`Add a gift idea or clear the link for item ${index + 1}.`);
+    if (!text && item.imageId) throw new Error(`Add a gift idea or remove the photo for item ${index + 1}.`);
     if (!text) continue;
     if (text.length > maxWishLength) throw new Error(`Gift idea ${index + 1} is too long.`);
     wishlist.push(text);
     wishlistLinks.push(prepareWishlistLink(link, index + 1));
+    wishlistImages.push(item.imageId ?? null);
   }
-  return { wishlist, wishlistLinks: wishlistLinks.some(Boolean) ? wishlistLinks : [] };
+  return {
+    wishlist,
+    wishlistLinks: wishlistLinks.some(Boolean) ? wishlistLinks : [],
+    wishlistImages: wishlistImages.some(Boolean) ? wishlistImages : [],
+  };
 }
 
 export function parseGuestRoster(value: unknown): GuestRoster {
@@ -156,6 +167,7 @@ export function parseGuestRoster(value: unknown): GuestRoster {
 
     let wishlistData: WishlistData = {};
     const links = "wishlistLinks" in entry ? entry.wishlistLinks : undefined;
+    const images = "wishlistImages" in entry ? entry.wishlistImages : undefined;
     if ("wishlist" in entry && entry.wishlist !== undefined) {
       const items = entry.wishlist;
       if (!Array.isArray(items) || items.length > maxStoredWishlistItems ||
@@ -166,13 +178,20 @@ export function parseGuestRoster(value: unknown): GuestRoster {
           links.some((link) => link !== null && typeof link !== "string"))) {
         throw new Error(`Guest ${index + 1} has invalid wishlist links.`);
       }
-      const normalized = normalizeWishlist(items.map((text, itemIndex) => ({ text, link: links?.[itemIndex] ?? "" })));
+      if (images !== undefined && (!Array.isArray(images) || (images.length !== 0 && images.length !== items.length) ||
+          images.some((image) => image !== null && !isWishlistImageId(image)))) {
+        throw new Error(`Guest ${index + 1} has invalid wishlist photos.`);
+      }
+      const normalized = normalizeWishlist(items.map((text, itemIndex) => ({
+        text, link: links?.[itemIndex] ?? "", imageId: images?.[itemIndex] ?? undefined,
+      })));
       wishlistData = {
         wishlist: normalized.wishlist,
         wishlistLinks: normalized.wishlistLinks.length ? normalized.wishlistLinks : undefined,
+        wishlistImages: normalized.wishlistImages.length ? normalized.wishlistImages : undefined,
       };
-    } else if (links !== undefined) {
-      throw new Error(`Guest ${index + 1} has links without a wishlist.`);
+    } else if (links !== undefined || images !== undefined) {
+      throw new Error(`Guest ${index + 1} has attachments without a wishlist.`);
     }
 
     const name = entry.name.trim();

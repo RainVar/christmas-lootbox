@@ -52,19 +52,27 @@ function mergeGuests(guests: Guest[], roster: GuestRoster) {
   const merged = guests.map((guest) => {
     const replacement = imported.get(guest.id);
     imported.delete(guest.id);
-    if (!replacement || replacement.wishlist !== undefined) return replacement ?? guest;
-    return { ...replacement, wishlist: guest.wishlist, wishlistLinks: guest.wishlistLinks };
+    if (!replacement) return guest;
+    if (replacement.wishlist !== undefined) {
+      return {
+        ...replacement,
+        wishlistImages: replacement.wishlistImages ?? preserveWishlistAttachments(guest, replacement.wishlist, "imageId"),
+      };
+    }
+    return {
+      ...replacement, wishlist: guest.wishlist, wishlistLinks: guest.wishlistLinks, wishlistImages: guest.wishlistImages,
+    };
   });
   return validateRoster({ version: 1, guests: [...merged, ...imported.values()] }).guests;
 }
 
-function preserveExistingLinks(guest: Guest, wishlist: unknown) {
-  if (!guest.wishlistLinks || !Array.isArray(wishlist)) return undefined;
+function preserveWishlistAttachments(guest: Guest, wishlist: unknown, field: "link" | "imageId") {
+  if (!(field === "link" ? guest.wishlistLinks : guest.wishlistImages) || !Array.isArray(wishlist)) return undefined;
   const existing = getWishlistItems(guest);
   return wishlist.map((text) => {
     if (typeof text !== "string") return null;
     const index = existing.findIndex((item) => item.text === text.trim());
-    return index === -1 ? null : existing.splice(index, 1)[0].link || null;
+    return index === -1 ? null : existing.splice(index, 1)[0][field] || null;
   });
 }
 
@@ -93,7 +101,9 @@ async function applyChange(body: unknown) {
   }
   if (body.action === "reset-wishlists") {
     await requireOrganizer();
-    return changeSharedGuests((guests) => guests.map((guest) => ({ ...guest, wishlist: undefined, wishlistLinks: undefined })));
+    return changeSharedGuests((guests) => guests.map((guest) => ({
+      ...guest, wishlist: undefined, wishlistLinks: undefined, wishlistImages: undefined,
+    })));
   }
   if (body.action === "add" || body.action === "import" || body.action === "remove" || body.action === "allow-draw-view") {
     await requireOrganizer();
@@ -124,7 +134,7 @@ async function applyChange(body: unknown) {
       if (!changes || typeof changes !== "object" || Array.isArray(changes)) {
         throw new RosterError("Invalid guest changes.");
       }
-      const organizerOnly = Object.keys(changes).some((field) => !["avatar", "wishlist", "wishlistLinks"].includes(field));
+      const organizerOnly = Object.keys(changes).some((field) => !["avatar", "wishlist", "wishlistLinks", "wishlistImages"].includes(field));
       if (organizerOnly) await requireOrganizer();
       const bodyType = "body" in changes ? changes.body : undefined;
       if (bodyType !== undefined && ((bodyType !== "man" && bodyType !== "woman") || "avatar" in changes)) {
@@ -139,7 +149,10 @@ async function applyChange(body: unknown) {
           replacement.avatar = changeAvatarBody(existing.avatar, bodyType, id);
         }
         if ("wishlist" in changes && !("wishlistLinks" in changes)) {
-          replacement.wishlistLinks = preserveExistingLinks(existing, changes.wishlist);
+          replacement.wishlistLinks = preserveWishlistAttachments(existing, changes.wishlist, "link");
+        }
+        if ("wishlist" in changes && !("wishlistImages" in changes)) {
+          replacement.wishlistImages = preserveWishlistAttachments(existing, changes.wishlist, "imageId");
         }
         const updated = validateGuest(replacement);
         if (preserveBody) {
@@ -150,7 +163,7 @@ async function applyChange(body: unknown) {
             throw new RosterError("Only the organizer can clear this guest’s body type.", 403);
           }
         }
-        if ("wishlist" in changes) checkWishlistSize(updated);
+        if ("wishlist" in changes || "wishlistImages" in changes) checkWishlistSize(updated);
         checkUniqueName(guests, updated);
         return guests.map((guest) => guest.id === id ? updated : guest);
       });

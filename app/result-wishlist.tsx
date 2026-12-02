@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { wishlistPageSize, type WishlistItem } from "./guest-roster";
+import { ViewWishlistAttachments } from "./wishlist-attachment-dialog";
 import { useWishlistTextFit, WishlistLinkIcon, WishlistPager } from "./wishlist-controls";
 import { singleLineWishlistText } from "./wishlist-text";
 
@@ -9,46 +10,49 @@ function GiftText({ text }: { text: string }) {
   return <span className="wishlist-item-text" title={text} {...fit}>{line}</span>;
 }
 
-export default function ResultWishlist({ items, labelledBy }: { items: readonly WishlistItem[]; labelledBy?: string }) {
+export default function ResultWishlist({ items, labelledBy, guestId }: {
+  items: readonly WishlistItem[];
+  labelledBy?: string;
+  guestId?: string;
+}) {
   const [requestedPage, setPage] = useState(0);
+  const [attachmentIndex, setAttachmentIndex] = useState<number | null>(null);
   const pageCount = Math.ceil(items.length / wishlistPageSize);
   const page = Math.min(requestedPage, Math.max(0, pageCount - 1));
   const startIndex = page * wishlistPageSize;
   const pageItems = items.slice(startIndex, startIndex + wishlistPageSize);
+  const attachmentItem = attachmentIndex === null ? undefined : items[attachmentIndex];
 
   return (
     <section className="wishlist-paper result-wishlist" data-paged={pageCount > 1} aria-labelledby={labelledBy ?? "result-wishlist-title"}>
       {!labelledBy && <h2 id="result-wishlist-title">Wishlist</h2>}
       {items.length ? (
         <ol role="list" aria-label="Gift ideas" start={startIndex + 1}>
-          {pageItems.map(({ text, link }, index) => {
+          {pageItems.map(({ text, link, imageId }, index) => {
             const number = startIndex + index + 1;
-            const content = (
-              <>
-                <span className="wishlist-slot" aria-hidden="true">{number}</span>
-                <span className="wishlist-item">
-                  <GiftText text={text} />
-                </span>
-                {link && (
-                  <span className="wishlist-link-control" aria-hidden="true">
-                    <WishlistLinkIcon />
-                  </span>
-                )}
-              </>
-            );
+            const label = `Open attachments for gift idea ${number}`;
             return (
               <li key={number}>
-                {link ? (
-                  <a className="wishlist-row" href={link} target="_blank" rel="noopener noreferrer" title="Open gift link in a new tab">
-                    {content}
-                  </a>
-                ) : <div className="wishlist-row">{content}</div>}
+                <div className="wishlist-row">
+                  <span className="wishlist-slot" aria-hidden="true">{number}</span>
+                  <span className="wishlist-item"><GiftText text={text} /></span>
+                  {(link || imageId) && (
+                    <button className="wishlist-link-control" type="button" aria-haspopup="dialog"
+                      title={label} aria-label={label} onClick={() => setAttachmentIndex(number - 1)}>
+                      <WishlistLinkIcon />
+                    </button>
+                  )}
+                </div>
               </li>
             );
           })}
         </ol>
       ) : <p>No gift ideas yet.</p>}
       <WishlistPager page={page} count={pageCount} onChange={setPage} />
+      {attachmentIndex !== null && attachmentItem && (
+        <ViewWishlistAttachments item={attachmentItem} itemNumber={attachmentIndex + 1} guestId={guestId}
+          onDismiss={() => setAttachmentIndex(null)} />
+      )}
     </section>
   );
 }
