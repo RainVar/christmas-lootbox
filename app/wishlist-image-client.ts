@@ -1,5 +1,5 @@
 import { prepareWishlist, type WishlistItem } from "./guest-roster";
-import { isWishlistImageId, maxWishlistImageBytes } from "./wishlist-images";
+import { isWishlistImageId, isWishlistImageType, maxWishlistImageBytes, wishlistImageExtensions } from "./wishlist-images";
 
 export type WishlistDraftItem = WishlistItem & { imageFile?: Blob };
 
@@ -14,20 +14,23 @@ export async function compressWishlistImage(file: File) {
     const image = new Image();
     image.src = url;
     await image.decode();
-    const context = canvas.getContext("2d", { alpha: false });
+    const context = canvas.getContext("2d");
     if (!context || !image.naturalWidth || !image.naturalHeight) throw new Error();
+    if (file.type === "image/png" && file.size <= maxWishlistImageBytes &&
+        Math.max(image.naturalWidth, image.naturalHeight) <= 1200) return file;
 
-    for (const dimension of [1200, 900, 675, 480, 320]) {
+    // WebP and the canvas PNG fallback both preserve transparent pixels.
+    const format = file.type === "image/jpeg" ? "image/jpeg" : "image/webp";
+    for (const dimension of [1200, 900, 675, 480, 320, 240]) {
       const scale = Math.min(1, dimension / Math.max(image.naturalWidth, image.naturalHeight));
       canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
       canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-      context.fillStyle = "#fff";
-      context.fillRect(0, 0, canvas.width, canvas.height);
       context.imageSmoothingQuality = "high";
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
       for (const quality of [0.85, 0.7, 0.55, 0.4]) {
-        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
-        if (blob?.type === "image/jpeg" && blob.size <= maxWishlistImageBytes) return blob;
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, format, quality));
+        if (blob && isWishlistImageType(blob.type) && blob.size <= maxWishlistImageBytes) return blob;
+        if (blob?.type === "image/png") break;
       }
     }
     throw new Error();
@@ -45,8 +48,9 @@ async function uploadWishlistImage(guestId: string, photo: Blob) {
     return cached.imageId;
   }
   const form = new FormData();
+  if (!isWishlistImageType(photo.type)) throw new Error("Choose a JPEG, PNG, or WebP photo.");
   form.set("guestId", guestId);
-  form.set("photo", photo, "wishlist.jpg");
+  form.set("photo", photo, `wishlist.${wishlistImageExtensions[photo.type]}`);
   const response = await fetch("/api/wishlist-image", { method: "POST", body: form });
   const result = await response.json().catch(() => null);
   if (!response.ok || !isWishlistImageId(result?.imageId)) {

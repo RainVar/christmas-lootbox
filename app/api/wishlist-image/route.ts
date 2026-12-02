@@ -38,10 +38,10 @@ export async function GET(request: Request) {
   try {
     const image = await readWishlistImage(guestId, imageId);
     if (!image) return new Response(null, { status: 404 });
-    return new Response(image, {
+    return new Response(image.stream, {
       headers: {
         "Cache-Control": "private, max-age=300",
-        "Content-Type": "image/jpeg",
+        "Content-Type": image.contentType,
         "X-Content-Type-Options": "nosniff",
       },
     });

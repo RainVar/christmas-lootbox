@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { del, get, put } from "@vercel/blob";
 import { countWindowedAttempt } from "./access-attempts";
 import { getRedis, readSharedRoster, RosterError, wishlistPhotoPath, wishlistPhotoQueueKey } from "./roster-storage";
-import { maxWishlistImageBytes, wishlistPhotoGraceMs } from "./wishlist-images";
+import { isWishlistImageType, maxWishlistImageBytes, wishlistPhotoGraceMs } from "./wishlist-images";
 
 const claimExpiredPhotos = `
   local paths = redis.call("ZRANGEBYSCORE", KEYS[1], 0, ARGV[1], "LIMIT", 0, 100)
@@ -18,14 +18,32 @@ function imageStorage() {
   return { client, token };
 }
 
+function hasImageSignature(type: string, bytes: Uint8Array) {
+  switch (type) {
+    case "image/jpeg":
+      return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff &&
+        bytes.at(-2) === 0xff && bytes.at(-1) === 0xd9;
+    case "image/png":
+      return [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((byte, index) => bytes[index] === byte);
+    case "image/webp": {
+      if (bytes.length < 20) return false;
+      const header = new DataView(bytes.buffer);
+      return header.getUint32(0) === 0x52494646 && // RIFF
+        header.getUint32(8) === 0x57454250 && // WEBP
+        header.getUint32(4, true) + 8 === bytes.length;
+    }
+    default:
+      return false;
+  }
+}
+
 export async function stageWishlistImage(guestId: string, file: File) {
   if (!file.size || file.size > maxWishlistImageBytes) {
     throw new RosterError("Choose a photo under 300 KB.", 413);
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (file.type !== "image/jpeg" || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff ||
-      bytes.at(-2) !== 0xff || bytes.at(-1) !== 0xd9) {
-    throw new RosterError("Choose a photo the browser can convert to JPEG.", 415);
+  if (!hasImageSignature(file.type, bytes)) {
+    throw new RosterError("Choose a valid JPEG, PNG, or WebP photo.", 415);
   }
   const { client, token } = imageStorage();
   const roster = await readSharedRoster();
@@ -40,7 +58,8 @@ export async function stageWishlistImage(guestId: string, file: File) {
 
   // Record the upload first so an interrupted request can still be cleaned up.
   await client.zadd(wishlistPhotoQueueKey, { score: Date.now() + wishlistPhotoGraceMs, member: pathname });
-  await put(pathname, file, { access: "private", token, contentType: "image/jpeg", addRandomSuffix: false });
+  // The pathname identifies the attachment. Blob metadata records its image format.
+  await put(pathname, file, { access: "private", token, contentType: file.type, addRandomSuffix: false });
   return imageId;
 }
 
@@ -50,7 +69,8 @@ export async function readWishlistImage(guestId: string, imageId: string) {
   if (!guest?.wishlistImages?.includes(imageId)) return null;
   const { token } = imageStorage();
   const result = await get(wishlistPhotoPath(guestId, imageId), { access: "private", token });
-  return result?.statusCode === 200 ? result.stream : null;
+  if (result?.statusCode !== 200 || !isWishlistImageType(result.blob.contentType)) return null;
+  return { stream: result.stream, contentType: result.blob.contentType };
 }
 
 export async function cleanExpiredWishlistImages() {
