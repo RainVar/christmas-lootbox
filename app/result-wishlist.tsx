@@ -2,6 +2,7 @@ import { useState } from "react";
 import { wishlistPageSize, type WishlistItem } from "./guest-roster";
 import { ViewWishlistAttachments } from "./wishlist-attachment-dialog";
 import { useWishlistTextFit, WishlistLinkIcon, WishlistPager } from "./wishlist-controls";
+import { wishlistImageUrl } from "./wishlist-images";
 import { singleLineWishlistText } from "./wishlist-text";
 
 function GiftText({ text }: { text: string }) {
@@ -36,11 +37,16 @@ export default function ResultWishlist({ items, labelledBy, guestId }: {
                 <div className="wishlist-row">
                   <span className="wishlist-slot" aria-hidden="true">{number}</span>
                   <span className="wishlist-item"><GiftText text={text} /></span>
-                  {(link || imageId) && (
+                  {imageId && guestId ? (
                     <button className="wishlist-link-control" type="button" aria-haspopup="dialog"
                       title={label} aria-label={label} onClick={() => setAttachmentIndex(number - 1)}>
                       <WishlistLinkIcon />
                     </button>
+                  ) : link && (
+                    <a className="wishlist-link-control" href={link} target="_blank" rel="noopener noreferrer"
+                      title={`Open link for gift idea ${number}`} aria-label={`Open link for gift idea ${number}`}>
+                      <WishlistLinkIcon />
+                    </a>
                   )}
                 </div>
               </li>
@@ -49,8 +55,8 @@ export default function ResultWishlist({ items, labelledBy, guestId }: {
         </ol>
       ) : <p>No gift ideas yet.</p>}
       <WishlistPager page={page} count={pageCount} onChange={setPage} />
-      {attachmentIndex !== null && attachmentItem && (
-        <ViewWishlistAttachments item={attachmentItem} itemNumber={attachmentIndex + 1} guestId={guestId}
+      {attachmentItem?.imageId && guestId && (
+        <ViewWishlistAttachments title={attachmentItem.text} link={attachmentItem.link} src={wishlistImageUrl(guestId, attachmentItem.imageId)}
           onDismiss={() => setAttachmentIndex(null)} />
       )}
     </section>

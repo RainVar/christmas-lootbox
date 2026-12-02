@@ -1,6 +1,6 @@
-import { type ClipboardEventHandler, type FormEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { type ClipboardEventHandler, type FormEvent, type ReactNode, type ReactEventHandler, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { maxWishLinkLength, prepareWishlistLink, type WishlistItem } from "./guest-roster";
+import { maxWishLinkLength, prepareWishlistLink } from "./guest-roster";
 import { compressWishlistImage, type WishlistDraftItem } from "./wishlist-image-client";
 import { wishlistImageUrl } from "./wishlist-images";
 
@@ -9,8 +9,9 @@ type DialogControls = {
   onDismiss: () => void;
 };
 
-function AttachmentDialog({ title, onDismiss, onPaste, children }: DialogControls & {
+function AttachmentDialog({ title, onDismiss, onPaste, photoViewer, children }: DialogControls & {
   onPaste?: ClipboardEventHandler<HTMLDialogElement>;
+  photoViewer?: boolean;
   children: (close: () => void) => ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -36,7 +37,8 @@ function AttachmentDialog({ title, onDismiss, onPaste, children }: DialogControl
   const close = () => dialog.current?.close();
 
   return createPortal(
-    <dialog ref={dialog} className="wishlist-attachment-dialog" aria-labelledby={titleId} onClose={onDismiss} onPaste={onPaste}>
+    <dialog ref={dialog} className="wishlist-attachment-dialog" data-photo-viewer={photoViewer || undefined}
+      aria-labelledby={titleId} onClose={onDismiss} onPaste={onPaste}>
       <div className="wishlist-attachment-header">
         <h2 id={titleId}>{title}</h2>
         <button type="button" className="game-button game-button--secondary wishlist-attachment-close"
@@ -48,34 +50,85 @@ function AttachmentDialog({ title, onDismiss, onPaste, children }: DialogControl
   );
 }
 
-function AttachmentPhoto({ src, alt }: { src: string; alt: string }) {
+function AttachmentPhoto({ src, alt, width, onLoad }: {
+  src: string; alt: string; width?: number; onLoad?: ReactEventHandler<HTMLImageElement>;
+}) {
   const [failed, setFailed] = useState(false);
   if (failed) return <p className="wishlist-photo-feedback" role="status">Couldn’t load this photo.</p>;
   return (
     // The attachment is already compressed and is mounted only while the dialog is open.
-    <img className="wishlist-attachment-photo" src={src} alt={alt} decoding="async" onError={() => setFailed(true)} />
+    <img className="wishlist-attachment-photo" src={src} alt={alt} decoding="async" width={width}
+      onLoad={onLoad} onError={() => setFailed(true)} />
   );
 }
 
-export function ViewWishlistAttachments({ item, itemNumber, guestId, onDismiss }: {
-  item: WishlistItem;
-  itemNumber: number;
-  guestId?: string;
-  onDismiss: () => void;
+const photoZoomLevels = [1, 1.5, 2, 3] as const;
+
+export function ViewWishlistAttachments({ title, link, src, onDismiss }: DialogControls & {
+  link: string;
+  src: string;
 }) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const scrollCenter = useRef<{ x: number; y: number } | null>(null);
+  const [frame, setFrame] = useState({ width: 0, height: 0 });
+  const [aspectRatio, setAspectRatio] = useState(0);
+  const [zoomIndex, setZoomIndex] = useState(0);
+  const zoom = photoZoomLevels[zoomIndex];
+  const imageWidth = Math.max(1, Math.floor(Math.min(frame.width, frame.height * aspectRatio) * zoom));
+
+  useLayoutEffect(() => {
+    const element = viewport.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => {
+      const width = element.offsetWidth;
+      const height = element.offsetHeight;
+      setFrame((previous) => previous.width === width && previous.height === height ? previous : { width, height });
+    });
+    observer.observe(element, { box: "border-box" });
+    return () => observer.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    const element = viewport.current;
+    const center = scrollCenter.current;
+    if (!element || !center) return;
+    scrollCenter.current = null;
+    element.scrollLeft = center.x * element.scrollWidth - element.clientWidth / 2;
+    element.scrollTop = center.y * element.scrollHeight - element.clientHeight / 2;
+  }, [zoomIndex]);
+
+  function changeZoom(next: number) {
+    const element = viewport.current;
+    if (!element || next === zoomIndex) return;
+    scrollCenter.current = {
+      x: (element.scrollLeft + element.clientWidth / 2) / element.scrollWidth,
+      y: (element.scrollTop + element.clientHeight / 2) / element.scrollHeight,
+    };
+    setZoomIndex(next);
+  }
+
   return (
-    <AttachmentDialog title={`Gift idea ${itemNumber}`} onDismiss={onDismiss}>
+    <AttachmentDialog title={title} onDismiss={onDismiss} photoViewer>
       {() => (
         <>
-          <div className="wishlist-attachment-body">
-            <p className="wishlist-attachment-caption">{item.text}</p>
-            {item.imageId && guestId && <AttachmentPhoto src={wishlistImageUrl(guestId, item.imageId)} alt={`Photo for ${item.text}`} />}
-          </div>
-          {item.link && (
-            <div className="wishlist-attachment-footer">
-              <a className="game-button" href={item.link} target="_blank" rel="noopener noreferrer">Open link</a>
+          <div className="wishlist-photo-frame" ref={viewport} role="region" aria-label="Wishlist photo"
+            tabIndex={zoomIndex > 0 ? 0 : undefined}>
+            <div className="wishlist-photo-content">
+              <AttachmentPhoto src={src} alt={`Photo for ${title}`} width={imageWidth}
+                onLoad={({ currentTarget }) => setAspectRatio(currentTarget.naturalWidth / currentTarget.naturalHeight)} />
             </div>
-          )}
+          </div>
+          <div className="wishlist-attachment-footer wishlist-photo-footer">
+            <div className="wishlist-photo-zoom" role="group" aria-label="Photo zoom">
+              <button type="button" className="game-button game-button--secondary" aria-label="Zoom out"
+                disabled={zoomIndex === 0} onClick={() => changeZoom(zoomIndex - 1)}>−</button>
+              <button type="button" className="game-button game-button--secondary" aria-label={`Fit photo, current zoom ${zoom}×`}
+                disabled={zoomIndex === 0} onClick={() => changeZoom(0)}>{zoom}×</button>
+              <button type="button" className="game-button game-button--secondary" aria-label="Zoom in"
+                disabled={!aspectRatio || zoomIndex === photoZoomLevels.length - 1} onClick={() => changeZoom(zoomIndex + 1)}>+</button>
+            </div>
+            {link && <a className="game-button" href={link} target="_blank" rel="noopener noreferrer">Open link</a>}
+          </div>
         </>
       )}
     </AttachmentDialog>
