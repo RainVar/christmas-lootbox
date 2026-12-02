@@ -114,6 +114,7 @@ export function ViewWishlistAttachments({ title, link, src, onDismiss }: DialogC
       {() => (
         <>
           <div className={photoStyles.frame} ref={viewport} role="region" aria-label="Wishlist photo"
+            style={{ aspectRatio: aspectRatio || undefined }}
             tabIndex={zoomIndex > 0 ? 0 : undefined}>
             <div className={photoStyles.content}>
               <AttachmentPhoto src={src} alt={`Photo for ${title}`} width={imageWidth}

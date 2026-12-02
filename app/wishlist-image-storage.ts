@@ -13,7 +13,7 @@ const claimExpiredPhotos = `
 
 function imageStorage() {
   const client = getRedis();
-  const token = process.env.BLOB_READ_WRITE_TOKEN;
+  const token = process.env.WISHLIST_BLOB_READ_WRITE_TOKEN || process.env.BLOB_READ_WRITE_TOKEN;
   if (!client || !token) throw new RosterError("Wishlist photo storage is unavailable.", 503);
   return { client, token };
 }
