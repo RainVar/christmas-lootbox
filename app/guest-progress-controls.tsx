@@ -1,18 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { guestProgressBadges } from "./guest-progress";
+import { guestProgressBadges, guestProgressLabel, type GuestProgressView } from "./guest-progress";
 import type { SharedGuestRoster } from "./guest-roster";
 import { loadRoster } from "./roster-client";
 
 const rosterFreshness = 10_000;
+type ProgressMode = "none" | GuestProgressView;
+const nextMode: Record<ProgressMode, ProgressMode> = { none: "wishlist", wishlist: "draw", draw: "none" };
 
-function hasProgress(roster: SharedGuestRoster | null): roster is SharedGuestRoster {
-  return roster !== null && (roster.drawStatus !== "open" || Array.isArray(roster.pendingDrawGuestIds));
+function hasProgress(roster: SharedGuestRoster | null, view: GuestProgressView): roster is SharedGuestRoster {
+  return roster !== null && (view === "wishlist" || roster.drawStatus !== "open" || Array.isArray(roster.pendingDrawGuestIds));
 }
 
 export function useGuestProgress(roster: SharedGuestRoster | null, onRoster: (roster: SharedGuestRoster) => void, active = true) {
-  const [showing, setShowing] = useState(false);
+  const [selectedMode, setSelectedMode] = useState<ProgressMode>("none");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<{ message: string; download: boolean } | null>(null);
   const request = useRef<AbortController | null>(null);
@@ -24,7 +26,7 @@ export function useGuestProgress(roster: SharedGuestRoster | null, onRoster: (ro
 
   useEffect(() => {
     if (!active) {
-      setShowing(false);
+      setSelectedMode("none");
       setBusy(false);
       setFailure(null);
     }
@@ -34,12 +36,13 @@ export function useGuestProgress(roster: SharedGuestRoster | null, onRoster: (ro
     };
   }, [active]);
 
-  const visible = active && showing;
-  const current = visible && hasProgress(roster) ? roster : null;
-  const badges = useMemo(() => current ? guestProgressBadges(current) : null, [current]);
+  const mode = active ? selectedMode : "none";
+  const current = mode !== "none" && hasProgress(roster, mode) ? roster : null;
+  const badges = useMemo(() => current && mode !== "none" ? guestProgressBadges(current, mode) : null, [current, mode]);
+  const label = mode === "none" ? "" : guestProgressLabel(mode, roster?.drawStatus);
 
-  async function loadProgress(download = false) {
-    if (request.current) return;
+  async function loadProgress(download = false, view = mode) {
+    if (view === "none" || request.current) return;
     const controller = new AbortController();
     request.current = controller;
     const before = received.current.roster;
@@ -51,11 +54,11 @@ export function useGuestProgress(roster: SharedGuestRoster | null, onRoster: (ro
         download ? import("./guest-progress-png") : undefined,
       ]);
       if (controller.signal.aborted) return;
-      if (!hasProgress(latest)) {
+      if (!hasProgress(latest, view)) {
         throw new Error("Guest progress unavailable.");
       }
       if (received.current.roster === before) onRoster(latest);
-      if (exporter) await exporter.downloadGuestProgressPng(latest);
+      if (exporter) await exporter.downloadGuestProgressPng(latest, view);
     } catch {
       if (!controller.signal.aborted) {
         setFailure({
@@ -71,20 +74,18 @@ export function useGuestProgress(roster: SharedGuestRoster | null, onRoster: (ro
     }
   }
 
-  function toggle() {
-    if (visible) {
-      request.current?.abort();
-      request.current = null;
-      setShowing(false);
-      setBusy(false);
-      setFailure(null);
-    } else {
-      setShowing(true);
-      if (!hasProgress(roster) || Date.now() - received.current.time >= rosterFreshness) void loadProgress();
-    }
+  function cycle() {
+    const next = nextMode[mode];
+    request.current?.abort();
+    request.current = null;
+    setBusy(false);
+    setFailure(null);
+    setSelectedMode(next);
+    if (next === "none") return;
+    if (!hasProgress(roster, next) || Date.now() - received.current.time >= rosterFreshness) void loadProgress(false, next);
   }
 
-  return { visible, busy, badges, failure, current, toggle, loadProgress };
+  return { mode, label, busy, badges, failure, current, cycle, loadProgress };
 }
 
 type GuestProgress = ReturnType<typeof useGuestProgress>;
@@ -99,26 +100,28 @@ function DownloadGlyph() {
 }
 
 export function GuestProgressToolbar({ progress, disabled }: ProgressControlsProps) {
+  const downloadLabel = progress.mode === "draw" ? "Download draw progress PNG" : "Download wishlist progress PNG";
   return (
     <div className="guest-progress-toolbar" aria-busy={progress.busy}>
-      {progress.visible && (
+      {progress.mode !== "none" && (
         <button className="game-button game-button--secondary" type="button"
-          aria-label="Download guest list PNG" title="Download guest list PNG"
+          aria-label={downloadLabel} title={downloadLabel}
           disabled={disabled || progress.busy || !progress.current?.guests.length}
           onClick={() => void progress.loadProgress(true)}>
           <DownloadGlyph />
         </button>
       )}
       <button className="game-button game-button--secondary guest-progress-toggle" type="button" disabled={disabled}
-        aria-label="Guest progress" aria-pressed={progress.visible} title="Guest progress" onClick={progress.toggle}>
+        aria-label="Guest progress" aria-pressed={progress.mode !== "none"} title="Cycle guest progress views" onClick={progress.cycle}>
         ?
       </button>
+      <span className="guest-progress-mode" role="status">{progress.label}</span>
     </div>
   );
 }
 
 export function GuestProgressFeedback({ progress, disabled }: ProgressControlsProps) {
-  if (!progress.visible || !progress.failure) return null;
+  if (progress.mode === "none" || !progress.failure) return null;
 
   return (
     <div className="guest-progress-feedback">

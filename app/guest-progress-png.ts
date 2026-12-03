@@ -1,6 +1,6 @@
 import { avatarPortraitKey, guestPortrait, guestPortraitSize } from "./avatar-sprites";
 import { paintAvatarBackground } from "./avatar-backgrounds";
-import { guestProgressBadges, guestProgressColors } from "./guest-progress";
+import { guestProgressBadges, guestProgressColors, guestProgressLabel, type GuestProgressView } from "./guest-progress";
 import type { Guest, SharedGuestRoster } from "./guest-roster";
 import { downloadCanvasPng, fillStepped, wrapText } from "./png-canvas";
 
@@ -96,7 +96,7 @@ function paintPortrait(
   context.fillText(guest.name[0].toUpperCase(), center, portraitCenterY);
 }
 
-export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
+export async function downloadGuestProgressPng(roster: SharedGuestRoster, view: GuestProgressView) {
   if (!roster.guests.length) throw new Error("Guest progress unavailable.");
 
   await document.fonts.ready;
@@ -108,6 +108,7 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
   const color = (variable: string) => theme.getPropertyValue(variable).trim();
   const font = color("--font-pixel") || "monospace";
   const titleFont = `16px ${font}`;
+  const subtitleFont = `9px ${font}`;
   const nameFont = `10px ${font}`;
   const statusFont = `7px ${font}`;
   const outline = color("--outline");
@@ -121,9 +122,10 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
     guest,
     lines: wrapText(context, guest.name.toUpperCase(), tileWidth - 2 * (portraitInset + 2)),
   }));
-  const badges = guestProgressBadges(roster);
+  const badges = guestProgressBadges(roster, view);
   const rows = [];
-  let rowY = verticalPadding + title.length * 25 + 11;
+  const subtitleY = verticalPadding + title.length * 25 + 4;
+  let rowY = subtitleY + 20;
   for (let start = 0; start < guests.length; start += columns) {
     const entries = guests.slice(start, start + columns);
     const lineCount = Math.max(...entries.map(({ lines }) => lines.length));
@@ -154,12 +156,15 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
   context.font = titleFont;
   context.fillStyle = cream;
   title.forEach((line, index) => context.fillText(line, width / 2, verticalPadding + 12 + index * 25));
+  context.font = subtitleFont;
+  context.fillStyle = mint;
+  context.fillText(guestProgressLabel(view, roster.drawStatus).toUpperCase(), width / 2, subtitleY);
   for (const row of rows) {
     row.entries.forEach(({ guest, lines }, column) => {
       const x = horizontalPadding + column * (tileWidth + columnGap);
       const center = x + tileWidth / 2;
-      const badge = badges.get(guest.id);
-      const complete = !badge;
+      const badge = badges?.get(guest.id);
+      const complete = badges !== null && !badge;
       const colors = badge && guestProgressColors[badge.tone];
       const highlighted = badge?.highlightBorder ? colors : undefined;
       context.fillStyle = outline;
@@ -194,5 +199,5 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster) {
     });
   }
 
-  await downloadCanvasPng(canvas, "manito-manita-guest-progress.png");
+  await downloadCanvasPng(canvas, `manito-manita-${view}-progress.png`);
 }

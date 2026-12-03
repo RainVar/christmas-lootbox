@@ -1,4 +1,4 @@
-import { getWishlistMinimum, guestsWithPendingProgress, type SharedGuestRoster } from "./guest-roster";
+import { getWishlistMinimum, type DrawStatus, type SharedGuestRoster } from "./guest-roster";
 
 export const guestProgressColors = {
   red: { border: "#c66e67", highlight: "#ed9a8d", edge: "#382425", badge: "#613937" },
@@ -8,12 +8,20 @@ export const guestProgressColors = {
 } as const;
 
 export type GuestProgressBadge = { label: string; tone: keyof typeof guestProgressColors; highlightBorder?: boolean };
+export type GuestProgressView = "wishlist" | "draw";
 
-export function guestProgressBadges(roster: SharedGuestRoster) {
+export function guestProgressLabel(view: GuestProgressView, drawStatus?: DrawStatus) {
+  if (view === "wishlist") return "Wishlists";
+  if (drawStatus && drawStatus !== "open") return "Draw not started";
+  return "Haven’t drawn";
+}
+
+export function guestProgressBadges(roster: SharedGuestRoster, view: GuestProgressView) {
   const badges = new Map<string, GuestProgressBadge>();
-  if (roster.drawStatus === "open") {
-    for (const guest of guestsWithPendingProgress(roster)) {
-      badges.set(guest.id, { label: "Haven’t drawn", tone: "draw", highlightBorder: true });
+  if (view === "draw") {
+    if (roster.drawStatus !== "open" || !roster.pendingDrawGuestIds) return null;
+    for (const id of roster.pendingDrawGuestIds) {
+      badges.set(id, { label: "Haven’t drawn", tone: "draw", highlightBorder: true });
     }
     return badges;
   }
