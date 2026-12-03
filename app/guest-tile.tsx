@@ -13,9 +13,10 @@ function GuestTile({ name, avatar, status, complete }: Pick<Guest, "name" | "ava
     "--guest-progress-highlight": colors.highlight,
     "--guest-progress-edge": colors.edge,
     "--guest-progress-badge": colors.badge,
+    "--guest-progress-muted-border": status?.mutedBorder,
   } as CSSProperties;
   return (
-    <span className="guest-tile" data-progress-complete={complete || undefined}
+    <span className="guest-tile" data-progress-muted={Boolean(complete || status?.mutedBorder) || undefined}
       data-progress-highlight={status?.highlightBorder || undefined} style={style}>
       <span className="guest-portrait" aria-hidden="true">
         {avatar ? <PixelAvatar look={avatar} placement="guestTile" /> : <span className="guest-initial">{name[0]}</span>}

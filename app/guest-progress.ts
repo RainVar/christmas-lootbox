@@ -7,7 +7,14 @@ export const guestProgressColors = {
   draw: { border: "#a47b54", highlight: "#c69b6b", edge: "#33281f", badge: "#493425" },
 } as const;
 
-export type GuestProgressBadge = { label: string; tone: keyof typeof guestProgressColors; highlightBorder?: boolean };
+const mutedWishlistBorders = { red: "#8d6c66", amber: "#8b7f5e", green: "#6a8571" } as const;
+
+export type GuestProgressBadge = {
+  label: string;
+  tone: keyof typeof guestProgressColors;
+  highlightBorder?: boolean;
+  mutedBorder?: string;
+};
 export type GuestProgressView = "wishlist" | "draw";
 
 export function guestProgressLabel(view: GuestProgressView, drawStatus?: DrawStatus) {
@@ -33,7 +40,7 @@ export function guestProgressBadges(roster: SharedGuestRoster, view: GuestProgre
     const tone = count * 3 < minimum ? "red" : count * 3 < minimum * 2 ? "amber" : "green";
     badges.set(id, count === 0
       ? { label: "No wishlist", tone, highlightBorder: true }
-      : { label: `Add ${minimum - count} more`, tone });
+      : { label: `Add ${minimum - count} more`, tone, mutedBorder: mutedWishlistBorders[tone] });
   }
   return badges;
 }

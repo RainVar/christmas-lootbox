@@ -164,21 +164,21 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster, view: 
       const x = horizontalPadding + column * (tileWidth + columnGap);
       const center = x + tileWidth / 2;
       const badge = badges?.get(guest.id);
-      const complete = badges !== null && !badge;
+      const muted = badges !== null && (!badge || badge.mutedBorder);
       const colors = badge && guestProgressColors[badge.tone];
       const highlighted = badge?.highlightBorder ? colors : undefined;
       context.fillStyle = outline;
       context.fillRect(x, row.y + 3, tileWidth, row.height);
-      context.fillStyle = highlighted?.border ?? (complete ? "#616b65" : "#63816a");
+      context.fillStyle = highlighted?.border ?? badge?.mutedBorder ?? (muted ? "#616b65" : "#63816a");
       context.fillRect(x, row.y, tileWidth, row.height);
       context.fillStyle = highlighted?.edge ?? "#102b23";
       context.fillRect(x + 2, row.y + 2, tileWidth - 4, row.height - 4);
-      context.fillStyle = complete ? "#29342e" : "#15372f";
+      context.fillStyle = muted ? "#29342e" : "#15372f";
       context.fillRect(x + 4, row.y + 4, tileWidth - 8, row.height - 8);
-      paintPortrait(context, guest, column, x, row.y, font, mint, pattern, complete ? grayscale : undefined);
+      paintPortrait(context, guest, column, x, row.y, font, mint, pattern, muted ? grayscale : undefined);
 
       context.font = nameFont;
-      context.fillStyle = complete ? "#d1d6cd" : cream;
+      context.fillStyle = muted ? "#d1d6cd" : cream;
       const nameY = row.y + nameTop + (row.nameHeight - lines.length * nameLineHeight) / 2;
       lines.forEach((line, index) => context.fillText(line, center, nameY + nameLineHeight * (index + 0.5)));
       if (badge && colors) {
