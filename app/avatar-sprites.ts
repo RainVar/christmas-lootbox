@@ -187,18 +187,28 @@ export function observeGuestCanvas(target: Element, paint: () => void, release: 
       }
       releaseTimer = undefined;
       window.removeEventListener("scroll", rememberScroll);
-      for (const target of pendingRelease) artwork.get(target)?.release();
+      for (const target of pendingRelease) {
+        const portrait = artwork.get(target);
+        if (!portrait) continue;
+        far.unobserve(target);
+        portrait.release();
+        near.observe(target);
+      }
       pendingRelease.clear();
     }
 
-    // The wider retention band keeps short changes in scroll direction from repainting a row.
+    // Watch for release only after painting, so each portrait uses one observer at a time.
     const near = new IntersectionObserver((entries) => {
       for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting) continue;
-        pendingRelease.delete(target);
-        artwork.get(target)?.paint();
+        const portrait = artwork.get(target);
+        if (!isIntersecting || !portrait) continue;
+        near.unobserve(target);
+        portrait.paint();
+        far.observe(target);
       }
     }, { rootMargin: "250px 0px" });
+
+    // The wider retention band keeps short changes in scroll direction from repainting a row.
     const far = new IntersectionObserver((entries) => {
       for (const { target, isIntersecting } of entries) {
         if (isIntersecting) pendingRelease.delete(target);
@@ -217,7 +227,6 @@ export function observeGuestCanvas(target: Element, paint: () => void, release: 
   const { near, far, artwork, pendingRelease } = observers;
   artwork.set(target, { paint, release });
   near.observe(target);
-  far.observe(target);
   return () => {
     artwork.delete(target);
     pendingRelease.delete(target);
