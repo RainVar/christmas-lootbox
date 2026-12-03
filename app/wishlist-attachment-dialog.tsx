@@ -67,7 +67,7 @@ const photoZoomLevels = [1, 1.5, 2, 3] as const;
 
 export function ViewWishlistAttachments({ title, link, src, onDismiss }: DialogControls & {
   link: string;
-  src: string;
+  src?: string;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const scrollCenter = useRef<{ x: number; y: number } | null>(null);
@@ -88,7 +88,7 @@ export function ViewWishlistAttachments({ title, link, src, onDismiss }: DialogC
     });
     observer.observe(element, { box: "border-box" });
     return () => observer.disconnect();
-  }, []);
+  }, [src]);
 
   useLayoutEffect(() => {
     const element = viewport.current;
@@ -110,27 +110,34 @@ export function ViewWishlistAttachments({ title, link, src, onDismiss }: DialogC
   }
 
   return (
-    <AttachmentDialog title={title} onDismiss={onDismiss} photoViewer>
+    <AttachmentDialog title={title} onDismiss={onDismiss} photoViewer={Boolean(src)}>
       {() => (
         <>
-          <div className={photoStyles.frame} ref={viewport} role="region" aria-label="Wishlist photo"
-            style={{ aspectRatio: aspectRatio || undefined }}
-            tabIndex={zoomIndex > 0 ? 0 : undefined}>
-            <div className={photoStyles.content}>
-              <AttachmentPhoto src={src} alt={`Photo for ${title}`} width={imageWidth}
-                onLoad={({ currentTarget }) => setAspectRatio(currentTarget.naturalWidth / currentTarget.naturalHeight)} />
+          {src && (
+            <div className={photoStyles.frame} ref={viewport} role="region" aria-label="Wishlist photo"
+              style={{ aspectRatio: aspectRatio || undefined }}
+              tabIndex={zoomIndex > 0 ? 0 : undefined}>
+              <div className={photoStyles.content}>
+                <AttachmentPhoto src={src} alt={`Photo for ${title}`} width={imageWidth}
+                  onLoad={({ currentTarget }) => setAspectRatio(currentTarget.naturalWidth / currentTarget.naturalHeight)} />
+              </div>
             </div>
-          </div>
-          <div className={`wishlist-attachment-footer ${photoStyles.footer}`}>
-            <div className={photoStyles.zoom} role="group" aria-label="Photo zoom">
-              <button type="button" className="game-button game-button--secondary" aria-label="Zoom out"
-                disabled={zoomIndex === 0} onClick={() => changeZoom(zoomIndex - 1)}>−</button>
-              <button type="button" className="game-button game-button--secondary" aria-label={`Fit photo, current zoom ${zoom}×`}
-                disabled={zoomIndex === 0} onClick={() => changeZoom(0)}>{zoom}×</button>
-              <button type="button" className="game-button game-button--secondary" aria-label="Zoom in"
-                disabled={!imageWidth || zoomIndex === photoZoomLevels.length - 1} onClick={() => changeZoom(zoomIndex + 1)}>+</button>
-            </div>
-            {link && <a className={`game-button ${photoStyles.openLink}`} href={link} target="_blank" rel="noopener noreferrer">Open link</a>}
+          )}
+          <div className={src ? `wishlist-attachment-footer ${photoStyles.footer}` : "wishlist-attachment-footer"}>
+            {src && (
+              <div className={photoStyles.zoom} role="group" aria-label="Photo zoom">
+                <button type="button" className="game-button game-button--secondary" aria-label="Zoom out"
+                  disabled={zoomIndex === 0} onClick={() => changeZoom(zoomIndex - 1)}>−</button>
+                <button type="button" className="game-button game-button--secondary" aria-label={`Fit photo, current zoom ${zoom}×`}
+                  disabled={zoomIndex === 0} onClick={() => changeZoom(0)}>{zoom}×</button>
+                <button type="button" className="game-button game-button--secondary" aria-label="Zoom in"
+                  disabled={!imageWidth || zoomIndex === photoZoomLevels.length - 1} onClick={() => changeZoom(zoomIndex + 1)}>+</button>
+              </div>
+            )}
+            {link && (
+              <a className={src ? `game-button ${photoStyles.openLink}` : "game-button"}
+                href={link} target="_blank" rel="noopener noreferrer">Open link</a>
+            )}
           </div>
         </>
       )}

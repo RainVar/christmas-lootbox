@@ -23,6 +23,7 @@ export default function ResultWishlist({ items, labelledBy, guestId }: {
   const startIndex = page * wishlistPageSize;
   const pageItems = items.slice(startIndex, startIndex + wishlistPageSize);
   const attachmentItem = attachmentIndex === null ? undefined : items[attachmentIndex];
+  const photo = guestId && attachmentItem?.imageId ? wishlistImageUrl(guestId, attachmentItem.imageId) : undefined;
 
   return (
     <section className="wishlist-paper result-wishlist" data-paged={pageCount > 1} aria-labelledby={labelledBy ?? "result-wishlist-title"}>
@@ -37,16 +38,11 @@ export default function ResultWishlist({ items, labelledBy, guestId }: {
                 <div className="wishlist-row">
                   <span className="wishlist-slot" aria-hidden="true">{number}</span>
                   <span className="wishlist-item"><GiftText text={text} /></span>
-                  {imageId && guestId ? (
+                  {(link || (imageId && guestId)) && (
                     <button className="wishlist-link-control" type="button" aria-haspopup="dialog"
                       title={label} aria-label={label} onClick={() => setAttachmentIndex(number - 1)}>
                       <WishlistLinkIcon />
                     </button>
-                  ) : link && (
-                    <a className="wishlist-link-control" href={link} target="_blank" rel="noopener noreferrer"
-                      title={`Open link for gift idea ${number}`} aria-label={`Open link for gift idea ${number}`}>
-                      <WishlistLinkIcon />
-                    </a>
                   )}
                 </div>
               </li>
@@ -55,8 +51,8 @@ export default function ResultWishlist({ items, labelledBy, guestId }: {
         </ol>
       ) : <p>No gift ideas yet.</p>}
       <WishlistPager page={page} count={pageCount} onChange={setPage} />
-      {attachmentItem?.imageId && guestId && (
-        <ViewWishlistAttachments title={attachmentItem.text} link={attachmentItem.link} src={wishlistImageUrl(guestId, attachmentItem.imageId)}
+      {attachmentItem && (attachmentItem.link || photo) && (
+        <ViewWishlistAttachments title={attachmentItem.text} link={attachmentItem.link} src={photo}
           onDismiss={() => setAttachmentIndex(null)} />
       )}
     </section>

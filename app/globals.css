@@ -1486,6 +1486,7 @@ body {
 
 .wishlist-attachment-header h2 {
   margin: 0;
+  overflow-wrap: anywhere;
   font: 400 12px/1.5 var(--font-pixel);
   text-transform: uppercase;
 }
