@@ -56,8 +56,12 @@ export function getWishlistMinimum(settings?: EventSettings | null) {
   return settings?.wishlistMinimum ?? defaultWishlistMinimum;
 }
 
+export function guestsWithNoWishlist(roster: SharedGuestRoster) {
+  return roster.guests.filter(({ wishlist }) => !wishlist?.length);
+}
+
 export function guestsWithPendingProgress(roster: SharedGuestRoster) {
-  if (roster.drawStatus !== "open") return roster.guests.filter(({ wishlist }) => !wishlist?.length);
+  if (roster.drawStatus !== "open") return guestsWithNoWishlist(roster);
   const pendingIds = new Set(roster.pendingDrawGuestIds);
   return roster.guests.filter(({ id }) => pendingIds.has(id));
 }

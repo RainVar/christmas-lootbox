@@ -9,7 +9,7 @@ import { createDraw, demoGuests } from "./draw";
 import { formatGiftBudget } from "./gift-budget";
 import { GuestProgressFeedback, GuestProgressToolbar, useGuestProgress } from "./guest-progress-controls";
 import {
-  getWishlistItems, getWishlistMinimum, guestsWithPendingProgress, isDrawCode, prepareWishlist,
+  getWishlistItems, getWishlistMinimum, isDrawCode, prepareWishlist,
   type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster,
 } from "./guest-roster";
 import { loadQuestionStatus } from "./question-client";
@@ -478,8 +478,6 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
   const showGuestProfile = screen === "pull" || screen === "wishlist" || screen === "wishlist-edit" || screen === "avatar";
   const GuestTile = avatarComponents?.GuestTile;
   const PixelAvatar = avatarComponents?.PixelAvatar;
-  const drawHasStarted = welcomeRoster?.drawStatus === "open";
-  const pendingGuests = screen === "welcome" && welcomeRoster ? guestsWithPendingProgress(welcomeRoster) : [];
   const giftBudget = guestListRoster?.giftBudget;
   const wishlistMinimum = getWishlistMinimum(guestListRoster);
   const wishlistRequirements = !isDemo && (
@@ -755,8 +753,8 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
           </>
         )}
       </CardSurface>
-      {pendingGuests.length > 0 && (
-        <WelcomeGuestTicker drawOpen={drawHasStarted} eventName={welcomeRoster?.eventName} guests={pendingGuests} />
+      {screen === "welcome" && welcomeRoster && (
+        <WelcomeGuestTicker roster={welcomeRoster} />
       )}
       {screen === "welcome" && welcomeLoading && <div className="welcome-wishlists welcome-roster-placeholder" aria-hidden="true" />}
     </div>
