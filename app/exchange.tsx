@@ -12,8 +12,6 @@ import {
   getWishlistItems, getWishlistMinimum, guestsWithPendingProgress, isDrawCode, prepareWishlist,
   type DrawStatus, type Guest, type GuestCustomization, type SharedGuestRoster,
 } from "./guest-roster";
-import GuestTile from "./guest-tile";
-import PixelAvatar from "./pixel-avatar";
 import { loadQuestionStatus } from "./question-client";
 import type Messages from "./question-dialog";
 import ResultDownload from "./result-download";
@@ -25,6 +23,11 @@ import WelcomeGuestTicker from "./welcome-wishlist-ticker";
 
 type Screen = "welcome" | "guests" | "pull" | "drawing" | "avatar" | "wishlist" | "wishlist-edit" | "draw-code" | "result";
 type Direction = "forward" | "back";
+
+async function loadAvatarComponents() {
+  const [cards, portraits] = await Promise.all([import("./guest-tile"), import("./pixel-avatar")]);
+  return { GuestTile: cards.default, PixelAvatar: portraits.default };
+}
 
 const drawRefreshInterval = 10_000;
 const questionRefreshInterval = 30_000;
@@ -73,6 +76,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
     setNavigation({ screen, direction });
   }, []);
   const [guests, setGuests] = useState<readonly Guest[]>(demoGuests);
+  const [avatarComponents, setAvatarComponents] = useState<Awaited<ReturnType<typeof loadAvatarComponents>>>();
   const [sharedDrawStatus, setSharedDrawStatus] = useState<DrawStatus>("closed");
   const [guestId, setGuestId] = useState<string | null>(null);
   const [sharedHasPulled, setSharedHasPulled] = useState(false);
@@ -245,8 +249,12 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
     setError("");
     setBusy(true);
     try {
-      const roster = welcomeRoster === undefined ? await welcomeRosterRequest.current : welcomeRoster;
-      const latest = roster === undefined ? await loadRoster() : roster;
+      const roster = welcomeRoster === undefined ? welcomeRosterRequest.current : welcomeRoster;
+      const [latest, components] = await Promise.all([
+        Promise.resolve(roster).then((value) => value === undefined ? loadRoster() : value),
+        avatarComponents ?? loadAvatarComponents(),
+      ]);
+      setAvatarComponents(components);
       setWelcomeRoster(latest);
       setGuestListRoster(latest);
       setGuests(latest?.guests.length ? latest.guests : demoGuests);
@@ -468,6 +476,8 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
   }
 
   const showGuestProfile = screen === "pull" || screen === "wishlist" || screen === "wishlist-edit" || screen === "avatar";
+  const GuestTile = avatarComponents?.GuestTile;
+  const PixelAvatar = avatarComponents?.PixelAvatar;
   const drawHasStarted = welcomeRoster?.drawStatus === "open";
   const pendingGuests = screen === "welcome" && welcomeRoster ? guestsWithPendingProgress(welcomeRoster) : [];
   const giftBudget = guestListRoster?.giftBudget;
@@ -488,7 +498,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
           <p className="welcome-event">&nbsp;</p>
         </div>
       )}
-      {showGuestProfile && guest && (
+      {showGuestProfile && guest && PixelAvatar && (
         <div className="guest-profile" ref={avatarProfile}>
           <PixelAvatar look={screen === "avatar" ? draftAvatar : guestAvatar ?? defaultAvatar} placement="profile"
             label={screen === "avatar" ? "Live avatar preview" : undefined} />
@@ -510,7 +520,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
           </>
         )}
 
-        {screen === "guests" && (
+        {screen === "guests" && GuestTile && (
           <>
             <div className="guest-selection-heading">
               <h1 id="exchange-title" ref={title} tabIndex={-1}>Who are you?</h1>
@@ -601,7 +611,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
             </button>
             <div className="guest-action-row">
               <button className="game-button game-button--secondary profile-edit-button" type="button" onClick={editAvatar} disabled={busy}>
-                <PixelAvatar look={guestAvatar ?? defaultAvatar} />
+                {PixelAvatar && <PixelAvatar look={guestAvatar ?? defaultAvatar} />}
                 <span>Edit avatar</span>
               </button>
               {!isDemo && (
@@ -728,7 +738,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
           <>
             <GiftScene opened animateOpening />
             <div className="match-ticket">
-              {recipientAvatar && (
+              {recipientAvatar && PixelAvatar && (
                 <div className="match-avatar"><PixelAvatar look={recipientAvatar} /></div>
               )}
               <h1 id="exchange-title" ref={title} tabIndex={-1}>

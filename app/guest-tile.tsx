@@ -1,9 +1,9 @@
-import type { CSSProperties } from "react";
+import { memo, type CSSProperties } from "react";
 import { guestProgressColors, type GuestProgressBadge } from "./guest-progress";
 import type { Guest } from "./guest-roster";
 import PixelAvatar from "./pixel-avatar";
 
-export default function GuestTile({ name, avatar, status, complete }: Pick<Guest, "name" | "avatar"> & {
+function GuestTile({ name, avatar, status, complete }: Pick<Guest, "name" | "avatar"> & {
   status?: GuestProgressBadge;
   complete?: boolean;
 }) {
@@ -25,3 +25,5 @@ export default function GuestTile({ name, avatar, status, complete }: Pick<Guest
     </span>
   );
 }
+
+export default memo(GuestTile);

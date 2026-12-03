@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { guestProgressBadges } from "./guest-progress";
 import type { SharedGuestRoster } from "./guest-roster";
 import { loadRoster } from "./roster-client";
@@ -36,7 +36,7 @@ export function useGuestProgress(roster: SharedGuestRoster | null, onRoster: (ro
 
   const visible = active && showing;
   const current = visible && hasProgress(roster) ? roster : null;
-  const badges = current ? guestProgressBadges(current) : null;
+  const badges = useMemo(() => current ? guestProgressBadges(current) : null, [current]);
 
   async function loadProgress(download = false) {
     if (request.current) return;

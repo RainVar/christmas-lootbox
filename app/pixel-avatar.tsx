@@ -18,7 +18,8 @@ function PixelAvatar({ look, label, placement }: PixelAvatarProps) {
   const backdrop = useRef<HTMLCanvasElement>(null);
   const guestTile = placement === "guestTile";
   const profile = placement === "profile";
-  const size = guestTile ? guestPortraitSize : spriteSize;
+  // The tile reserves space in CSS and allocates its canvas when it nears the viewport.
+  const size = guestTile ? 0 : spriteSize;
   const { background, backgroundPixels } = look;
 
   useEffect(() => {
@@ -53,6 +54,7 @@ function PixelAvatar({ look, label, placement }: PixelAvatarProps) {
       }
       painted = copyAvatarSprite(output, guestPortrait(look, key));
     }, () => {
+      if (!output.width) return;
       output.width = output.height = 0;
       if (background) background.width = background.height = 0;
       painted = false;
@@ -63,7 +65,8 @@ function PixelAvatar({ look, label, placement }: PixelAvatarProps) {
     <>
       {placement && background !== "default" && (
         <canvas ref={backdrop} className={profile ? "profile-avatar-background" : "guest-avatar-background"}
-          width={avatarBackgroundWidth} height={avatarBackgroundHeight} aria-hidden="true" />
+          width={guestTile ? 0 : avatarBackgroundWidth} height={guestTile ? 0 : avatarBackgroundHeight}
+          aria-hidden="true" />
       )}
       <canvas
         ref={canvas}

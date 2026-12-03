@@ -209,7 +209,7 @@ export function observeGuestCanvas(target: Element, paint: () => void, release: 
         window.addEventListener("scroll", rememberScroll, { passive: true });
         releaseTimer = window.setTimeout(releaseAfterScroll, 120);
       }
-    }, { rootMargin: "1200px 0px" });
+    }, { rootMargin: "600px 0px" });
     observers = { near, far, artwork, pendingRelease };
     guestCanvasObservers.set(document, observers);
   }
