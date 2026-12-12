@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type ChangeEvent, type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useExchangeId } from "../exchange-context";
-import { exchangePage } from "../exchange-id";
+import { exchangePage, kiddieExchangeLabel } from "../exchange-id";
 import { logOut } from "../admin/actions";
 import { bodyTypes, defaultAvatar, getDefaultAvatar, type AvatarLook } from "../avatar-options";
 import { checkDrawAssignments, manageDraw, type DrawIntent } from "../draw/start/actions";
@@ -313,7 +313,7 @@ export default function Studio() {
     const url = URL.createObjectURL(file);
     const download = document.createElement("a");
     download.href = url;
-    download.download = exchange === "apos" ? "apos-guest-presets.json" : "guest-presets.json";
+    download.download = exchange === "apos" ? "kiddie-guest-presets.json" : "guest-presets.json";
     download.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -399,12 +399,12 @@ export default function Studio() {
     <div className="studio">
       <header className="studio-header">
         <div className="studio-header-actions">
-          <Link className="game-button game-button--secondary" href={exchangePage(exchange)}>← {exchange === "apos" ? "Apos" : "Manito Manita"}</Link>
+          <Link className="game-button game-button--secondary" href={exchangePage(exchange)}>← {exchange === "apos" ? kiddieExchangeLabel : "Manito Manita"}</Link>
           <form action={logOut.bind(null, exchange)}>
             <button className="game-button game-button--secondary" type="submit">Sign out</button>
           </form>
         </div>
-        <h1>{exchange === "apos" ? "Apos Organizer" : "Organizer"}</h1>
+        <h1>{exchange === "apos" ? "Kiddie Organizer" : "Organizer"}</h1>
       </header>
 
       <form className="studio-panel studio-event" onSubmit={saveEventSettings}>

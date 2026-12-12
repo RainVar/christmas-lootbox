@@ -5,7 +5,7 @@ import Link from "next/link";
 import type AvatarEditor from "./avatar-fields";
 import { defaultAvatar, getRandomAvatarPreset, type AvatarLook } from "./avatar-options";
 import { useExchangeId } from "./exchange-context";
-import { aposExchangeName, exchangeGifts, organizerPage } from "./exchange-id";
+import { exchangeGifts, kiddieExchangeLabel, kiddieExchangeName, organizerPage } from "./exchange-id";
 import CardSurface from "./card-surface";
 import { createDraw, demoGuests } from "./draw";
 import { formatGiftBudget } from "./gift-budget";
@@ -496,7 +496,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
   );
   const card = (
     <div key={screen} className="card-frame" data-screen={screen} data-direction={direction}>
-      {screen === "welcome" && eventName && (exchange !== "apos" || eventName !== aposExchangeName) && (
+      {screen === "welcome" && eventName && (exchange !== "apos" || eventName !== kiddieExchangeName) && (
         <div className="welcome-event-shadow"><p className="welcome-event">{eventName}</p></div>
       )}
       {screen === "welcome" && welcomeLoading && (
@@ -515,7 +515,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
           <>
             <GiftScene />
             <h1 id="exchange-title" className="welcome-title" ref={title} tabIndex={-1}>
-              {exchange === "apos" && <small className="apos-title-tag">Apos</small>}
+              {exchange === "apos" && <small className="apos-title-tag">{kiddieExchangeLabel}</small>}
               <span>Manito</span>{" "}
               <span>Manita</span>
             </h1>

@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { exchangeGifts } from "../exchange-id";
+import { exchangeGifts, kiddieExchangeLabel, kiddieExchangeName } from "../exchange-id";
 
-export const alt = "Apos Manito Manita with a purple pixel-art gift";
+export const alt = `${kiddieExchangeName} with a purple pixel-art gift`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -20,7 +20,7 @@ export default async function AposShareImage() {
         padding: 74, border: "26px solid #292143", color: "#fff4e7", backgroundColor: "#453361", fontFamily: "Public Pixel",
       }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 26, fontSize: 52 }}>
-          <span style={{ fontSize: 28, color: "#f8bde4" }}>APOS</span>
+          <span style={{ fontSize: 28, color: "#f8bde4" }}>{kiddieExchangeLabel.toUpperCase()}</span>
           <span style={{ color: "#ffd18b" }}>MANITO</span>
           <span>MANITA</span>
         </div>

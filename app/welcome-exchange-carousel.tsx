@@ -2,7 +2,7 @@ import { type CSSProperties, type PointerEvent, useLayoutEffect, useRef, useStat
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { aposExchangeName, exchangeGifts, exchangeIds, exchangePage, type ExchangeId } from "./exchange-id";
+import { exchangeGifts, exchangeIds, exchangePage, kiddieExchangeLabel, kiddieExchangeName, type ExchangeId } from "./exchange-id";
 
 const giftSpacing = 82;
 let draggedThisVisit = false;
@@ -80,10 +80,10 @@ export default function WelcomeExchangeCarousel({ exchange }: { exchange: Exchan
           } as CSSProperties;
           return (
             <Link key={id} className="welcome-exchange-gift" data-exchange={id} href={exchangePage(id)} style={style}
-              aria-label={id === "apos" ? aposExchangeName : "Main Exchange"}
+              aria-label={id === "apos" ? kiddieExchangeName : "Main Exchange"}
               aria-current={id === exchange ? "page" : undefined} prefetch={false} draggable={false}>
               <Image src={exchangeGifts[id]} alt="" width={54} height={54} unoptimized draggable={false} />
-              <span>{id === "apos" ? "Apo" : "Main"}</span>
+              <span>{id === "apos" ? kiddieExchangeLabel : "Main"}</span>
             </Link>
           );
         })}

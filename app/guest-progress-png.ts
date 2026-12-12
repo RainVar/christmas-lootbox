@@ -207,6 +207,6 @@ export async function downloadGuestProgressPng(exchange: ExchangeId, roster: Sha
     });
   }
 
-  const prefix = exchange === "apos" ? "apos-manito-manita" : "manito-manita";
+  const prefix = exchange === "apos" ? "kiddie-manito-manita" : "manito-manita";
   await downloadCanvasPng(canvas, `${prefix}-${view}-progress.png`);
 }

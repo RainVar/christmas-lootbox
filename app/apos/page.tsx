@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import ExchangeLanding from "../exchange-landing";
-import { aposExchangeName, exchangeGifts } from "../exchange-id";
+import { exchangeGifts, kiddieExchangeName } from "../exchange-id";
 
 export const metadata: Metadata = {
-  title: aposExchangeName,
+  title: kiddieExchangeName,
   icons: { icon: { url: exchangeGifts.apos, type: "image/svg+xml" } },
 };
 

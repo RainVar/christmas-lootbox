@@ -21,7 +21,7 @@ export default async function Dashboard({ exchange }: { exchange: ExchangeId }) 
     <main className="stage" data-exchange={exchange}>
       <div className="card-frame">
         <CardSurface labelledBy="organizer-title">
-          <h1 id="organizer-title">{exchange === "apos" ? "Apos Organizer" : "Organizer"}</h1>
+          <h1 id="organizer-title">{exchange === "apos" ? "Kiddie Organizer" : "Organizer"}</h1>
           <LoginForm exchange={exchange} />
         </CardSurface>
       </div>

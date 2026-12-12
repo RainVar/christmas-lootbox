@@ -4,7 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { countWindowedAttempt } from "./access-attempts";
 import { packBackgroundDrawing } from "./avatar-drawing";
 import { packAppearanceColors } from "./avatar-options";
-import { aposExchangeName, isExchangeId, type ExchangeId } from "./exchange-id";
+import { isExchangeId, kiddieExchangeName, type ExchangeId } from "./exchange-id";
 import { createDraw } from "./draw";
 import { createDrawCode, matchesDrawCode, parseDrawCodes, type StoredDrawCodes } from "./draw-codes";
 import { isDrawOpen } from "./draw-config";
@@ -196,7 +196,7 @@ function publicRoster(exchange: ExchangeId, roster: StoredRoster): SharedGuestRo
   const drawStatus = getDrawStatus(exchange, roster);
   const shared = {
     version, guests, giftBudget, wishlistMinimum, drawStatus,
-    eventName: eventName ?? (exchange === "apos" ? aposExchangeName : undefined),
+    eventName: exchange === "apos" && (!eventName || eventName === "Apos Manito Manita") ? kiddieExchangeName : eventName,
   };
   if (drawStatus !== "open") return shared;
 
