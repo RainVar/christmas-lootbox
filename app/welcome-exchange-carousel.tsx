@@ -59,13 +59,10 @@ export default function WelcomeExchangeCarousel({ exchange }: { exchange: Exchan
       <div ref={track} className="welcome-exchange-track" data-position={pending ? next : exchange} data-dragging={offset !== null}
         style={{ "--drag-x": `${offset ?? 0}px` } as CSSProperties}>
         {exchangeIds.map((id) => (
-          <Link key={id} className="welcome-exchange-slide" data-exchange={id} href={exchangePage(id)}
+          <Link key={id} className="welcome-exchange-gift" data-exchange={id} href={exchangePage(id)}
             aria-label={id === "apos" ? aposExchangeName : "Main Exchange"}
             aria-current={id === exchange ? "page" : undefined} prefetch={false} draggable={false}>
-            <span className="welcome-exchange-item">
-              <Image src={exchangeGifts[id]} alt="" width={36} height={36} unoptimized draggable={false} />
-              <span>{id === "apos" ? "Apos" : "Main"}</span>
-            </span>
+            <Image src={exchangeGifts[id]} alt="" width={42} height={42} unoptimized draggable={false} />
           </Link>
         ))}
       </div>
