@@ -1,7 +1,8 @@
 import { type CSSProperties, type PointerEvent, useRef, useState, useTransition } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { aposExchangeName, exchangeIds, exchangePage, type ExchangeId } from "./exchange-id";
+import { aposExchangeName, exchangeGifts, exchangeIds, exchangePage, type ExchangeId } from "./exchange-id";
 
 export default function WelcomeExchangeCarousel({ exchange }: { exchange: ExchangeId }) {
   const router = useRouter();
@@ -61,7 +62,10 @@ export default function WelcomeExchangeCarousel({ exchange }: { exchange: Exchan
           <Link key={id} className="welcome-exchange-slide" data-exchange={id} href={exchangePage(id)}
             aria-label={id === "apos" ? aposExchangeName : "Main Exchange"}
             aria-current={id === exchange ? "page" : undefined} prefetch={false} draggable={false}>
-            <span>{id === "apos" ? "Apos" : "Main"}</span>
+            <span className="welcome-exchange-item">
+              <Image src={exchangeGifts[id]} alt="" width={36} height={36} unoptimized draggable={false} />
+              <span>{id === "apos" ? "Apos" : "Main"}</span>
+            </span>
           </Link>
         ))}
       </div>
