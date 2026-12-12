@@ -57,6 +57,7 @@ export default function WelcomeExchangeCarousel({ exchange }: { exchange: Exchan
       onClickCapture={(event) => {
         if (event.detail && suppressClick.current) event.preventDefault();
       }}>
+      <span className="welcome-exchange-hint" aria-hidden="true">Drag me</span>
       <div className="welcome-exchange-track" data-dragging={offset !== null}>
         {exchangeIds.map((id, index) => {
           const distance = index - center + (offset ?? 0) / giftSpacing;

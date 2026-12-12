@@ -119,6 +119,25 @@ body:has(> .stage[data-exchange="apos"]) {
   user-select: none;
 }
 
+.welcome-exchange-hint {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-bottom: 3px;
+  color: var(--mint);
+  font: 400 8px/1.4 var(--font-pixel);
+  text-transform: uppercase;
+}
+
+.welcome-exchange-hint::after {
+  width: 9px;
+  height: 7px;
+  background: currentColor;
+  clip-path: polygon(0 0, 23% 0, 23% 29%, 44% 29%, 44% 57%, 56% 57%, 56% 29%, 77% 29%, 77% 0, 100% 0,
+    100% 43%, 77% 43%, 77% 71%, 56% 71%, 56% 100%, 44% 100%, 44% 71%, 23% 71%, 23% 43%, 0 43%);
+  content: "";
+}
+
 .welcome-exchange-track {
   position: relative;
   height: 90px;
