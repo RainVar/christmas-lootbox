@@ -1,19 +1,35 @@
-import { type CSSProperties, type PointerEvent, useRef, useState, useTransition } from "react";
+import { type CSSProperties, type PointerEvent, useLayoutEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { aposExchangeName, exchangeGifts, exchangeIds, exchangePage, type ExchangeId } from "./exchange-id";
 
 const giftSpacing = 82;
+const dragHintKey = "manito:exchange-carousel-dragged";
+let draggedThisVisit = false;
 
 export default function WelcomeExchangeCarousel({ exchange }: { exchange: ExchangeId }) {
   const router = useRouter();
   const next = exchange === "main" ? "apos" : "main";
   const [pending, startTransition] = useTransition();
   const [offset, setOffset] = useState<number | null>(null);
+  const [hideHint, setHideHint] = useState(false);
   const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
   const center = exchangeIds.indexOf(pending ? next : exchange);
+
+  useLayoutEffect(() => {
+    if (draggedThisVisit) {
+      setHideHint(true);
+      return;
+    }
+    try {
+      draggedThisVisit = window.localStorage.getItem(dragHintKey) === "1";
+      if (draggedThisVisit) setHideHint(true);
+    } catch {
+      // The hint still dismisses for this visit when browser storage is unavailable.
+    }
+  }, []);
 
   function start(event: PointerEvent<HTMLElement>) {
     if (!event.isPrimary || event.button !== 0 || pending) return;
@@ -34,6 +50,15 @@ export default function WelcomeExchangeCarousel({ exchange }: { exchange: Exchan
       if (Math.abs(dx) < 8 || Math.abs(dx) <= dy) return;
       suppressClick.current = true;
       event.currentTarget.setPointerCapture(event.pointerId);
+      if (!draggedThisVisit) {
+        draggedThisVisit = true;
+        setHideHint(true);
+        try {
+          window.localStorage.setItem(dragHintKey, "1");
+        } catch {
+          // Keep the in-memory dismissal when browser storage is unavailable.
+        }
+      }
     }
     const towardNext = exchange === "main" ? dx < 0 : dx > 0;
     setOffset(towardNext ? Math.sign(dx) * Math.min(Math.abs(dx), giftSpacing) : dx * 0.16);
@@ -57,7 +82,7 @@ export default function WelcomeExchangeCarousel({ exchange }: { exchange: Exchan
       onClickCapture={(event) => {
         if (event.detail && suppressClick.current) event.preventDefault();
       }}>
-      <span className="welcome-exchange-hint" aria-hidden="true">Drag me</span>
+      {!hideHint && <span className="welcome-exchange-hint" aria-hidden="true">Drag me</span>}
       <div className="welcome-exchange-track" data-dragging={offset !== null}>
         {exchangeIds.map((id, index) => {
           const distance = index - center + (offset ?? 0) / giftSpacing;

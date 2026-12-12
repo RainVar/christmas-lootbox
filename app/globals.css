@@ -138,6 +138,16 @@ body:has(> .stage[data-exchange="apos"]) {
   content: "";
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-exchange-hint {
+    animation: exchange-hint-bob 2s ease-in-out infinite;
+  }
+}
+
+@keyframes exchange-hint-bob {
+  50% { transform: translateY(3px); }
+}
+
 .welcome-exchange-track {
   position: relative;
   height: 90px;
