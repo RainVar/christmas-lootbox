@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { type ChangeEvent, type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useExchangeId } from "../exchange-context";
+import { exchangePage, organizerPage } from "../exchange-id";
 import { logOut } from "../admin/actions";
 import { bodyTypes, defaultAvatar, getDefaultAvatar, type AvatarLook } from "../avatar-options";
 import { checkDrawAssignments, manageDraw, type DrawIntent } from "../draw/start/actions";
@@ -143,6 +145,7 @@ function GuestEditor({ guest, notice, busy, onSave, onRemove, onClose, onEdit, o
 }
 
 export default function Studio() {
+  const exchange = useExchangeId();
   const [roster, setRoster] = useState<SharedGuestRoster | null>(null);
   const guestProgress = useGuestProgress(roster, setRoster);
   const [loadError, setLoadError] = useState("");
@@ -176,10 +179,10 @@ export default function Studio() {
 
   useEffect(() => {
     const controller = new AbortController();
-    loadRoster(controller.signal).then((loaded) => {
+    loadRoster(exchange, controller.signal).then((loaded) => {
       if (controller.signal.aborted) return;
       setRoster(loaded);
-      setHasBrowserRoster(Boolean(readBrowserRoster()));
+      setHasBrowserRoster(exchange === "main" && Boolean(readBrowserRoster()));
       if (!loaded) setLoadError("Shared roster storage hasn’t been configured.");
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) {
@@ -187,7 +190,7 @@ export default function Studio() {
       }
     });
     return () => controller.abort();
-  }, [loadAttempt]);
+  }, [exchange, loadAttempt]);
 
   function chooseGuest(guest: Guest | null) {
     setEditing(guest);
@@ -198,7 +201,7 @@ export default function Studio() {
     setBusy(true);
     setDrawFeedback(null);
     try {
-      const result = await manageDraw(intent);
+      const result = await manageDraw(exchange, intent);
       if (result.roster) {
         setRoster(result.roster);
         setRosterToolsNotice(null);
@@ -218,7 +221,7 @@ export default function Studio() {
     setBusy(true);
     setReminderRefresh("pending");
     try {
-      const latest = await loadRoster();
+      const latest = await loadRoster(exchange);
       if (!latest) throw new Error("The shared roster is unavailable.");
       setRoster(latest);
       setRosterToolsNotice(null);
@@ -247,7 +250,7 @@ export default function Studio() {
       if (!/^\d+$/.test(minimumText) || !isWishlistMinimum(wishlistMinimum)) {
         throw new Error(`Set a wishlist minimum from 1 to ${maxWishlistItems} gift ideas.`);
       }
-      const updated = await updateRoster({
+      const updated = await updateRoster(exchange, {
         action: "set-event-settings", eventName: eventSettings.eventName, giftBudget, wishlistMinimum,
       });
       setRoster(updated);
@@ -264,7 +267,7 @@ export default function Studio() {
     setBusy(true);
     setNotice(null);
     try {
-      setRoster(await updateRoster(changes
+      setRoster(await updateRoster(exchange, changes
         ? { action: "edit", id: guest.id, changes }
         : { action: "add", guest }));
       setNotice({ text: "Guest saved." });
@@ -281,7 +284,7 @@ export default function Studio() {
     setBusy(true);
     setNotice(null);
     try {
-      setRoster(await updateRoster({ action: "remove", id: guest.id }));
+      setRoster(await updateRoster(exchange, { action: "remove", id: guest.id }));
       setNotice({ text: `Removed ${guest.name}.`, undo: guest });
       return true;
     } catch (error) {
@@ -296,7 +299,7 @@ export default function Studio() {
     setBusy(true);
     setNotice(null);
     try {
-      await allowDrawView(guest.id);
+      await allowDrawView(exchange, guest.id);
       setNotice({ text: `${guest.name} can open their draw once without a code and get a draw code to save.` });
     } catch (error) {
       setNotice({ text: error instanceof Error ? error.message : "Couldn’t allow a one-time view.", error: true });
@@ -310,13 +313,13 @@ export default function Studio() {
     const url = URL.createObjectURL(file);
     const download = document.createElement("a");
     download.href = url;
-    download.download = "guest-presets.json";
+    download.download = exchange === "apos" ? "apos-guest-presets.json" : "guest-presets.json";
     download.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async function saveImport(incoming: GuestRoster) {
-    setRoster(await updateRoster({ action: "import", roster: incoming }));
+    setRoster(await updateRoster(exchange, { action: "import", roster: incoming }));
     setNotice(null);
     setRosterToolsNotice({ text: `Imported ${incoming.guests.length} ${incoming.guests.length === 1 ? "guest" : "guests"}.` });
   }
@@ -344,6 +347,7 @@ export default function Studio() {
   }
 
   async function importBrowserRoster() {
+    if (exchange !== "main") return;
     const saved = readBrowserRoster();
     if (!saved) {
       setHasBrowserRoster(false);
@@ -355,7 +359,7 @@ export default function Studio() {
     try {
       await saveImport(saved.roster);
       clearImportedBrowserRoster(saved.raw);
-      setHasBrowserRoster(Boolean(readBrowserRoster()));
+      setHasBrowserRoster(exchange === "main" && Boolean(readBrowserRoster()));
     } catch (error) {
       setRosterToolsNotice({ text: (error as Error).message, error: true });
     } finally {
@@ -368,7 +372,7 @@ export default function Studio() {
     setBusy(true);
     setRosterToolsNotice(null);
     try {
-      setRoster(await updateRoster({ action: "reset-wishlists" }));
+      setRoster(await updateRoster(exchange, { action: "reset-wishlists" }));
       setRosterToolsNotice({ text: "All wishlists cleared." });
     } catch (error) {
       setRosterToolsNotice({ text: error instanceof Error ? error.message : "Couldn’t reset wishlists.", error: true });
@@ -382,7 +386,7 @@ export default function Studio() {
     setBusy(true);
     setRosterToolsNotice(null);
     try {
-      const result = await checkDrawAssignments();
+      const result = await checkDrawAssignments(exchange);
       setRosterToolsNotice({ text: result.message, error: !result.ok });
     } catch {
       setRosterToolsNotice({ text: "Couldn’t check the draw. Try again.", error: true });
@@ -395,12 +399,15 @@ export default function Studio() {
     <div className="studio">
       <header className="studio-header">
         <div className="studio-header-actions">
-          <Link className="game-button game-button--secondary" href="/">← Manito Manita</Link>
-          <form action={logOut}>
+          <Link className="game-button game-button--secondary" href={exchangePage(exchange)}>← {exchange === "apos" ? "Apos" : "Manito Manita"}</Link>
+          <Link className="game-button game-button--secondary" href={organizerPage(exchange === "apos" ? "main" : "apos")}>
+            {exchange === "apos" ? "Main Organizer" : "Manage Apos"}
+          </Link>
+          <form action={logOut.bind(null, exchange)}>
             <button className="game-button game-button--secondary" type="submit">Sign out</button>
           </form>
         </div>
-        <h1>Organizer</h1>
+        <h1>{exchange === "apos" ? "Apos Organizer" : "Organizer"}</h1>
       </header>
 
       <form className="studio-panel studio-event" onSubmit={saveEventSettings}>

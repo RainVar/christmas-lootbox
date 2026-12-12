@@ -1,5 +1,6 @@
 import { avatarPortraitKey, guestPortrait, guestPortraitSize } from "./avatar-sprites";
 import { paintAvatarBackground } from "./avatar-backgrounds";
+import type { ExchangeId } from "./exchange-id";
 import { guestProgressBadges, guestProgressColors, guestProgressLabel, type GuestProgressView } from "./guest-progress";
 import type { Guest, SharedGuestRoster } from "./guest-roster";
 import { downloadCanvasPng, fillStepped, wrapText } from "./png-canvas";
@@ -24,6 +25,11 @@ const portraitColors = [
   ["#506f79", "#314d55"],
   ["#765663", "#4b3848"],
 ] as const;
+const aposPortraitColors = [
+  ["#8071aa", "#574674"],
+  ["#578799", "#385c75"],
+  ["#a46a91", "#6c4567"],
+] as const;
 
 function portraitPattern(context: CanvasRenderingContext2D) {
   const tile = document.createElement("canvas");
@@ -40,7 +46,8 @@ function portraitPattern(context: CanvasRenderingContext2D) {
 
 function paintPortrait(
   context: CanvasRenderingContext2D, guest: Guest, column: number, x: number, y: number,
-  font: string, mint: string, pattern: CanvasPattern, grayscale?: CanvasRenderingContext2D,
+  font: string, mint: string, pattern: CanvasPattern, colors: typeof portraitColors | typeof aposPortraitColors,
+  grayscale?: CanvasRenderingContext2D,
 ) {
   const left = x + portraitInset;
   const top = y + portraitInset;
@@ -48,7 +55,7 @@ function paintPortrait(
   const center = x + tileWidth / 2;
   const artHeight = portraitHeight - portraitBorder;
   if (!guest.avatar || guest.avatar.background === "default") {
-    const [light, dark] = grayscale ? ["#535b56", "#373f3a"] : portraitColors[column];
+    const [light, dark] = grayscale ? ["#535b56", "#373f3a"] : colors[column];
     const gradient = context.createRadialGradient(center, top + 24, 0, center, top + 24, boxWidth * 0.7);
     gradient.addColorStop(0, light);
     gradient.addColorStop(1, dark);
@@ -96,7 +103,7 @@ function paintPortrait(
   context.fillText(guest.name[0].toUpperCase(), center, portraitCenterY);
 }
 
-export async function downloadGuestProgressPng(roster: SharedGuestRoster, view: GuestProgressView) {
+export async function downloadGuestProgressPng(exchange: ExchangeId, roster: SharedGuestRoster, view: GuestProgressView) {
   if (!roster.guests.length) throw new Error("Guest progress unavailable.");
 
   await document.fonts.ready;
@@ -123,6 +130,7 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster, view: 
     lines: wrapText(context, guest.name.toUpperCase(), tileWidth - 2 * (portraitInset + 2)),
   }));
   const badges = guestProgressBadges(roster, view);
+  const palette = exchange === "apos" ? aposPortraitColors : portraitColors;
   const rows = [];
   const subtitleY = verticalPadding + title.length * 25 + 4;
   let rowY = subtitleY + 20;
@@ -175,7 +183,7 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster, view: 
       context.fillRect(x + 2, row.y + 2, tileWidth - 4, row.height - 4);
       context.fillStyle = muted ? "#29342e" : "#15372f";
       context.fillRect(x + 4, row.y + 4, tileWidth - 8, row.height - 8);
-      paintPortrait(context, guest, column, x, row.y, font, mint, pattern, muted ? grayscale : undefined);
+      paintPortrait(context, guest, column, x, row.y, font, mint, pattern, palette, muted ? grayscale : undefined);
 
       context.font = nameFont;
       context.fillStyle = muted ? "#d1d6cd" : cream;
@@ -199,5 +207,6 @@ export async function downloadGuestProgressPng(roster: SharedGuestRoster, view: 
     });
   }
 
-  await downloadCanvasPng(canvas, `manito-manita-${view}-progress.png`);
+  const prefix = exchange === "apos" ? "apos-manito-manita" : "manito-manita";
+  await downloadCanvasPng(canvas, `${prefix}-${view}-progress.png`);
 }

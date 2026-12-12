@@ -1,4 +1,4 @@
-import { RosterError } from "../../roster-storage";
+import { requestExchange, RosterError } from "../../roster-storage";
 import { readWishlistImage, stageWishlistImage } from "../../wishlist-image-storage";
 import { isWishlistImageId } from "../../wishlist-images";
 
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     return imageError(new RosterError("Choose a guest and one photo."));
   }
   try {
-    return Response.json({ imageId: await stageWishlistImage(guestId, file) });
+    return Response.json({ imageId: await stageWishlistImage(requestExchange(request), guestId, file) });
   } catch (error) {
     return imageError(error);
   }
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
   const imageId = query.get("imageId");
   if (!guestId || !isWishlistImageId(imageId)) return new Response(null, { status: 404 });
   try {
-    const image = await readWishlistImage(guestId, imageId);
+    const image = await readWishlistImage(requestExchange(request), guestId, imageId);
     if (!image) return new Response(null, { status: 404 });
     return new Response(image.stream, {
       headers: {

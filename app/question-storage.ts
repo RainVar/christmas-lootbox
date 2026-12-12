@@ -1,4 +1,5 @@
 import "server-only";
+import type { ExchangeId } from "./exchange-id";
 import type { Redis } from "@upstash/redis";
 import { maxQuestions, type GuestQuestion, type QuestionInbox } from "./guest-questions";
 import { questionRoundKey, readQuestionRound, rosterKey, RosterError, verifyQuestionSender } from "./roster-storage";
@@ -20,18 +21,18 @@ async function readThread(client: Redis, key: string, guestId: string) {
   return { raw: raw ?? "", questions: raw ? JSON.parse(raw) as GuestQuestion[] : [] };
 }
 
-export async function readQuestions(guestId: string) {
-  const { client, available, round } = await readQuestionRound(guestId);
-  const { questions } = round ? await readThread(client, questionRoundKey(round), guestId) : { questions: [] };
+export async function readQuestions(exchange: ExchangeId, guestId: string) {
+  const { client, available, round } = await readQuestionRound(exchange, guestId);
+  const { questions } = round ? await readThread(client, questionRoundKey(exchange, round), guestId) : { questions: [] };
   return inbox(available, questions);
 }
 
-async function changeThread(client: Redis, round: string, guestId: string, change: (questions: GuestQuestion[]) => GuestQuestion[]) {
-  const key = questionRoundKey(round);
+async function changeThread(exchange: ExchangeId, client: Redis, round: string, guestId: string, change: (questions: GuestQuestion[]) => GuestQuestion[]) {
+  const key = questionRoundKey(exchange, round);
   for (let attempt = 0; attempt < 8; attempt++) {
     const { raw, questions } = await readThread(client, key, guestId);
     const updated = change(questions);
-    const result = await client.eval<string[], number>(saveThread, [rosterKey, key], [
+    const result = await client.eval<string[], number>(saveThread, [rosterKey(exchange), key], [
       round, guestId, raw, updated === questions ? raw : JSON.stringify(updated),
     ]);
     if (result === 1) return inbox(true, updated);
@@ -40,9 +41,9 @@ async function changeThread(client: Redis, round: string, guestId: string, chang
   throw new RosterError("The conversation changed while saving. Try again.", 409);
 }
 
-export async function askQuestion(guestId: string, code: string, questionId: string, message: string) {
-  const { client, round, recipientId } = await verifyQuestionSender(guestId, code);
-  return changeThread(client, round, recipientId, (questions) => {
+export async function askQuestion(exchange: ExchangeId, guestId: string, code: string, questionId: string, message: string) {
+  const { client, round, recipientId } = await verifyQuestionSender(exchange, guestId, code);
+  return changeThread(exchange, client, round, recipientId, (questions) => {
     const existing = questions.find(({ id }) => id === questionId);
     if (existing) {
       if (existing.question === message) return questions;
@@ -53,10 +54,10 @@ export async function askQuestion(guestId: string, code: string, questionId: str
   });
 }
 
-export async function answerQuestion(guestId: string, questionId: string, message: string) {
-  const { client, round } = await readQuestionRound(guestId);
+export async function answerQuestion(exchange: ExchangeId, guestId: string, questionId: string, message: string) {
+  const { client, round } = await readQuestionRound(exchange, guestId);
   if (!round) throw new RosterError("This question is no longer available.", 404);
-  return changeThread(client, round, guestId, (questions) => {
+  return changeThread(exchange, client, round, guestId, (questions) => {
     const question = questions.find(({ id }) => id === questionId);
     if (!question) throw new RosterError("This question is no longer available.", 404);
     if (question.answer === message) return questions;

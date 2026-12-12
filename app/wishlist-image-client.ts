@@ -1,9 +1,11 @@
 import { prepareWishlist, type WishlistItem } from "./guest-roster";
 import { isWishlistImageId, isWishlistImageType, maxWishlistImageBytes, wishlistImageExtensions } from "./wishlist-images";
 
+import { exchangeApi, type ExchangeId } from "./exchange-id";
+
 export type WishlistDraftItem = WishlistItem & { imageFile?: Blob };
 
-const uploadedImages = new WeakMap<Blob, { guestId: string; imageId: string; uploadedAt: number }>();
+const uploadedImages = new WeakMap<Blob, { exchange: ExchangeId; guestId: string; imageId: string; uploadedAt: number }>();
 const maxOriginalBytes = 20_000_000;
 
 export async function compressWishlistImage(file: File) {
@@ -42,25 +44,25 @@ export async function compressWishlistImage(file: File) {
   }
 }
 
-async function uploadWishlistImage(guestId: string, photo: Blob) {
+async function uploadWishlistImage(exchange: ExchangeId, guestId: string, photo: Blob) {
   const cached = uploadedImages.get(photo);
-  if (cached?.guestId === guestId && Date.now() - cached.uploadedAt < 60 * 60 * 1000) {
+  if (cached?.exchange === exchange && cached.guestId === guestId && Date.now() - cached.uploadedAt < 60 * 60 * 1000) {
     return cached.imageId;
   }
   const form = new FormData();
   if (!isWishlistImageType(photo.type)) throw new Error("Choose a JPEG, PNG, or WebP photo.");
   form.set("guestId", guestId);
   form.set("photo", photo, `wishlist.${wishlistImageExtensions[photo.type]}`);
-  const response = await fetch("/api/wishlist-image", { method: "POST", body: form });
+  const response = await fetch(exchangeApi("/api/wishlist-image", exchange), { method: "POST", body: form });
   const result = await response.json().catch(() => null);
   if (!response.ok || !isWishlistImageId(result?.imageId)) {
     throw new Error(result?.error ?? "Couldn’t upload that wishlist photo. Try saving again.");
   }
-  uploadedImages.set(photo, { guestId, imageId: result.imageId, uploadedAt: Date.now() });
+  uploadedImages.set(photo, { exchange, guestId, imageId: result.imageId, uploadedAt: Date.now() });
   return result.imageId;
 }
 
-export async function prepareWishlistWithPhotos(guestId: string, items: readonly WishlistDraftItem[]) {
+export async function prepareWishlistWithPhotos(exchange: ExchangeId, guestId: string, items: readonly WishlistDraftItem[]) {
   prepareWishlist(items);
   for (const [index, item] of items.entries()) {
     if (!item.text.trim() && item.imageFile) {
@@ -70,7 +72,7 @@ export async function prepareWishlistWithPhotos(guestId: string, items: readonly
   const updated: WishlistItem[] = [];
   for (const item of items) {
     if (!item.imageFile) updated.push(item);
-    else updated.push({ ...item, imageId: await uploadWishlistImage(guestId, item.imageFile) });
+    else updated.push({ ...item, imageId: await uploadWishlistImage(exchange, guestId, item.imageFile) });
   }
   return prepareWishlist(updated);
 }

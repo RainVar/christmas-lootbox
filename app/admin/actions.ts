@@ -1,9 +1,11 @@
 "use server";
 
+import { isExchangeId, organizerPage } from "../exchange-id";
 import { redirect } from "next/navigation";
 import { clearOrganizerSession, signInOrganizer } from "./auth";
 
-export async function logIn(_previous: string | null, formData: FormData) {
+export async function logIn(exchange: unknown, _previous: string | null, formData: FormData) {
+  if (!isExchangeId(exchange)) return "Unknown exchange.";
   try {
     const message = await signInOrganizer(formData.get("pin"));
     if (message) return message;
@@ -11,10 +13,11 @@ export async function logIn(_previous: string | null, formData: FormData) {
     console.error("Organizer sign-in failed.", error instanceof Error ? error.name : "Unknown error");
     return "Couldn’t sign in. Try again.";
   }
-  redirect("/admin");
+  redirect(organizerPage(exchange));
 }
 
-export async function logOut() {
+export async function logOut(exchange: unknown) {
+  if (!isExchangeId(exchange)) throw new Error("Unknown exchange.");
   await clearOrganizerSession();
-  redirect("/admin");
+  redirect(organizerPage(exchange));
 }

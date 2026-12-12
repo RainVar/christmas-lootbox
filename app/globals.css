@@ -57,6 +57,98 @@ body {
   grid-template-columns: minmax(0, 1fr);
 }
 
+body:has(> .stage[data-exchange="apos"]) {
+  --forest-deep: #292143;
+  --forest: #563e76;
+  --card: #453361;
+  --outline: #201731;
+  --gold: #ffd18b;
+  --cream: #fff4e7;
+  --mint: #d5eebd;
+}
+
+.stage[data-exchange="apos"] .card::after {
+  background: radial-gradient(ellipse at 50% 18%, #6c4e88, transparent 68%), var(--card);
+  box-shadow: inset 0 0 0 2px #8b6ca4, inset 0 -5px #39294e;
+}
+
+.stage[data-exchange="apos"] .game-button--secondary {
+  --button-face: #514371;
+  --button-hover: #625186;
+  --button-light: #8b78aa;
+  --button-shade: #392b54;
+}
+
+.stage[data-exchange="apos"] :is(.studio-panel, .welcome-wishlists) {
+  background: #3a2e55;
+  border-color: #8b76a8;
+}
+
+.stage[data-exchange="apos"] .guest-option {
+  --portrait-light: #8071aa;
+  --portrait-dark: #574674;
+}
+
+.stage[data-exchange="apos"] .guest-option:nth-child(3n + 2) {
+  --portrait-light: #578799;
+  --portrait-dark: #385c75;
+}
+
+.stage[data-exchange="apos"] .guest-option:nth-child(3n) {
+  --portrait-light: #a46a91;
+  --portrait-dark: #6c4567;
+}
+
+.apos-title-tag {
+  display: block;
+  margin-bottom: 8px;
+  color: #f8bde4;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+}
+
+.apos-ticket {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: min(100%, 294px);
+  min-height: 44px;
+  margin: 16px auto 0;
+  padding: 8px 14px;
+  border-block: 2px solid #ffdc99;
+  background: #755096;
+  color: #fff4e7;
+  box-shadow: inset 0 -4px #58376f;
+  clip-path: polygon(0 0, 100% 0, 100% 36%, calc(100% - 5px) 36%, calc(100% - 5px) 64%, 100% 64%,
+    100% 100%, 0 100%, 0 64%, 5px 64%, 5px 36%, 0 36%);
+  font: 400 9px/1.55 var(--font-pixel);
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.apos-ticket:is(:hover, :focus-visible) {
+  background: #8860aa;
+}
+
+.apos-ticket:focus-visible {
+  outline: 2px dashed #fff4e7;
+  outline-offset: -6px;
+}
+
+.apos-ticket-star {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: #ffd18b;
+  clip-path: path("M5 0H9V4H11V5H14V9H11V10H9V14H5V10H3V9H0V5H3V4H5Z");
+}
+
+.apos-back {
+  margin-inline: auto;
+}
+
 .stage::before,
 .stage::after {
   position: fixed;
@@ -366,7 +458,7 @@ body {
   display: block;
 }
 
-.welcome-title span:first-child {
+.welcome-title span:first-of-type {
   color: var(--gold);
 }
 

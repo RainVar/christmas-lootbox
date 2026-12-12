@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { guestProgressBadges, guestProgressLabel, type GuestProgressView } from "./guest-progress";
 import type { SharedGuestRoster } from "./guest-roster";
+import { useExchangeId } from "./exchange-context";
 import { loadRoster } from "./roster-client";
 
 const rosterFreshness = 10_000;
@@ -14,6 +15,7 @@ function hasProgress(roster: SharedGuestRoster | null, view: GuestProgressView):
 }
 
 export function useGuestProgress(roster: SharedGuestRoster | null, onRoster: (roster: SharedGuestRoster) => void, active = true) {
+  const exchange = useExchangeId();
   const [selectedMode, setSelectedMode] = useState<ProgressMode>("none");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<{ message: string; download: boolean } | null>(null);
@@ -50,7 +52,7 @@ export function useGuestProgress(roster: SharedGuestRoster | null, onRoster: (ro
     setFailure(null);
     try {
       const [latest, exporter] = await Promise.all([
-        loadRoster(controller.signal),
+        loadRoster(exchange, controller.signal),
         download ? import("./guest-progress-png") : undefined,
       ]);
       if (controller.signal.aborted) return;
@@ -58,7 +60,7 @@ export function useGuestProgress(roster: SharedGuestRoster | null, onRoster: (ro
         throw new Error("Guest progress unavailable.");
       }
       if (received.current.roster === before) onRoster(latest);
-      if (exporter) await exporter.downloadGuestProgressPng(latest, view);
+      if (exporter) await exporter.downloadGuestProgressPng(exchange, latest, view);
     } catch {
       if (!controller.signal.aborted) {
         setFailure({

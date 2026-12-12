@@ -1,3 +1,5 @@
+import { exchangeApi, type ExchangeId } from "./exchange-id";
+
 export const maxWishlistImageBytes = 300_000;
 export const wishlistPhotoGraceMs = 24 * 60 * 60 * 1000;
 
@@ -15,6 +17,6 @@ export function isWishlistImageId(value: unknown): value is string {
   return typeof value === "string" && /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/.test(value);
 }
 
-export function wishlistImageUrl(guestId: string, imageId: string) {
-  return `/api/wishlist-image?${new URLSearchParams({ guestId, imageId })}`;
+export function wishlistImageUrl(exchange: ExchangeId, guestId: string, imageId: string) {
+  return exchangeApi("/api/wishlist-image", exchange, new URLSearchParams({ guestId, imageId }));
 }

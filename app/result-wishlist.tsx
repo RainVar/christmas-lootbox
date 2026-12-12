@@ -1,3 +1,4 @@
+import { useExchangeId } from "./exchange-context";
 import { useState } from "react";
 import { wishlistPageSize, type WishlistItem } from "./guest-roster";
 import { ViewWishlistAttachments } from "./wishlist-attachment-dialog";
@@ -16,6 +17,7 @@ export default function ResultWishlist({ items, labelledBy, guestId }: {
   labelledBy?: string;
   guestId?: string;
 }) {
+  const exchange = useExchangeId();
   const [requestedPage, setPage] = useState(0);
   const [attachmentIndex, setAttachmentIndex] = useState<number | null>(null);
   const pageCount = Math.ceil(items.length / wishlistPageSize);
@@ -23,7 +25,7 @@ export default function ResultWishlist({ items, labelledBy, guestId }: {
   const startIndex = page * wishlistPageSize;
   const pageItems = items.slice(startIndex, startIndex + wishlistPageSize);
   const attachmentItem = attachmentIndex === null ? undefined : items[attachmentIndex];
-  const photo = guestId && attachmentItem?.imageId ? wishlistImageUrl(guestId, attachmentItem.imageId) : undefined;
+  const photo = guestId && attachmentItem?.imageId ? wishlistImageUrl(exchange, guestId, attachmentItem.imageId) : undefined;
 
   return (
     <section className="wishlist-paper result-wishlist" data-paged={pageCount > 1} aria-labelledby={labelledBy ?? "result-wishlist-title"}>

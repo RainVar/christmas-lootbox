@@ -1,0 +1,21 @@
+export const exchangeIds = ["main", "apos"] as const;
+export type ExchangeId = (typeof exchangeIds)[number];
+export const aposExchangeName = "Apos Manito Manita";
+
+export function isExchangeId(value: unknown): value is ExchangeId {
+  return value === "main" || value === "apos";
+}
+
+export function exchangePage(exchange: ExchangeId) {
+  return exchange === "apos" ? "/apos" : "/";
+}
+
+export function organizerPage(exchange: ExchangeId) {
+  return exchange === "apos" ? "/admin/apos" : "/admin";
+}
+
+export function exchangeApi(path: string, exchange: ExchangeId, query = new URLSearchParams()) {
+  if (exchange === "apos") query.set("exchange", exchange);
+  const search = query.toString();
+  return search ? `${path}?${search}` : path;
+}

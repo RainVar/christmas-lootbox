@@ -3,6 +3,7 @@
 import { type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { Guest } from "./guest-roster";
 import { maxMessageLength, maxQuestions, type QuestionChange, type QuestionInbox } from "./guest-questions";
+import { useExchangeId } from "./exchange-context";
 import { loadQuestionInbox, sendQuestionChange } from "./question-client";
 import { RosterRequestError } from "./roster-client";
 
@@ -15,6 +16,7 @@ type QuestionDialogProps = {
 );
 
 export default function QuestionDialog(props: QuestionDialogProps) {
+  const exchange = useExchangeId();
   const incoming = props.kind === "inbox";
   const inboxId = incoming ? props.guest.id : props.recipient.id;
   const onCountChange = incoming ? props.onCountChange : undefined;
@@ -35,7 +37,7 @@ export default function QuestionDialog(props: QuestionDialogProps) {
 
   useEffect(() => {
     const controller = new AbortController();
-    loadQuestionInbox(inboxId, controller.signal).then((data) => {
+    loadQuestionInbox(exchange, inboxId, controller.signal).then((data) => {
       if (controller.signal.aborted) return;
       setInbox(data);
       onCountChange?.(data.unanswered);
@@ -43,7 +45,7 @@ export default function QuestionDialog(props: QuestionDialogProps) {
       if (!controller.signal.aborted) setLoadError(true);
     });
     return () => controller.abort();
-  }, [inboxId, loadAttempt, onCountChange]);
+  }, [exchange, inboxId, loadAttempt, onCountChange]);
 
   function selectQuestion(id: string | null) {
     setAnswering(id);
@@ -69,7 +71,7 @@ export default function QuestionDialog(props: QuestionDialogProps) {
     setSending(true);
     setError("");
     try {
-      const data = await sendQuestionChange(change);
+      const data = await sendQuestionChange(exchange, change);
       if (!dialog.current?.open) return;
       setInbox(data);
       onCountChange?.(data.unanswered);

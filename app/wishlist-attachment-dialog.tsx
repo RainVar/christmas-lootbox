@@ -2,6 +2,7 @@ import { type ClipboardEventHandler, type FormEvent, type ReactNode, type ReactE
 import { createPortal } from "react-dom";
 import { maxWishLinkLength, prepareWishlistLink } from "./guest-roster";
 import { compressWishlistImage, type WishlistDraftItem } from "./wishlist-image-client";
+import { useExchangeId } from "./exchange-context";
 import { wishlistImageUrl } from "./wishlist-images";
 import photoStyles from "./wishlist-photo-viewer.module.css";
 
@@ -152,6 +153,7 @@ export function EditWishlistAttachments({ item, itemNumber, guestId, onSave, onD
   onSave: (item: WishlistDraftItem) => void;
   onDismiss: () => void;
 }) {
+  const exchange = useExchangeId();
   const inputId = useId();
   const [link, setLink] = useState(item.link);
   const [photo, setPhoto] = useState({ imageId: item.imageId, imageFile: item.imageFile });
@@ -167,7 +169,7 @@ export function EditWishlistAttachments({ item, itemNumber, guestId, onSave, onD
     return () => URL.revokeObjectURL(url);
   }, [photo.imageFile]);
 
-  const source = photo.imageFile ? preview : photo.imageId && guestId ? wishlistImageUrl(guestId, photo.imageId) : undefined;
+  const source = photo.imageFile ? preview : photo.imageId && guestId ? wishlistImageUrl(exchange, guestId, photo.imageId) : undefined;
 
   async function choosePhoto(file: File) {
     if (processing.current) return;

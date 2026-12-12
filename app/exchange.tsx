@@ -4,6 +4,8 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link";
 import type AvatarEditor from "./avatar-fields";
 import { defaultAvatar, getRandomAvatarPreset, type AvatarLook } from "./avatar-options";
+import { useExchangeId } from "./exchange-context";
+import { aposExchangeName, organizerPage } from "./exchange-id";
 import CardSurface from "./card-surface";
 import { createDraw, demoGuests } from "./draw";
 import { formatGiftBudget } from "./gift-budget";
@@ -75,7 +77,8 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
     controlRequest.current++;
     setNavigation({ screen, direction });
   }, []);
-  const [guests, setGuests] = useState<readonly Guest[]>(demoGuests);
+  const exchange = useExchangeId();
+  const [guests, setGuests] = useState<readonly Guest[]>(exchange === "main" ? demoGuests : []);
   const [avatarComponents, setAvatarComponents] = useState<Awaited<ReturnType<typeof loadAvatarComponents>>>();
   const [sharedDrawStatus, setSharedDrawStatus] = useState<DrawStatus>("closed");
   const [guestId, setGuestId] = useState<string | null>(null);
@@ -116,7 +119,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
   const drawStatus = isDemo ? (demoDrawOpen ? "open" : "closed") : sharedDrawStatus;
   const alreadyPulled = isDemo ? guest !== undefined && demoCodes.has(guest.id) : sharedHasPulled;
   const canPull = drawStatus === "open" && !alreadyPulled;
-  const guestCaption = isDemo ? "Demo guest list" : undefined;
+  const guestCaption = isDemo ? "Demo guest list" : guests.length === 0 ? "The organizer hasn’t added any guests yet." : undefined;
 
   function customizationFor(entry: Guest): GuestCustomization {
     return isDemo ? demoCustomizations[entry.id] ?? entry : entry;
@@ -176,7 +179,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
     const refresh = async () => {
       try {
         if (document.hidden) return;
-        const roster = await loadGuestRoster(guestId, controller.signal);
+        const roster = await loadGuestRoster(exchange, guestId, controller.signal);
         if (roster && !controller.signal.aborted) applyGuestRoster(roster, guestId);
       } catch {
         // Retry background refreshes without interrupting the guest.
@@ -189,7 +192,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [applyGuestRoster, busy, drawStatus, guestId, isDemo, screen]);
+  }, [applyGuestRoster, busy, drawStatus, exchange, guestId, isDemo, screen]);
 
   useEffect(() => {
     if (previousScreen.current !== screen) {
@@ -208,7 +211,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
       if (document.hidden || refreshing || controller.signal.aborted) return;
       refreshing = true;
       try {
-        const { unanswered } = await loadQuestionStatus(profileGuestId, controller.signal);
+        const { unanswered } = await loadQuestionStatus(exchange, profileGuestId, controller.signal);
         if (!controller.signal.aborted) setUnanswered(unanswered);
       } catch {
         // The inbox can still be opened when the badge request fails.
@@ -225,7 +228,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [screen, isDemo, drawStatus, guestId, messageView]);
+  }, [screen, isDemo, drawStatus, exchange, guestId, messageView]);
 
   useEffect(() => {
     if (screen !== "drawing" || pullAnimationDone) return;
@@ -251,13 +254,14 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
     try {
       const roster = welcomeRoster === undefined ? welcomeRosterRequest.current : welcomeRoster;
       const [latest, components] = await Promise.all([
-        Promise.resolve(roster).then((value) => value === undefined ? loadRoster() : value),
+        Promise.resolve(roster).then((value) => value === undefined || (exchange === "apos" && !value?.guests.length)
+          ? loadRoster(exchange) : value),
         avatarComponents ?? loadAvatarComponents(),
       ]);
       setAvatarComponents(components);
       setWelcomeRoster(latest);
       setGuestListRoster(latest);
-      setGuests(latest?.guests.length ? latest.guests : demoGuests);
+      setGuests(exchange === "main" && !latest?.guests.length ? demoGuests : latest?.guests ?? []);
       setSharedDrawStatus(latest?.drawStatus ?? "closed");
       setGuestId(null);
       setScreen("guests");
@@ -281,7 +285,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
     setError("");
     setBusy(true);
     try {
-      const roster = await loadGuestRoster(guest.id);
+      const roster = await loadGuestRoster(exchange, guest.id);
       if (!roster) throw new Error("The shared roster is unavailable. Try again.");
       if (applyGuestRoster(roster, guest.id)) setScreen("pull");
     } catch (error) {
@@ -313,7 +317,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
         setRevealCode(code);
         setDemoCodes((codes) => new Map(codes).set(guest.id, code));
       } else {
-        const { revealCode: code, ...match } = await drawRecipient(guest.id);
+        const { revealCode: code, ...match } = await drawRecipient(exchange, guest.id);
         setRecipient(match);
         setRevealCode(code);
         setSharedHasPulled(true);
@@ -344,7 +348,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
     }
     setBusy(true);
     try {
-      const roster = await loadGuestRoster(guest.id);
+      const roster = await loadGuestRoster(exchange, guest.id);
       if (!roster) throw new Error("The shared roster is unavailable. Try again.");
       if (applyGuestRoster(roster, guest.id) && roster.hasPulled) setScreen("draw-code");
     } catch (error) {
@@ -359,7 +363,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
     setError("");
     setBusy(true);
     try {
-      const { revealCode: code, ...match } = await viewDrawOnce(guest.id);
+      const { revealCode: code, ...match } = await viewDrawOnce(exchange, guest.id);
       setRecipient(match);
       setRevealCode(code);
       setSharedCanViewOnce(false);
@@ -388,7 +392,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
         if (!match || demoCodes.get(guest.id) !== code) throw new Error("That draw code is incorrect.");
         setRecipient(match);
       } else {
-        setRecipient(await viewDraw(guest.id, code));
+        setRecipient(await viewDraw(exchange, guest.id, code));
       }
       setRevealCode(code);
       setScreen("result");
@@ -452,7 +456,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
           [guest.id]: { ...current[guest.id], ...customization },
         }));
       } else {
-        const roster = await updateRoster({ action: "edit", id: guest.id, changes: customization });
+        const roster = await updateRoster(exchange, { action: "edit", id: guest.id, changes: customization });
         applyRoster(roster);
       }
       if (returnScreen === "wishlist") setDraftWishlist([]);
@@ -476,6 +480,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
   }
 
   const showGuestProfile = screen === "pull" || screen === "wishlist" || screen === "wishlist-edit" || screen === "avatar";
+  const eventName = welcomeRoster?.eventName;
   const GuestTile = avatarComponents?.GuestTile;
   const PixelAvatar = avatarComponents?.PixelAvatar;
   const giftBudget = guestListRoster?.giftBudget;
@@ -488,8 +493,8 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
   );
   const card = (
     <div key={screen} className="card-frame" data-screen={screen} data-direction={direction}>
-      {screen === "welcome" && welcomeRoster?.eventName && (
-        <div className="welcome-event-shadow"><p className="welcome-event">{welcomeRoster.eventName}</p></div>
+      {screen === "welcome" && eventName && (exchange !== "apos" || eventName !== aposExchangeName) && (
+        <div className="welcome-event-shadow"><p className="welcome-event">{eventName}</p></div>
       )}
       {screen === "welcome" && welcomeLoading && (
         <div className="welcome-event-shadow welcome-roster-placeholder" aria-hidden="true">
@@ -507,10 +512,11 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
           <>
             <GiftScene />
             <h1 id="exchange-title" className="welcome-title" ref={title} tabIndex={-1}>
+              {exchange === "apos" && <small className="apos-title-tag">Apos</small>}
               <span>Manito</span>{" "}
               <span>Manita</span>
             </h1>
-            <p className="welcome-caption"><Link href="/admin" prefetch={false}>Secret Santa</Link></p>
+            <p className="welcome-caption"><Link href={organizerPage(exchange)} prefetch={false}>Secret Santa</Link></p>
             <button className="game-button" onClick={enterExchange} disabled={busy}>
               {busy ? "Loading guests…" : "Enter"}<span className="button-arrow" aria-hidden="true" />
             </button>
@@ -688,7 +694,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
               event.preventDefault();
               if (!guest) return;
               void saveCustomization(
-                () => isDemo ? Promise.resolve(prepareWishlist(draftWishlist)) : prepareWishlistWithPhotos(guest.id, draftWishlist),
+                () => isDemo ? Promise.resolve(prepareWishlist(draftWishlist)) : prepareWishlistWithPhotos(exchange, guest.id, draftWishlist),
                 "wishlist",
               );
             }}>
@@ -757,6 +763,15 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
         <WelcomeGuestTicker roster={welcomeRoster} />
       )}
       {screen === "welcome" && welcomeLoading && <div className="welcome-wishlists welcome-roster-placeholder" aria-hidden="true" />}
+      {screen === "welcome" && (exchange === "main" ? (
+        <Link className="apos-ticket" href="/apos" prefetch={false}>
+          <span className="apos-ticket-star" aria-hidden="true" />
+          <span>{aposExchangeName}</span>
+          <span className="button-arrow" aria-hidden="true" />
+        </Link>
+      ) : (
+        <Link className="game-button game-button--secondary apos-back" href="/" prefetch={false}>← Main Exchange</Link>
+      ))}
     </div>
   );
 
