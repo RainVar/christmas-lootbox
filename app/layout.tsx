@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { exchangeGifts } from "./exchange-id";
 import "./globals.css";
 import "./avatar-fields.css";
 
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || "christmas-lootbox.vercel.app"}`),
   title: "Manito Manita",
   description: "A Christmas gift exchange.",
-  icons: { icon: "/gift.png" },
+  icons: { icon: exchangeGifts.main },
   openGraph: { type: "website" },
   twitter: { card: "summary_large_image" },
 };

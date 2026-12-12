@@ -1,6 +1,7 @@
 export const exchangeIds = ["main", "apos"] as const;
 export type ExchangeId = (typeof exchangeIds)[number];
 export const aposExchangeName = "Apos Manito Manita";
+export const exchangeGifts = { main: "/gift.png", apos: "/gift-apos.svg" } as const;
 
 export function isExchangeId(value: unknown): value is ExchangeId {
   return value === "main" || value === "apos";

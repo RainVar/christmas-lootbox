@@ -1,4 +1,5 @@
 import type { AvatarLook } from "./avatar-options";
+import { exchangeGifts, type ExchangeId } from "./exchange-id";
 import type { WishlistItem } from "./guest-roster";
 import { paintAvatar } from "./pixel-art";
 import { downloadCanvasPng, fillStepped, wrapText } from "./png-canvas";
@@ -70,11 +71,11 @@ function drawAvatar(context: CanvasRenderingContext2D, look: AvatarLook, top: nu
   context.drawImage(avatar, centerX - 32, top, 64, 64);
 }
 
-async function renderResultCanvas(result: ResultImage) {
+async function renderResultCanvas(result: ResultImage, exchange: ExchangeId) {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
   if (!context) throw new Error("Image canvas unavailable.");
-  const [gift] = await Promise.all([loadImage("/gift.png"), document.fonts.ready]);
+  const [gift] = await Promise.all([loadImage(exchangeGifts[exchange]), document.fonts.ready]);
   const theme = window.getComputedStyle(document.body);
   const color = (variable: string) => theme.getPropertyValue(variable).trim();
   const pixelFont = color("--font-pixel") || "monospace";
@@ -222,7 +223,7 @@ async function renderResultCanvas(result: ResultImage) {
   return canvas;
 }
 
-export async function downloadResultPng(result: ResultImage) {
-  const canvas = await renderResultCanvas(result);
+export async function downloadResultPng(result: ResultImage, exchange: ExchangeId) {
+  const canvas = await renderResultCanvas(result, exchange);
   await downloadCanvasPng(canvas, "manito-manita-result.png");
 }

@@ -1,11 +1,11 @@
 "use client";
 
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type AvatarEditor from "./avatar-fields";
 import { defaultAvatar, getRandomAvatarPreset, type AvatarLook } from "./avatar-options";
 import { useExchangeId } from "./exchange-context";
-import { aposExchangeName, organizerPage } from "./exchange-id";
+import { aposExchangeName, exchangeGifts, organizerPage } from "./exchange-id";
 import CardSurface from "./card-surface";
 import { createDraw, demoGuests } from "./draw";
 import { formatGiftBudget } from "./gift-budget";
@@ -54,8 +54,10 @@ function GiftScene({ opened = false, animateOpening = false, shake }: {
   animateOpening?: boolean;
   shake?: "soft" | "fast";
 }) {
+  const exchange = useExchangeId();
   return (
-    <div className="gift-scene" data-opened={opened} data-animate-opening={opened && animateOpening} data-shake={shake} aria-hidden="true">
+    <div className="gift-scene" data-opened={opened} data-animate-opening={opened && animateOpening} data-shake={shake}
+      style={{ "--gift-image": `url("${exchangeGifts[exchange]}")` } as CSSProperties} aria-hidden="true">
       <span className="sparkle sparkle-left" />
       <span className="sparkle sparkle-right" />
       <span className="sparkle sparkle-small" />
@@ -764,7 +766,6 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
         <WelcomeGuestTicker roster={welcomeRoster} />
       )}
       {screen === "welcome" && welcomeLoading && <div className="welcome-wishlists welcome-roster-placeholder" aria-hidden="true" />}
-      {screen === "welcome" && <WelcomeExchangeCarousel key={exchange} exchange={exchange} />}
     </div>
   );
 
@@ -772,6 +773,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
     return (
       <>
         {card}
+        {screen === "welcome" && <WelcomeExchangeCarousel key={exchange} exchange={exchange} />}
         {messageView === "inbox" && guest && QuestionDialog && (
           <QuestionDialog kind="inbox" guest={guest} onCountChange={setUnanswered} onClose={() => setMessageView(null)} />
         )}
