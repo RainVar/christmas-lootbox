@@ -107,45 +107,78 @@ body:has(> .stage[data-exchange="apos"]) {
   letter-spacing: 0.2em;
 }
 
-.card-frame[data-screen="welcome"] .card-surface {
+.welcome-exchange-carousel {
+  width: min(100%, 294px);
+  margin: 14px auto 0;
+  overflow: clip;
   touch-action: pan-y pinch-zoom;
+  user-select: none;
 }
 
-.welcome-exchange-arrow {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-end: 8px;
+.welcome-exchange-track {
+  --carousel-card-width: 62%;
+  --carousel-gap: 8px;
+  --track-position: 0px;
+  display: flex;
+  gap: var(--carousel-gap);
+  translate: calc(var(--track-position) + var(--drag-x));
+  transition: translate 180ms ease-out;
+}
+
+.welcome-exchange-track[data-position="apos"] {
+  --track-position: calc(100% - var(--carousel-card-width) - var(--carousel-card-width) - var(--carousel-gap));
+}
+
+.welcome-exchange-track[data-dragging="true"] {
+  transition: none;
+}
+
+.welcome-exchange-slide {
   display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  translate: 0 -50%;
-  color: var(--gold);
+  flex: 0 0 var(--carousel-card-width);
+  align-items: center;
+  justify-items: end;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 2px solid #719075;
+  background: #244e40;
+  box-shadow: inset 0 -4px #15362d;
+  color: #fff4e7;
+  font: 400 9px/1.5 var(--font-pixel);
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: grab;
 }
 
-.welcome-exchange-arrow[data-destination="main"] {
-  inset-inline: 8px auto;
+.welcome-exchange-slide[data-exchange="apos"] {
+  justify-items: start;
+  background: #755096;
+  border-color: #aa80c3;
+  box-shadow: inset 0 -4px #58376f;
 }
 
-.welcome-exchange-arrow span {
-  width: 16px;
-  height: 20px;
-  background: currentColor;
-  clip-path: path("M2 0H6V4H10V8H14V12H10V16H6V20H2V16H6V12H10V8H6V4H2Z");
-  filter: drop-shadow(0 2px var(--outline));
+.welcome-exchange-slide[aria-current="page"] {
+  justify-items: center;
+  border-color: #ffd18b;
 }
 
-.welcome-exchange-arrow[data-destination="main"] span {
-  scale: -1 1;
+.welcome-exchange-slide:is(:hover, :focus-visible) {
+  color: #ffd18b;
 }
 
-.welcome-exchange-arrow:is(:hover, :focus-visible) {
-  color: var(--cream);
+.welcome-exchange-slide:focus-visible {
+  outline: 2px dashed currentColor;
+  outline-offset: -6px;
 }
 
-.welcome-exchange-arrow:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: -5px;
+.welcome-exchange-track[data-dragging="true"] .welcome-exchange-slide {
+  cursor: grabbing;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-exchange-track {
+    transition: none;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

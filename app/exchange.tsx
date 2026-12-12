@@ -1,12 +1,11 @@
 "use client";
 
-import { type FormEvent, type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import type AvatarEditor from "./avatar-fields";
 import { defaultAvatar, getRandomAvatarPreset, type AvatarLook } from "./avatar-options";
 import { useExchangeId } from "./exchange-context";
-import { aposExchangeName, exchangePage, organizerPage } from "./exchange-id";
+import { aposExchangeName, organizerPage } from "./exchange-id";
 import CardSurface from "./card-surface";
 import { createDraw, demoGuests } from "./draw";
 import { formatGiftBudget } from "./gift-budget";
@@ -23,6 +22,7 @@ import { drawRecipient, loadGuestRoster, loadRoster, RosterRequestError, updateR
 import WishlistFields from "./wishlist-fields";
 import { prepareWishlistWithPhotos, type WishlistDraftItem } from "./wishlist-image-client";
 import WelcomeGuestTicker from "./welcome-wishlist-ticker";
+import WelcomeExchangeCarousel from "./welcome-exchange-carousel";
 
 type Screen = "welcome" | "guests" | "pull" | "drawing" | "avatar" | "wishlist" | "wishlist-edit" | "draw-code" | "result";
 type Direction = "forward" | "back";
@@ -79,10 +79,6 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
     setNavigation({ screen, direction });
   }, []);
   const exchange = useExchangeId();
-  const router = useRouter();
-  const otherExchange = exchange === "main" ? "apos" : "main";
-  const otherLanding = exchangePage(otherExchange);
-  const swipeStart = useRef<{ id: number; x: number; y: number } | null>(null);
   const [guests, setGuests] = useState<readonly Guest[]>(exchange === "main" ? demoGuests : []);
   const [avatarComponents, setAvatarComponents] = useState<Awaited<ReturnType<typeof loadAvatarComponents>>>();
   const [sharedDrawStatus, setSharedDrawStatus] = useState<DrawStatus>("closed");
@@ -496,28 +492,8 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
       <strong>{wishlistMinimum}</strong> {wishlistMinimum === 1 ? "idea required" : "ideas required"}
     </p>
   );
-  function startWelcomeSwipe(event: PointerEvent<HTMLDivElement>) {
-    if (screen !== "welcome" || event.pointerType !== "touch") return;
-    swipeStart.current = null;
-    if (!event.isPrimary || !(event.target instanceof Element)) return;
-    if (!event.target.closest(".card-surface") || event.target.closest("a, button, input, select, textarea")) return;
-    swipeStart.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
-  }
-
-  function finishWelcomeSwipe(event: PointerEvent<HTMLDivElement>) {
-    const start = swipeStart.current;
-    swipeStart.current = null;
-    if (screen !== "welcome" || !start || start.id !== event.pointerId || busy) return;
-    const horizontal = (event.clientX - start.x) * (exchange === "main" ? -1 : 1);
-    const vertical = Math.abs(event.clientY - start.y);
-    if (horizontal >= 56 && horizontal > vertical * 1.4) router.push(otherLanding);
-  }
-
   const card = (
-    <div key={screen} className="card-frame" data-screen={screen} data-direction={direction}
-      onPointerDown={screen === "welcome" ? startWelcomeSwipe : undefined}
-      onPointerUp={screen === "welcome" ? finishWelcomeSwipe : undefined}
-      onPointerCancel={screen === "welcome" ? () => { swipeStart.current = null; } : undefined}>
+    <div key={screen} className="card-frame" data-screen={screen} data-direction={direction}>
       {screen === "welcome" && eventName && (exchange !== "apos" || eventName !== aposExchangeName) && (
         <div className="welcome-event-shadow"><p className="welcome-event">{eventName}</p></div>
       )}
@@ -545,10 +521,6 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
             <button className="game-button" onClick={enterExchange} disabled={busy}>
               {busy ? "Loading guests…" : "Enter"}<span className="button-arrow" aria-hidden="true" />
             </button>
-            <Link className="welcome-exchange-arrow" data-destination={otherExchange} href={otherLanding} prefetch={false}
-              aria-label={otherExchange === "apos" ? `Go to ${aposExchangeName}` : "Go to Main Exchange"}>
-              <span aria-hidden="true" />
-            </Link>
             {error && <p className="customization-error" role="alert">{error}</p>}
           </>
         )}
@@ -792,6 +764,7 @@ export default function Exchange({ demoDrawOpen, initialRoster, pendingRoster }:
         <WelcomeGuestTicker roster={welcomeRoster} />
       )}
       {screen === "welcome" && welcomeLoading && <div className="welcome-wishlists welcome-roster-placeholder" aria-hidden="true" />}
+      {screen === "welcome" && <WelcomeExchangeCarousel key={exchange} exchange={exchange} />}
     </div>
   );
 
