@@ -121,24 +121,67 @@ body:has(> .stage[data-exchange="apos"]) {
 
 .welcome-exchange-track {
   position: relative;
-  height: 68px;
+  height: 90px;
 }
 
 .welcome-exchange-gift {
+  --gift-accent: #ffd596;
+  --gift-glow: #f8c77b55;
   position: absolute;
-  top: 4px;
+  top: 2px;
   left: 50%;
   display: grid;
-  place-items: center;
-  width: 54px;
-  height: 54px;
+  justify-items: center;
+  gap: 4px;
+  width: 70px;
+  padding-bottom: 12px;
+  color: var(--mint);
+  font: 400 9px/1.4 var(--font-pixel);
+  text-decoration: none;
+  text-transform: uppercase;
   transform: translate(calc(-50% + var(--gift-x)), var(--gift-y)) rotate(var(--gift-angle)) scale(var(--gift-scale));
   transition: transform 220ms ease-out;
   cursor: grab;
 }
 
+.welcome-exchange-gift[data-exchange="apos"] {
+  --gift-accent: #efd4ff;
+  --gift-glow: #d597ff68;
+}
+
+.welcome-exchange-gift[aria-current="page"] {
+  color: var(--gift-accent);
+}
+
+.welcome-exchange-gift[aria-current="page"]::before,
+.welcome-exchange-gift[aria-current="page"]::after {
+  position: absolute;
+  pointer-events: none;
+  content: "";
+}
+
+.welcome-exchange-gift[aria-current="page"]::before {
+  z-index: -1;
+  inset: -2px -18px auto;
+  height: 64px;
+  background: radial-gradient(ellipse, var(--gift-glow), transparent 70%);
+}
+
+.welcome-exchange-gift[aria-current="page"]::after {
+  bottom: 1px;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
 .welcome-exchange-gift:not([aria-current="page"], :hover, :focus-visible) img {
-  opacity: 0.82;
+  opacity: 0.74;
+}
+
+.welcome-exchange-gift:is(:hover, :focus-visible) {
+  color: var(--gift-accent);
 }
 
 .welcome-exchange-gift:focus-visible img {

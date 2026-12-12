@@ -68,10 +68,11 @@ export default function WelcomeExchangeCarousel({ exchange }: { exchange: Exchan
             "--gift-scale": 1 - depth * 0.2,
           } as CSSProperties;
           return (
-            <Link key={id} className="welcome-exchange-gift" href={exchangePage(id)} style={style}
+            <Link key={id} className="welcome-exchange-gift" data-exchange={id} href={exchangePage(id)} style={style}
               aria-label={id === "apos" ? aposExchangeName : "Main Exchange"}
               aria-current={id === exchange ? "page" : undefined} prefetch={false} draggable={false}>
-              <Image src={exchangeGifts[id]} alt="" width={48} height={48} unoptimized draggable={false} />
+              <Image src={exchangeGifts[id]} alt="" width={54} height={54} unoptimized draggable={false} />
+              <span>{id === "apos" ? "Apo" : "Main"}</span>
             </Link>
           );
         })}
