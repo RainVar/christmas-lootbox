@@ -7,6 +7,6 @@ export const metadata: Metadata = {
   icons: { icon: { url: exchangeGifts.apos, type: "image/svg+xml" } },
 };
 
-export default function AposPage() {
+export default function KiddiePage() {
   return <ExchangeLanding exchange="apos" />;
 }

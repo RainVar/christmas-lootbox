@@ -8,6 +8,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function AposAdminPage() {
+export default function KiddieAdminPage() {
   return <Dashboard exchange="apos" />;
 }

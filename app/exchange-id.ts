@@ -9,11 +9,11 @@ export function isExchangeId(value: unknown): value is ExchangeId {
 }
 
 export function exchangePage(exchange: ExchangeId) {
-  return exchange === "apos" ? "/apos" : "/";
+  return exchange === "apos" ? "/kiddie" : "/";
 }
 
 export function organizerPage(exchange: ExchangeId) {
-  return exchange === "apos" ? "/admin/apos" : "/admin";
+  return exchange === "apos" ? "/admin/kiddie" : "/admin";
 }
 
 export function exchangeApi(path: string, exchange: ExchangeId, query = new URLSearchParams()) {

@@ -7,7 +7,7 @@ export const alt = `${kiddieExchangeName} with a purple pixel-art gift`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default async function AposShareImage() {
+export default async function KiddieShareImage() {
   const [gift, font] = await Promise.all([
     readFile(join(process.cwd(), "public", exchangeGifts.apos)),
     readFile(join(process.cwd(), "app", "public-pixel.ttf")),
