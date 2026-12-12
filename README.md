@@ -41,7 +41,7 @@ Open [localhost:3000](http://localhost:3000) and click **Enter**. The demo comes
 ## Host an exchange
 
 1. **Connect storage.** Create an [Upstash Redis database](https://upstash.com/docs/redis/quickstarts/vercel-functions-app-router). Copy [`.env.example`](.env.example) to `.env.local` for local development, or set the variables on your deployment.
-2. **Configure organizer access.** Set `MANITO_MANITA_ADMIN_PIN` to a random PIN of 8 to 12 digits. Set `MANITO_MANITA_DRAW_ADMIN_KEY` to a separate random session signing key, and keep `SANTA_SHUFFLE_DRAW_OPEN=false`. This command generates a signing key.
+2. **Configure organizer access.** Set `MANITO_MANITA_ADMIN_PIN` to a PIN of 4 to 12 digits. Set `MANITO_MANITA_DRAW_ADMIN_KEY` to a separate random session signing key, and keep `SANTA_SHUFFLE_DRAW_OPEN=false`. This command generates a signing key.
 
    ```sh
    node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"

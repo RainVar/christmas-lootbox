@@ -11,7 +11,7 @@ const attemptWindowSeconds = 15 * 60;
 function adminConfig() {
   const pin = process.env.MANITO_MANITA_ADMIN_PIN?.trim();
   const secret = process.env.MANITO_MANITA_DRAW_ADMIN_KEY?.trim();
-  return pin && /^\d{8,12}$/.test(pin) && secret && secret.length >= 32 ? { pin, secret } : null;
+  return pin && /^\d{4,12}$/.test(pin) && secret && secret.length >= 32 ? { pin, secret } : null;
 }
 
 function signSession(expires: string, config: { pin: string; secret: string }) {
@@ -30,7 +30,7 @@ export async function hasOrganizerSession() {
 export async function signInOrganizer(pin: FormDataEntryValue | null) {
   const config = adminConfig();
   if (!config) return "Organizer access is unavailable.";
-  if (typeof pin !== "string" || !/^\d{8,12}$/.test(pin)) return "Enter a PIN of 8 to 12 digits.";
+  if (typeof pin !== "string" || !/^\d{4,12}$/.test(pin)) return "Enter a PIN of 4 to 12 digits.";
 
   const redis = getRedis();
   if (!redis) return "Organizer access is unavailable.";

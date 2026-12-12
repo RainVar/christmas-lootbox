@@ -16,8 +16,8 @@ export default function LoginForm({ exchange }: { exchange: ExchangeId }) {
           name="pin"
           inputMode="numeric"
           autoComplete="current-password"
-          pattern="[0-9]{8,12}"
-          minLength={8}
+          pattern="[0-9]{4,12}"
+          minLength={4}
           maxLength={12}
           required
           disabled={pending}
