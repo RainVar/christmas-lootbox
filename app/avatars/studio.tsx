@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type ChangeEvent, type FormEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useExchangeId } from "../exchange-context";
-import { exchangePage, organizerPage } from "../exchange-id";
+import { exchangePage } from "../exchange-id";
 import { logOut } from "../admin/actions";
 import { bodyTypes, defaultAvatar, getDefaultAvatar, type AvatarLook } from "../avatar-options";
 import { checkDrawAssignments, manageDraw, type DrawIntent } from "../draw/start/actions";
@@ -400,9 +400,6 @@ export default function Studio() {
       <header className="studio-header">
         <div className="studio-header-actions">
           <Link className="game-button game-button--secondary" href={exchangePage(exchange)}>← {exchange === "apos" ? "Apos" : "Manito Manita"}</Link>
-          <Link className="game-button game-button--secondary" href={organizerPage(exchange === "apos" ? "main" : "apos")}>
-            {exchange === "apos" ? "Main Organizer" : "Manage Apos"}
-          </Link>
           <form action={logOut.bind(null, exchange)}>
             <button className="game-button game-button--secondary" type="submit">Sign out</button>
           </form>
