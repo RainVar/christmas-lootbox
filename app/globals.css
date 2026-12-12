@@ -111,7 +111,7 @@ body:has(> .stage[data-exchange="apos"]) {
 }
 
 .welcome-exchange-carousel {
-  width: min(100%, 356px);
+  width: min(100%, 266px);
   align-self: end;
   overflow: clip;
   border-radius: 10px;
@@ -120,36 +120,21 @@ body:has(> .stage[data-exchange="apos"]) {
 }
 
 .welcome-exchange-track {
-  --carousel-card-width: 62%;
-  --track-position: 0px;
-  display: flex;
-  translate: calc(var(--track-position) + var(--drag-x));
-  transition: translate 180ms ease-out;
-}
-
-.welcome-exchange-track[data-position="apos"] {
-  --track-position: calc(100% - var(--carousel-card-width) - var(--carousel-card-width));
-}
-
-.welcome-exchange-track[data-dragging="true"] {
-  transition: none;
+  position: relative;
+  height: 68px;
 }
 
 .welcome-exchange-gift {
+  position: absolute;
+  top: 4px;
+  left: 50%;
   display: grid;
-  flex: 0 0 var(--carousel-card-width);
-  align-items: center;
-  justify-items: end;
-  padding: 6px 16px 8px;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  transform: translate(calc(-50% + var(--gift-x)), var(--gift-y)) rotate(var(--gift-angle)) scale(var(--gift-scale));
+  transition: transform 220ms ease-out;
   cursor: grab;
-}
-
-.welcome-exchange-gift[data-exchange="apos"] {
-  justify-items: start;
-}
-
-.welcome-exchange-gift[aria-current="page"] {
-  justify-items: center;
 }
 
 .welcome-exchange-gift:not([aria-current="page"], :hover, :focus-visible) img {
@@ -163,10 +148,11 @@ body:has(> .stage[data-exchange="apos"]) {
 
 .welcome-exchange-track[data-dragging="true"] .welcome-exchange-gift {
   cursor: grabbing;
+  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .welcome-exchange-track {
+  .welcome-exchange-gift {
     transition: none;
   }
 }

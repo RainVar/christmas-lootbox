@@ -4,14 +4,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { aposExchangeName, exchangeGifts, exchangeIds, exchangePage, type ExchangeId } from "./exchange-id";
 
+const giftSpacing = 82;
+
 export default function WelcomeExchangeCarousel({ exchange }: { exchange: ExchangeId }) {
   const router = useRouter();
   const next = exchange === "main" ? "apos" : "main";
   const [pending, startTransition] = useTransition();
   const [offset, setOffset] = useState<number | null>(null);
-  const track = useRef<HTMLDivElement>(null);
   const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
+  const center = exchangeIds.indexOf(pending ? next : exchange);
 
   function start(event: PointerEvent<HTMLElement>) {
     if (!event.isPrimary || event.button !== 0 || pending) return;
@@ -34,8 +36,7 @@ export default function WelcomeExchangeCarousel({ exchange }: { exchange: Exchan
       event.currentTarget.setPointerCapture(event.pointerId);
     }
     const towardNext = exchange === "main" ? dx < 0 : dx > 0;
-    const limit = track.current ? track.current.scrollWidth - track.current.clientWidth : Math.abs(dx);
-    setOffset(towardNext ? Math.sign(dx) * Math.min(Math.abs(dx), limit) : dx * 0.16);
+    setOffset(towardNext ? Math.sign(dx) * Math.min(Math.abs(dx), giftSpacing) : dx * 0.16);
   }
 
   function finish(event: PointerEvent<HTMLElement>) {
@@ -46,7 +47,7 @@ export default function WelcomeExchangeCarousel({ exchange }: { exchange: Exchan
     setOffset(null);
     if (event.type !== "pointerup" || !suppressClick.current) return;
     const travel = (event.clientX - origin.x) * (exchange === "main" ? -1 : 1);
-    if (travel >= 42) startTransition(() => router.push(exchangePage(next)));
+    if (travel >= giftSpacing / 2) startTransition(() => router.push(exchangePage(next)));
   }
 
   return (
@@ -56,15 +57,24 @@ export default function WelcomeExchangeCarousel({ exchange }: { exchange: Exchan
       onClickCapture={(event) => {
         if (event.detail && suppressClick.current) event.preventDefault();
       }}>
-      <div ref={track} className="welcome-exchange-track" data-position={pending ? next : exchange} data-dragging={offset !== null}
-        style={{ "--drag-x": `${offset ?? 0}px` } as CSSProperties}>
-        {exchangeIds.map((id) => (
-          <Link key={id} className="welcome-exchange-gift" data-exchange={id} href={exchangePage(id)}
-            aria-label={id === "apos" ? aposExchangeName : "Main Exchange"}
-            aria-current={id === exchange ? "page" : undefined} prefetch={false} draggable={false}>
-            <Image src={exchangeGifts[id]} alt="" width={42} height={42} unoptimized draggable={false} />
-          </Link>
-        ))}
+      <div className="welcome-exchange-track" data-dragging={offset !== null}>
+        {exchangeIds.map((id, index) => {
+          const distance = index - center + (offset ?? 0) / giftSpacing;
+          const depth = Math.min(1, Math.abs(distance));
+          const style = {
+            "--gift-x": `${distance * giftSpacing}px`,
+            "--gift-y": `${depth ** 2 * 10}px`,
+            "--gift-angle": `${Math.max(-1, Math.min(1, distance)) * 13}deg`,
+            "--gift-scale": 1 - depth * 0.2,
+          } as CSSProperties;
+          return (
+            <Link key={id} className="welcome-exchange-gift" href={exchangePage(id)} style={style}
+              aria-label={id === "apos" ? aposExchangeName : "Main Exchange"}
+              aria-current={id === exchange ? "page" : undefined} prefetch={false} draggable={false}>
+              <Image src={exchangeGifts[id]} alt="" width={48} height={48} unoptimized draggable={false} />
+            </Link>
+          );
+        })}
       </div>
     </nav>
   );
