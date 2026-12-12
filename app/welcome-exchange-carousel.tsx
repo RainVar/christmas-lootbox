@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { aposExchangeName, exchangeGifts, exchangeIds, exchangePage, type ExchangeId } from "./exchange-id";
 
 const giftSpacing = 82;
-const dragHintKey = "manito:exchange-carousel-dragged";
 let draggedThisVisit = false;
 
 export default function WelcomeExchangeCarousel({ exchange }: { exchange: ExchangeId }) {
@@ -19,16 +18,7 @@ export default function WelcomeExchangeCarousel({ exchange }: { exchange: Exchan
   const center = exchangeIds.indexOf(pending ? next : exchange);
 
   useLayoutEffect(() => {
-    if (draggedThisVisit) {
-      setHideHint(true);
-      return;
-    }
-    try {
-      draggedThisVisit = window.localStorage.getItem(dragHintKey) === "1";
-      if (draggedThisVisit) setHideHint(true);
-    } catch {
-      // The hint still dismisses for this visit when browser storage is unavailable.
-    }
+    if (draggedThisVisit) setHideHint(true);
   }, []);
 
   function start(event: PointerEvent<HTMLElement>) {
@@ -53,11 +43,6 @@ export default function WelcomeExchangeCarousel({ exchange }: { exchange: Exchan
       if (!draggedThisVisit) {
         draggedThisVisit = true;
         setHideHint(true);
-        try {
-          window.localStorage.setItem(dragHintKey, "1");
-        } catch {
-          // Keep the in-memory dismissal when browser storage is unavailable.
-        }
       }
     }
     const towardNext = exchange === "main" ? dx < 0 : dx > 0;
